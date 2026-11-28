@@ -181,6 +181,29 @@ test("--json parses against the exported contract, names both versions and the f
   expect(report.schemaFingerprint).toMatch(/^[0-9a-f]{64}$/);
 });
 
+test("Built inspect human guidance with unchanged exit status and --json report", () => {
+  // The built bin's human output over a document (every group reads "none")
+  // carries the one guidance line, not a violation count or a per-group list.
+  const humanRun = run(["schema", "inspect", "grouped.json"]);
+  expect(humanRun.status).toBe(0);
+  expect(humanRun.stdout).toContain(
+    "granularity violations  provenance granularity does not apply to a JSON Schema document",
+  );
+  expect(humanRun.stdout).toContain(
+    "only the presence-narrowed eval strategy needs leaf granularity",
+  );
+  expect(humanRun.stdout).not.toMatch(/granularity violations\s+\d+/u);
+  expect(humanRun.stdout).not.toContain('derived at "none" provenance granularity');
+
+  // The --json contract is unchanged: the full per-group list is still there.
+  const jsonRun = run(["schema", "inspect", "--json", "grouped.json"]);
+  expect(jsonRun.status).toBe(0);
+  const report = SchemaInspectReportSchema.parse(JSON.parse(jsonRun.stdout));
+  expect(report.contractVersion).toBe(5);
+  expect(report.granularityViolations.length).toBeGreaterThan(0);
+  expect(report.granularityViolations.every((v) => v.granularity === "none")).toBe(true);
+});
+
 test("--json stdout is byte-identical with and without NO_COLOR", () => {
   const withNoColor = spawnSync(
     process.execPath,

@@ -103,19 +103,72 @@ test("planned rendering names the exact judged packed call and its semantic layo
   expect(rendered).toContain("ribo-inspect-0-home-1");
 });
 
-test("the granularity violations line points at the shipped doc section that explains it", () => {
+test("the granularity guidance line points at the shipped doc section that explains it", () => {
   const report = inspectSchema({
     type: "object",
     properties: { address: { type: "string", description: "Street address" } },
     required: ["address"],
   });
+  expect(report.granularityViolations).toHaveLength(1);
   const rendered = renderHumanReport(report);
 
-  // Must-fail: a bare count explains nothing to a reader with only the
-  // installed package; the line names the shipped page and its anchor.
-  expect(rendered).toMatch(
-    /granularity violations\s+\d+ — see node_modules\/@azx\/ribo-cli\/docs\/cli\/schema\.md#granularity-violations/u,
+  // The line names the shipped page and its anchor, wherever the reader is.
+  expect(rendered).toContain(
+    "see node_modules/@azx/ribo-cli/docs/cli/schema.md#granularity-violations",
   );
+});
+
+test("All-none document guidance and unchanged empty/leaf, row, and mixed granularity rendering", () => {
+  const base = inspectSchema({
+    type: "object",
+    properties: {
+      home: {
+        type: "object",
+        description: "Home",
+        properties: { address: { type: "string", description: "Street address" } },
+        required: ["address"],
+      },
+      notes: { type: "string", description: "Freeform notes" },
+    },
+    required: ["home", "notes"],
+  });
+  // Over a document every group reports "none" — the guidance line replaces
+  // the count and the per-group list entirely.
+  expect(base.granularityViolations.every((v) => v.granularity === "none")).toBe(true);
+  const allNone = renderHumanReport(base);
+  expect(allNone).toContain(
+    "granularity violations  provenance granularity does not apply to a JSON Schema document " +
+      '— the document form carries no envelopes, so every group reads as "none" — only the ' +
+      "presence-narrowed eval strategy needs leaf granularity — see " +
+      "node_modules/@azx/ribo-cli/docs/cli/schema.md#granularity-violations",
+  );
+  expect(allNone).not.toMatch(/granularity violations\s+\d+/u);
+  expect(allNone).not.toContain('derived at "none" provenance granularity');
+
+  // No violations: the count line renders as before.
+  const empty = renderHumanReport({ ...base, granularityViolations: [] });
+  expect(empty).toMatch(
+    /granularity violations\s+0 — see node_modules\/@azx\/ribo-cli\/docs\/cli\/schema\.md#granularity-violations/u,
+  );
+
+  // A "row" entry, alone or mixed with "none", is still listed as before.
+  const rowOnly = renderHumanReport({
+    ...base,
+    granularityViolations: [{ group: "home", granularity: "row" }],
+  });
+  expect(rowOnly).toMatch(
+    /granularity violations\s+1 — see node_modules\/@azx\/ribo-cli\/docs\/cli\/schema\.md#granularity-violations/u,
+  );
+  expect(rowOnly).toContain('    home: derived at "row" provenance granularity');
+  const mixed = renderHumanReport({
+    ...base,
+    granularityViolations: [
+      { group: "home", granularity: "row" },
+      { group: "notes", granularity: "none" },
+    ],
+  });
+  expect(mixed).toContain('    home: derived at "row" provenance granularity');
+  expect(mixed).toContain('    notes: derived at "none" provenance granularity');
 });
 
 test("call lines never render a bare unavailable and single-shot says not selected with core's reason", () => {
