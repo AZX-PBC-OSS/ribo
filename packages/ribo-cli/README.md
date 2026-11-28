@@ -30,9 +30,12 @@ The rest of this README says `ribo` and means one of those three.
 
 Start from what you have: `ribo schema init` drafts an evidence-linked schema from bare PDFs, a
 folder per job, existing corpus case folders, or plain text files — and with `--corpus` scaffolds
-a corpus around every sample. Keep the drafted schema whole: do not cut it down to what is cheap
-to label — a leaf the reviewer cannot judge is rejected and stays unmentioned. The scaffold's
-expected maps then go through `ribo corpus propose` (a pending draft per unanswered leaf) and
+a corpus around every sample. Do not drop a leaf because it is expensive to label — a leaf the
+reviewer cannot judge is rejected and stays unmentioned — and do revise a draft that does not fit
+the documents: merge vendor- or tool-specific groups, remove leaves only one sample could ever
+answer, rename for the general case, then run `ribo corpus propose` again. Draft from a varied set
+of samples, not only the most complete ones. The scaffold's expected maps then go through
+`ribo corpus propose` (a pending draft per unanswered leaf) and
 `ribo corpus review` (the decision), and every proposal is confirmed by you before eval scores
 it; prompt instructions are yours to write — the proposal pass never touches them. For a large
 set, `--draft-from` drafts from a few representative

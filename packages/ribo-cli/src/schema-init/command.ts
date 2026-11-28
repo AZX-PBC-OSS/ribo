@@ -388,7 +388,9 @@ export async function runSchemaInitCommand(
       }`,
     );
   }
-  const base = initialSchemaInitPrompt(draftSamples, flags.model);
+  // One shared base request is priced and sent: the loaded total is stated in
+  // it, so an all-samples draft and a --draft-from subset each say their scope.
+  const base = initialSchemaInitPrompt(draftSamples, flags.model, samples.length);
   const completionTokens = flags.responseCap ?? DEFAULT_COMPLETION_TOKENS;
   const estimateSpend = dependencies.estimateSpend ?? estimateFixedCallSpend;
   const estimate = estimateSpend({
@@ -455,6 +457,7 @@ export async function runSchemaInitCommand(
   const draft = await draftSchema(draftSamples, {
     chat,
     model: flags.model,
+    loadedTotal: samples.length,
     ...(dependencies.clock === undefined ? {} : { clock: dependencies.clock }),
   });
   const artifact = serializeSchemaInitDocument(draft.document);
