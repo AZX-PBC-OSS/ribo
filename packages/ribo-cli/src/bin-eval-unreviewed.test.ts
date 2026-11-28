@@ -9,6 +9,8 @@ import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 
 import { buildCliOnce } from "./test-support/build-once.js";
 
+import { loadCorpus } from "./corpus/loader.js";
+import { reviewCoverage } from "./eval/judgeable.js";
 import { replyForSchema } from "./eval/test-support/stub-chat.js";
 import {
   copiedCorpus,
@@ -225,26 +227,65 @@ test("an expectation-free corpus exits 2 the same way, naming ribo corpus propos
   expect(received).toHaveLength(0);
 });
 
-test("a partly reviewed corpus runs, and its stderr counts what stays unjudged", async () => {
-  const corpus = copiedCorpus(FIXTURE_CORPUS, (dir) => {
+/**
+ * A corpus whose every case holds both judged and pending cells: one
+ * hand-written entry and one pending proposal per case, the rest of each
+ * case's leaves resolved through the covering service default.
+ */
+const mixedCorpus = (): string =>
+  copiedCorpus(FIXTURE_CORPUS, (dir) => {
     rmSync(join(dir, "service-sheet"), { recursive: true, force: true });
-    // Every case's entries become pending proposals; the spoken-note case is
-    // then restored to its hand-written expectations, so exactly one case
-    // stays fully reviewed and the other is all-pending.
-    proposeEverythingPending(dir);
-    editJson(join(dir, "spoken-note", "case.json"), (document) => {
-      document["expected"] = {
-        "frame.material": { status: "asserted", value: "steel", sourceSpan: "steel frame" },
-        "frame.serial": { status: "asserted", value: "BW-4471", alternatives: ["BW4471"] },
-      };
-      document["defaults"] = [{ scope: "service", status: "declared-absent" }];
-    });
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      editJson(join(dir, entry.name, "case.json"), (document) => {
+        document["expected"] = {
+          // Judged: hand-written, no proposal.
+          "frame.material": { status: "asserted", value: "steel", sourceSpan: "steel frame" },
+          // Pending: the model's answer, never reviewed.
+          "frame.serial": {
+            status: "asserted",
+            value: "BW-4471",
+            proposal: {
+              status: "asserted",
+              value: "BW-4471",
+              evidence: { quote: "serial number BW-4471", input: "input.txt" },
+              backend: "stub-backend",
+              model: "stub-model",
+              proposedAt: "2026-11-13T09:00:00.000Z",
+            },
+            review: "pending",
+          },
+        };
+        document["defaults"] = [{ scope: "service", status: "declared-absent" }];
+      });
+    }
   });
+
+test("a partly reviewed corpus runs, and its stderr counts what stays unjudged", async () => {
+  const corpus = mixedCorpus();
+  // The counts come from the same seam the bin reads, so the stderr line and
+  // the coverage can never disagree.
+  const coverage = reviewCoverage(loadCorpus(corpus));
+  expect(coverage.cases).toBe(2);
+  // Every case holds at least one pending cell.
+  expect(coverage.pendingCases).toBe(2);
+  expect(coverage.pendingCells).toBe(2);
+  expect(coverage.judgedCells).toBe(6);
 
   const result = await run(baseArgs(corpus));
 
   expect(result.status).toBe(0);
   expect(result.stderr).toContain("spend estimate");
+  // The warning states the pending total, the cases holding pending cells,
+  // and the judged total — never the fully-unjudgeable-case count, which
+  // reads as a contradiction when every case holds a judged cell too.
+  expect(result.stderr).toContain(
+    `${coverage.pendingCells} pending proposal cells across ${coverage.pendingCases} of ` +
+      `${coverage.cases} cases will not be judged`,
+  );
+  expect(result.stderr).toContain(`${coverage.judgedCells} judged cells will be`);
+  expect(result.stderr).toContain("the rates cover the reviewed cells only");
+  expect(result.stderr).toContain("not a measurement of the pending ones");
   expect(result.stderr).toContain("ribo corpus review");
   expect(received.length).toBeGreaterThan(0);
 });

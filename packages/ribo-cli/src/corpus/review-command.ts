@@ -27,6 +27,7 @@ import type { CaseWriteFs } from "./case-write.js";
 import { CorpusError } from "./error.js";
 import { loadCorpus } from "./loader.js";
 import type { LoadedCorpus } from "./loader.js";
+import { reviewCoverage } from "../eval/judgeable.js";
 import { CORPUS_REVIEW_CONTRACT_VERSION, applyReviewDecision, reviewCaseSheet } from "./review.js";
 import type { ReviewCaseSheet, ReviewDecisionOutcome, ReviewSheet } from "./review.js";
 
@@ -38,7 +39,7 @@ export interface ReviewFlags {
   readonly confirm?: boolean;
   readonly markAbsent?: boolean;
   readonly reject?: boolean;
-  /** Repeatable: the leaves a confirm is narrowed to, or the one leaf of mark-absent/reject. */
+  /** Repeatable: the leaves a decision names — a confirm's narrowing, or the entries mark-absent/reject decide. */
   readonly leaf?: readonly string[];
 }
 
@@ -94,14 +95,8 @@ const validateFlags = (caseId: string | undefined, flags: ReviewFlags): void => 
   if (flags.markAbsent === true || flags.reject === true) {
     if (leaves.length === 0) {
       throw new OperatorError(
-        `--mark-absent and --reject decide exactly one leaf — pass --leaf <path> once ` +
-          "(fix: name the leaf)",
-      );
-    }
-    if (leaves.length > 1) {
-      throw new OperatorError(
-        `--mark-absent and --reject decide exactly one leaf, but ${leaves.length} were named ` +
-          "(fix: run one decision per leaf)",
+        "--mark-absent and --reject name the leaves they decide — pass --leaf <path> at least " +
+          "once (fix: name the leaf, repeating --leaf for several)",
       );
     }
   }
@@ -185,6 +180,7 @@ export async function runCorpusReviewCommand(
 ): Promise<ReviewSheet | ReviewDecisionReport> {
   const cwd = dependencies.cwd ?? process.cwd();
   const stdout = dependencies.stdout ?? process.stdout;
+  const stderr = dependencies.stderr ?? process.stderr;
   const pc = colorsFor(stdout);
 
   validateFlags(caseId, flags);
@@ -234,11 +230,30 @@ export async function runCorpusReviewCommand(
         ? { action: "confirm" as const, leaves: flags.leaf }
         : { action: "confirm" as const }
       : action === "mark-absent"
-        ? { action: "mark-absent" as const, leaf: flags.leaf![0]! }
-        : { action: "reject" as const, leaf: flags.leaf![0]! };
+        ? { action: "mark-absent" as const, leaves: flags.leaf ?? [] }
+        : { action: "reject" as const, leaves: flags.leaf ?? [] };
   const outcome = applyReviewDecision(target, inputs, decision, {
     ...(dependencies.writeFs === undefined ? {} : { writeFs: dependencies.writeFs }),
   });
+  // The backlog, after the decision: reload through the same injected loader
+  // so the counts read the corpus as it now stands on disk, through the same
+  // coverage seam eval's warning reads — never a second pending definition.
+  const coverage = reviewCoverage(load(resolvePath(cwd, corpusDir)));
+  const casePending = coverage.pendingByCase[target.id] ?? 0;
+  writeDiagnostic(
+    stderr,
+    `${casePending} pending ${casePending === 1 ? "cell" : "cells"} ` +
+      `${casePending === 1 ? "remains" : "remain"} in ${target.id}; ` +
+      `${coverage.pendingCells} pending across the corpus`,
+  );
+  if (action === "confirm" && outcome.leftPending.length > 0) {
+    writeDiagnostic(
+      stderr,
+      "decide the rest with --mark-absent --leaf <path>, --reject --leaf <path>, or correct the " +
+        "value in case.json then --confirm --leaf <path> — pending cells are excluded from every " +
+        "eval rate",
+    );
+  }
   const report: ReviewDecisionReport = {
     contractVersion: CORPUS_REVIEW_CONTRACT_VERSION,
     corpus: corpus.manifest.name,
@@ -271,9 +286,9 @@ const help = [
   "Exit codes:",
   "  0  the sheet was printed or the decision was recorded",
   "  2  the command could not run: a usage error (no or several actions, a decision without a",
-  "     case id or without its leaf), an unreadable corpus, an unknown case id, a decision on a",
-  "     leaf with no pending proposal, or a document input that cannot be transcribed. stdout",
-  "     stays empty on a refusal.",
+  "     case id or without a leaf), an unreadable corpus, an unknown case id, a decision naming a",
+  "     leaf with no pending proposal (every bad leaf named, the file untouched), or a document",
+  "     input that cannot be transcribed. stdout stays empty on a refusal.",
   "",
   "What it does:",
   "  With no action flags the command is read-only: it prints the pending sheet — every pending",
@@ -290,12 +305,19 @@ const help = [
   "                         non-literal values stay pending, and the command prints them and",
   "                         why. Narrow it with repeatable --leaf <path> to confirm named",
   "                         entries whatever they are.",
-  "  --mark-absent --leaf   set the named entry declared-absent and confirm it — the reviewer's",
-  "                         own claim of silence.",
-  "  --reject --leaf        remove the named pending entry: the leaf then resolves exactly as",
-  "                         the corpus otherwise would — through a covering default if one",
-  "                         exists, else unmentioned. Defaults are never edited, and no explicit",
-  "                         unmentioned entry is ever written.",
+  "  --mark-absent --leaf   set the named entries declared-absent and confirm them — the",
+  "                         reviewer's own claim of silence. --leaf is repeatable: one",
+  "                         invocation decides all of them in one atomic write.",
+  "  --reject --leaf        remove the named pending entries: each leaf then resolves exactly",
+  "                         as the corpus otherwise would — through a covering default if one",
+  "                         exists, else unmentioned. --leaf is repeatable, the write atomic.",
+  "                         Defaults are never edited, and no explicit unmentioned entry is ever",
+  "                         written.",
+  "  A decision prevalidates every named leaf: one leaf with no pending proposal refuses the",
+  "  whole invocation — every bad leaf named, the case file untouched. After any decision,",
+  "  stderr reports how many pending cells remain in the case and across the corpus; after a",
+  "  whole-case confirm that left entries pending, it names the commands that decide them, and",
+  "  says pending cells are excluded from every eval rate.",
   "  A correction is an edit to `value` in case.json, then --confirm --leaf <path> — a JSON value",
   "  on a command line is unwritable. The `proposal` block is never modified: it is the record",
   "  of what the model proposed, and removing it by hand defeats the record's honesty.",
@@ -306,6 +328,7 @@ const help = [
   "  ribo corpus review ./corpora/workshop service-sheet --confirm",
   "  ribo corpus review ./corpora/workshop service-sheet --confirm --leaf frame.material --json",
   "  ribo corpus review ./corpora/workshop service-sheet --mark-absent --leaf service.date",
+  "  ribo corpus review ./corpora/workshop service-sheet --reject --leaf service.date --leaf frame.serial",
   "",
   "Docs: node_modules/@azx/ribo-cli/docs/cli/corpus.md — reviewing proposals: the sheet, the " +
     "four decisions and the agent handoff (online: " +
@@ -330,14 +353,9 @@ export function registerCorpusReviewCommand(corpus: Command): Command {
     .argument("[case-id]", "review or decide this case alone")
     .option("--json", "emit the versioned JSON sheet or decision report")
     .option("--confirm", "confirm the case's pending entries (narrow with --leaf)")
-    .option("--mark-absent", "with --leaf: set the entry declared-absent and confirm it")
-    .option("--reject", "with --leaf: remove the pending entry")
-    .option(
-      "--leaf <path>",
-      "the leaf a decision names (repeatable to confirm several)",
-      collectLeaf,
-      [],
-    )
+    .option("--mark-absent", "set the named entries declared-absent and confirm them")
+    .option("--reject", "remove the named pending entries")
+    .option("--leaf <path>", "the leaf or leaves a decision names (repeatable)", collectLeaf, [])
     .addHelpText("after", help)
     .showHelpAfterError(`run '${COMMAND} --help' for the command's flags and exit codes.`)
     .configureOutput({ writeErr: (text) => writeDiagnostic(process.stderr, text) });

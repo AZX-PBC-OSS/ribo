@@ -607,6 +607,72 @@ test("a single-arm run emits no cross-arm comparison summary", async () => {
   expect(result.stderr).not.toContain("cross-arm comparison");
 });
 
+// --- The per-arm stderr totals line (F3) ---------------------------------------------
+
+/**
+ * The per-arm totals line, as the command renders it: one line per arm,
+ * identified by arm number and ladder, carrying the judged and answered
+ * counts, every verdict counter, and the three rates.
+ */
+const ARM_TOTALS_LINE =
+  /ribo eval: arm (\d+) \(([^)]*)\) — judged (\d+) cells? \(answered (\d+)\): correct (\d+), wrong (\d+), missed (\d+), hallucinated (\d+), unscorable (\d+); answer rate ([\d.]+|null), accuracy over answered ([\d.]+|null), accuracy over all ([\d.]+|null)/gu;
+
+/** Assert one captured rate equals the totals' rate, null preserved. */
+const expectRateMatches = (text: string | undefined, expected: number | null): void => {
+  expect(text).toBeDefined();
+  if (expected === null) {
+    expect(text).toBe("null");
+    return;
+  }
+  expect(Number(text)).toBeCloseTo(expected, 2);
+};
+
+/** Assert one captured totals line matches one stdout arm's totals exactly. */
+const expectLineMatchesArm = (line: RegExpMatchArray, arm: ArmReport): void => {
+  expect(Number(line[1])).toBeGreaterThan(0);
+  expect(line[2]).toBe((arm.settings["strategies"] as readonly string[]).join(" → "));
+  expect(Number(line[3])).toBe(arm.totals["judged"]);
+  expect(Number(line[4])).toBe(arm.totals["answered"]);
+  expect(Number(line[5])).toBe(arm.totals["correct"]);
+  expect(Number(line[6])).toBe(arm.totals["wrong"]);
+  expect(Number(line[7])).toBe(arm.totals["missed"]);
+  expect(Number(line[8])).toBe(arm.totals["hallucinated"]);
+  expect(Number(line[9])).toBe(arm.totals["unscorable"]);
+  expectRateMatches(line[10], arm.totals["answerRate"] as number | null);
+  expectRateMatches(line[11], arm.totals["accuracyOverAnswered"] as number | null);
+  expectRateMatches(line[12], arm.totals["accuracyOverAll"] as number | null);
+};
+
+test("a single-arm run prints one stderr totals line equal to the stdout arm totals", async () => {
+  const corpus = corpusWithoutDocuments();
+  const result = await run([...baseArgs(corpus), "--strategy", "single-shot"]);
+  expect(result.status).toBe(0);
+
+  const report = JSON.parse(result.stdout) as EvalReport;
+  const lines = [...result.stderr.matchAll(ARM_TOTALS_LINE)];
+  expect(lines).toHaveLength(1);
+  expectLineMatchesArm(lines[0]!, report.arms[0]!);
+});
+
+test("a two-arm run prints one stderr totals line per arm, each equal to its stdout totals", async () => {
+  const corpus = corpusWithoutDocuments();
+  const result = await run([
+    ...baseArgs(corpus),
+    "--strategy",
+    "single-shot",
+    "--strategy",
+    "per-group",
+  ]);
+  expect(result.status).toBe(0);
+
+  const report = JSON.parse(result.stdout) as EvalReport;
+  expect(report.arms).toHaveLength(2);
+  const lines = [...result.stderr.matchAll(ARM_TOTALS_LINE)];
+  expect(lines).toHaveLength(2);
+  expectLineMatchesArm(lines[0]!, report.arms[0]!);
+  expectLineMatchesArm(lines[1]!, report.arms[1]!);
+});
+
 // --- --help (criterion 6) ---------------------------------------------------------------
 
 test("ribo eval --help teaches the surface: flags, environment, exit codes", async () => {

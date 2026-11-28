@@ -231,24 +231,35 @@ export function reviewCaseSheet(
 const isPendingProposal = (entry: ExpectationEntry | undefined): boolean =>
   entry !== undefined && entry.proposal !== undefined && entry.review === "pending";
 
-/** The refusal for a decision on a leaf with no pending proposal — by name. */
-const refuseNoPending = (selected: LoadedCase, leaf: string): never => {
+/** The refusal for a decision naming leaves with no pending proposal — every bad leaf named. */
+const refuseNoPending = (selected: LoadedCase, leaves: readonly string[]): never => {
   throw new CorpusError(
-    `the corpus case "${selected.id}" has no pending proposal for leaf "${leaf}" — a decision ` +
-      "applies only to a pending proposal (fix: run `ribo corpus review` without flags to see " +
-      "the pending sheet, and name a leaf it lists)",
+    `the corpus case "${selected.id}" has no pending proposal for leaf ` +
+      `${leaves.map((leaf) => `"${leaf}"`).join(", ")} — a decision applies only to a pending ` +
+      "proposal (fix: run `ribo corpus review` without flags to see the pending sheet, and name " +
+      "a leaf it lists)",
   );
 };
 
 /**
+ * Prevalidate every named leaf before any write: one invalid leaf refuses
+ * the whole decision, and every invalid leaf is named in the one refusal —
+ * the file is never left half-decided.
+ */
+const refuseUnlessAllPending = (selected: LoadedCase, leaves: readonly string[]): void => {
+  const invalid = leaves.filter((leaf) => !isPendingProposal(selected.expected[leaf]));
+  if (invalid.length > 0) refuseNoPending(selected, invalid);
+};
+
+/**
  * One reviewer decision: confirm (whole-case or narrowed to leaves),
- * mark-absent one leaf, or reject one leaf.
+ * mark-absent the named leaves, or reject the named leaves.
  * @category Eval
  */
 export type ReviewDecision =
   | { readonly action: "confirm"; readonly leaves?: readonly string[] }
-  | { readonly action: "mark-absent"; readonly leaf: string }
-  | { readonly action: "reject"; readonly leaf: string };
+  | { readonly action: "mark-absent"; readonly leaves: readonly string[] }
+  | { readonly action: "reject"; readonly leaves: readonly string[] };
 
 /** What one decision did, as the command reports it. */
 export interface ReviewDecisionOutcome {
@@ -314,11 +325,13 @@ const confirmable = (
  * Apply one reviewer decision to one case, through the guarded writer.
  *
  * The `proposal` block is never modified: a confirm flips only `review`, a
- * mark-absent sets the entry declared-absent and confirms it keeping its
- * proposal, and a reject removes the pending explicit entry — the leaf then
+ * mark-absent sets each named entry declared-absent and confirmed keeping its
+ * proposal, and a reject removes the pending explicit entries — each leaf then
  * resolves exactly as the corpus otherwise would, through a covering default
  * if one exists, else unmentioned. Reject never edits defaults and never
- * writes an explicit unmentioned entry.
+ * writes an explicit unmentioned entry. The named leaves are prevalidated
+ * before anything is written: one invalid leaf refuses the whole decision
+ * with every invalid leaf named.
  * @param selected - The loaded case whose pending proposals are decided.
  * @param inputs - The case's per-input texts, documents transcribed through
  *   the shared path — the same texts the sheet's re-verification read.
@@ -326,7 +339,8 @@ const confirmable = (
  * @param dependencies - The injected write filesystem, for tests.
  * @returns What the decision did.
  * @throws {@link CorpusError} when the case file cannot be written, or when
- *   a decision names a leaf with no pending proposal — refused by name.
+ *   a decision names a leaf with no pending proposal — every bad leaf named
+ *   in one refusal, the file untouched.
  */
 export function applyReviewDecision(
   selected: LoadedCase,
@@ -339,9 +353,7 @@ export function applyReviewDecision(
     const narrowed = decision.leaves !== undefined && decision.leaves.length > 0;
     if (narrowed) {
       const leaves = decision.leaves;
-      for (const leaf of leaves) {
-        if (!isPendingProposal(selected.expected[leaf])) refuseNoPending(selected, leaf);
-      }
+      refuseUnlessAllPending(selected, leaves);
       writeCaseExpected(
         selected.caseFile,
         (expected) => {
@@ -385,28 +397,33 @@ export function applyReviewDecision(
     }
     return { action: "confirm", decided, leftPending };
   }
-  const leaf = decision.leaf;
-  if (!isPendingProposal(selected.expected[leaf])) refuseNoPending(selected, leaf);
+  // Every named leaf is prevalidated above the write, so one invocation
+  // applies all its decisions — or refuses with the file untouched.
+  const leaves = decision.leaves;
+  refuseUnlessAllPending(selected, leaves);
+  const isReject = decision.action === "reject";
   writeCaseExpected(
     selected.caseFile,
     (expected) => {
       const next: Record<string, unknown> = { ...expected };
-      if (decision.action === "reject") {
-        delete next[leaf];
-        return next;
+      for (const leaf of leaves) {
+        if (isReject) {
+          delete next[leaf];
+          continue;
+        }
+        // Mark-absent: the entry becomes declared-absent and confirmed, keeping
+        // its proposal block untouched — the reviewer's judgement rides beside
+        // what the model proposed, which is what classifies the entry later.
+        // The proposal rides through raw, byte-identical.
+        next[leaf] = {
+          status: "declared-absent",
+          proposal: (next[leaf] as { proposal: ExpectationEntry["proposal"] }).proposal,
+          review: "confirmed",
+        };
       }
-      // Mark-absent: the entry becomes declared-absent and confirmed, keeping
-      // its proposal block untouched — the reviewer's judgement rides beside
-      // what the model proposed, which is what classifies the entry later.
-      // The proposal rides through raw, byte-identical.
-      next[leaf] = {
-        status: "declared-absent",
-        proposal: (next[leaf] as { proposal: ExpectationEntry["proposal"] }).proposal,
-        review: "confirmed",
-      };
       return next;
     },
     options,
   );
-  return { action: decision.action, decided: [leaf], leftPending: [] };
+  return { action: decision.action, decided: [...leaves], leftPending: [] };
 }

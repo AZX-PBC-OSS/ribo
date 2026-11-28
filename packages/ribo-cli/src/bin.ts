@@ -654,9 +654,11 @@ async function runEvalCommand(flags: EvalFlags): Promise<void> {
   if (coverage.pendingCells > 0) {
     writeEvalErr(
       `${coverage.pendingCells} pending proposal cell${coverage.pendingCells === 1 ? "" : "s"} ` +
-        `across ${coverage.unjudgeableCases} of ${coverage.cases} case` +
-        `${coverage.cases === 1 ? "" : "s"} will not be judged — review them with ` +
-        "`ribo corpus review`; the run still pays extraction for every case",
+        `across ${coverage.pendingCases} of ${coverage.cases} case` +
+        `${coverage.cases === 1 ? "" : "s"} will not be judged; ` +
+        `${coverage.judgedCells} judged cell${coverage.judgedCells === 1 ? "" : "s"} will be — ` +
+        "the rates cover the reviewed cells only and are not a measurement of the pending ones " +
+        "(review them with `ribo corpus review`; the run still pays extraction for every case)",
     );
   }
   // The document cases' transcription: once per run, before the estimate and
@@ -770,6 +772,10 @@ async function runEvalCommand(flags: EvalFlags): Promise<void> {
       if (error instanceof SchemaInspectError) failEval(error.message);
       throw error;
     }
+    // The arm's totals, to stderr while they are fresh: the same numbers the
+    // stdout report and record carry, so a reader of the run log never has to
+    // dig them out of the JSON.
+    writeEvalErr(renderArmTotals(arms.length + 1, effectiveSettings, totals));
     // R8: circularity is made visible, not forbidden. The count is the
     // record's own — computed from the scored cells — and the sentence says
     // plainly what those cells measure.
@@ -805,6 +811,23 @@ async function runEvalCommand(flags: EvalFlags): Promise<void> {
     })),
   };
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+}
+
+/**
+ * One arm's scored totals, as the human stderr line renders them: the judged
+ * and answered counts, every verdict counter, and the three rates — the
+ * record's own numbers, null preserved for a rate with no denominator.
+ */
+function renderArmTotals(arm: number, settings: EvalSettings, totals: EvalScoreTotals): string {
+  const rate = (value: number | null): string => (value === null ? "null" : value.toFixed(3));
+  return (
+    `arm ${arm} (${settings.strategies.join(" → ")}) — judged ${totals.judged} ` +
+    `${totals.judged === 1 ? "cell" : "cells"} (answered ${totals.answered}): ` +
+    `correct ${totals.correct}, wrong ${totals.wrong}, missed ${totals.missed}, ` +
+    `hallucinated ${totals.hallucinated}, unscorable ${totals.unscorable}; ` +
+    `answer rate ${rate(totals.answerRate)}, accuracy over answered ${rate(totals.accuracyOverAnswered)}, ` +
+    `accuracy over all ${rate(totals.accuracyOverAll)}`
+  );
 }
 
 /**
@@ -865,8 +888,10 @@ const evalHelp = [
   "Arms:",
   "  --strategy names one arm; repeat it to measure more arms. A comma-separated value is that arm's",
   "  ordered fallback ladder: --strategy single-shot,per-group runs per-group only when single-shot",
-  "  fails terminally. A run with more than one arm prints a cross-arm comparison summary to stderr,",
-  "  the first arm against each later arm; the stdout report is unchanged.",
+  "  fails terminally. Each arm prints one totals line to stderr as it finishes — the judged and",
+  "  answered cell counts, the verdict counts and the three rates, matching the arm's totals in",
+  "  the stdout report. A run with more than one arm also prints a cross-arm comparison summary",
+  "  to stderr, the first arm against each later arm; the stdout report is unchanged.",
   "  --plan <path> supplies the reviewed schema plan every planned arm shares. It is required with",
   "  the planned strategy and forbidden without it. Stale or unbuildable plans are refused before",
   "  preflight, transcription or spend; fingerprint-only drift prints one note and the run continues.",
