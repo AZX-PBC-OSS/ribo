@@ -248,11 +248,20 @@ exit code is 2:
   JSON value on a command line is unwritable — followed by `--confirm --leaf <path>`. Code then
   classifies the entry as **corrected** rather than accepted-unchanged, and the run record says
   so.
-- **Mark absent — `--mark-absent --leaf <path>`.** Sets the entry `declared-absent` and confirms
-  it: the reviewer's own claim of silence, riding beside the untouched proposal.
-- **Reject — `--reject --leaf <path>`.** Removes the pending explicit entry, so the leaf resolves
-  exactly as the corpus otherwise would — through a covering default if one exists, else
-  unmentioned. Reject never edits a default and never writes an explicit unmentioned entry.
+- **Mark absent — `--mark-absent --leaf <path>`, repeatable.** Sets each named entry
+  `declared-absent` and confirms them: the reviewer's own claim of silence, riding beside the
+  untouched proposal. One invocation decides all the named leaves in one atomic write.
+- **Reject — `--reject --leaf <path>`, repeatable.** Removes the named pending explicit entries,
+  so each leaf resolves exactly as the corpus otherwise would — through a covering default if
+  one exists, else unmentioned. Reject never edits a default and never writes an explicit
+  unmentioned entry.
+
+Every decision prevalidates the leaves it names: one leaf with no pending proposal refuses the
+whole invocation — every bad leaf named, the case file untouched, nothing half-decided. After any
+decision, stderr reports how many pending cells remain in the decided case and across the corpus.
+After a whole-case confirm that left entries pending, stderr also names the commands that decide
+them — `--mark-absent --leaf`, `--reject --leaf`, or a correction followed by `--confirm --leaf`
+— and says that pending cells are excluded from every eval rate.
 
 The `proposal` block is never modified by any decision — it is the record of what the model
 proposed, which is what lets a reader of a run record tell accepted-unchanged from corrected.

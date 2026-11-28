@@ -345,6 +345,86 @@ test("reject through the bin removes the pending entry and leaves the default un
   expect(caseDocument.defaults).toEqual([{ scope: "service", status: "declared-absent" }]);
 });
 
+test("the built review CLI accepts repeated leaves for mark-absent and reject, atomically, and reports the pending backlog", async () => {
+  // Mark-absent both pending leaves in one invocation — one case write, both
+  // decisions, the proposals riding through untouched.
+  const absentDir = pendingCorpus();
+  const marked = await runBin([
+    "corpus",
+    "review",
+    absentDir,
+    "spoken-note",
+    "--mark-absent",
+    "--leaf",
+    "frame.serial",
+    "--leaf",
+    "service.date",
+  ]);
+  expect(marked.status).toBe(0);
+  expect(marked.stdout).toContain("marked absent in spoken-note: frame.serial, service.date");
+  expect(marked.stderr).toContain(
+    "ribo corpus review: 0 pending cells remain in spoken-note; 0 pending across the corpus",
+  );
+  const markedDocument = JSON.parse(
+    readFileSync(join(absentDir, "spoken-note", "case.json"), "utf8"),
+  ) as {
+    expected: Record<string, { status?: string; review?: string; proposal?: unknown }>;
+  };
+  for (const path of ["frame.serial", "service.date"]) {
+    expect(markedDocument.expected[path]).toMatchObject({
+      status: "declared-absent",
+      review: "confirmed",
+    });
+    expect(markedDocument.expected[path]!.proposal).toBeDefined();
+  }
+  expect(markedDocument.expected["frame.material"]).toBeDefined();
+
+  // Reject both pending leaves in one invocation on a fresh corpus.
+  const rejectDir = pendingCorpus();
+  const rejected = await runBin([
+    "corpus",
+    "review",
+    rejectDir,
+    "spoken-note",
+    "--reject",
+    "--leaf",
+    "frame.serial",
+    "--leaf",
+    "service.date",
+  ]);
+  expect(rejected.status).toBe(0);
+  expect(rejected.stdout).toContain("rejected in spoken-note: frame.serial, service.date");
+  expect(rejected.stderr).toContain(
+    "ribo corpus review: 0 pending cells remain in spoken-note; 0 pending across the corpus",
+  );
+  const rejectedDocument = JSON.parse(
+    readFileSync(join(rejectDir, "spoken-note", "case.json"), "utf8"),
+  ) as { expected: Record<string, unknown> };
+  expect("frame.serial" in rejectedDocument.expected).toBe(false);
+  expect("service.date" in rejectedDocument.expected).toBe(false);
+
+  // One invalid leaf among several refuses the whole invocation: exit 2,
+  // empty stdout, every bad leaf named, and the file byte-identical.
+  const refusalDir = pendingCorpus();
+  const refusalBefore = readFileSync(join(refusalDir, "spoken-note", "case.json"), "utf8");
+  const refused = await runBin([
+    "corpus",
+    "review",
+    refusalDir,
+    "spoken-note",
+    "--mark-absent",
+    "--leaf",
+    "frame.serial",
+    "--leaf",
+    "frame.material",
+  ]);
+  expect(refused.status).toBe(2);
+  expect(refused.stdout).toBe("");
+  expect(refused.stderr).toContain("frame.material");
+  expect(refused.stderr).toContain("no pending proposal");
+  expect(readFileSync(join(refusalDir, "spoken-note", "case.json"), "utf8")).toBe(refusalBefore);
+});
+
 test("the review command's sheet is free: it writes nothing and reads no credential-bearing option", async () => {
   const dir = pendingCorpus();
   const before = readFileSync(join(dir, "spoken-note", "case.json"), "utf8");

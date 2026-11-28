@@ -15,6 +15,8 @@ import { afterEach, expect, test } from "vitest";
 
 import { runCorpusReviewCommand } from "./corpus/review-command.js";
 import { valueOccursLiterally } from "./corpus/review.js";
+import { nodeCaseWriteFs } from "./corpus/case-write.js";
+import type { CaseWriteFs } from "./corpus/case-write.js";
 import { resolveExpectation } from "./corpus/expectations.js";
 import type { ResolvedExpectation } from "./corpus/expectations.js";
 import { CorpusCaseSchema } from "./index.js";
@@ -132,6 +134,8 @@ interface MakeCorpusOptions {
   readonly expected?: Record<string, unknown>;
   readonly inputsText?: string;
   readonly defaults?: readonly unknown[];
+  /** A second case's pending expected map, so case and corpus counts can differ. */
+  readonly secondCaseExpected?: Record<string, unknown>;
 }
 
 const madeCorpora: string[] = [];
@@ -170,6 +174,24 @@ const makeCorpus = (options: MakeCorpusOptions = {}): string => {
       2,
     )}\n`,
   );
+  if (options.secondCaseExpected !== undefined) {
+    const secondDir = join(dir, "visit-two");
+    mkdirSync(secondDir);
+    writeFileSync(join(secondDir, "input.txt"), INPUT_TEXT);
+    writeFileSync(
+      join(secondDir, "case.json"),
+      `${JSON.stringify(
+        {
+          id: "visit-two",
+          inputs: [{ file: "input.txt", kind: "text" }],
+          expected: options.secondCaseExpected,
+          defaults: [],
+        },
+        null,
+        2,
+      )}\n`,
+    );
+  }
   return dir;
 };
 
@@ -199,6 +221,7 @@ const run = async (
   dir: string,
   flags: Parameters<typeof runCorpusReviewCommand>[2],
   caseId?: string,
+  dependencies: { readonly writeFs?: CaseWriteFs } = {},
 ): Promise<RunOk | RunFail> => {
   const out = capture();
   const err = capture();
@@ -206,6 +229,7 @@ const run = async (
     const report = await runCorpusReviewCommand(dir, caseId, flags, {
       stdout: out.stream,
       stderr: err.stream,
+      ...dependencies,
     });
     return { ok: true, stdout: out.text(), stderr: err.text(), report };
   } catch (error) {
@@ -228,7 +252,6 @@ const mustFail = (result: RunOk | RunFail): RunFail => {
 /** Read a made corpus's case file back — through the same schema the loader parses it with. */
 const caseFileOf = (dir: string): CorpusCase =>
   CorpusCaseSchema.parse(JSON.parse(readFileSync(join(dir, "visit-one", "case.json"), "utf8")));
-
 /** Resolve one leaf of a made corpus's case file, after decisions. */
 const resolvedOf = (dir: string, path: string): ResolvedExpectation =>
   resolveExpectation(caseFileOf(dir), path);
@@ -246,8 +269,7 @@ const explicitOf = (
   return resolved;
 };
 
-/** The sheet shape the tests read, as the JSON contract renders it. */
-interface SheetShape {
+/** The sheet shape the tests read, as the JSON contract renders it. */ interface SheetShape {
   contractVersion: number;
   corpus: string;
   cases: {
@@ -270,6 +292,27 @@ interface SheetShape {
     absences: { path: string }[];
   }[];
 }
+
+/** The raw bytes of a made corpus's visit-one case file, for byte-identical assertions. */
+const rawCaseFileOf = (dir: string): string =>
+  readFileSync(join(dir, "visit-one", "case.json"), "utf8");
+
+/** The real filesystem, counting the publishes (temp-then-rename pairs). */
+const countingFs = (): { readonly fs: CaseWriteFs; readonly publishes: () => number } => {
+  let renames = 0;
+  return {
+    fs: {
+      readFile: (file) => nodeCaseWriteFs.readFile(file),
+      writeFile: (file, data) => nodeCaseWriteFs.writeFile(file, data),
+      rename: (from, to) => {
+        renames += 1;
+        nodeCaseWriteFs.rename(from, to);
+      },
+      unlink: (file) => nodeCaseWriteFs.unlink(file),
+    },
+    publishes: () => renames,
+  };
+};
 
 const asSheet = (report: unknown): SheetShape => {
   expect(report).toMatchObject({ contractVersion: 1 });
@@ -506,10 +549,136 @@ test("a decision requires a case id and exactly one action", async () => {
     ["visit-one", { leaf: ["frame.material"] }],
     ["visit-one", { markAbsent: true }],
     ["visit-one", { reject: true }],
-    ["visit-one", { reject: true, leaf: ["a", "b"] }],
   ] as const) {
     const result = mustFail(await run(dir, { ...flags }, caseId));
     expect(result.stdout).toBe("");
   }
   expect(readFileSync(join(dir, "visit-one", "case.json"), "utf8")).toBe(before);
+});
+
+/** The second case's pending proposals, for corpora where case and corpus counts differ. */
+const SECOND_CASE_EXPECTED: Record<string, unknown> = {
+  "frame.material": pendingAsserted("steel", { quote: "steel frame", input: "input.txt" }),
+  "frame.serial": pendingAsserted("BW-4471", {
+    quote: "serial number BW-4471",
+    input: "input.txt",
+  }),
+};
+
+test("mark-absent and reject with several leaves apply every decision in one atomic write", async () => {
+  // Mark-absent: both leaves flip in one publish of the case file.
+  const absentDir = makeCorpus();
+  const absentFs = countingFs();
+  const marked = mustOk(
+    await run(
+      absentDir,
+      { markAbsent: true, leaf: ["frame.material", "service.warranty"] },
+      "visit-one",
+      { writeFs: absentFs.fs },
+    ),
+  );
+  expect(marked.stdout).toContain("marked absent in visit-one: frame.material, service.warranty");
+  expect(absentFs.publishes()).toBe(1);
+  const afterMark = caseFileOf(absentDir);
+  for (const path of ["frame.material", "service.warranty"]) {
+    const entry = afterMark.expected[path]!;
+    expect(entry).toMatchObject({ status: "declared-absent", review: "confirmed" });
+    expect(entry.proposal).toBeDefined();
+  }
+  expect(afterMark.expected["frame.serial"]).toMatchObject({ review: "pending" });
+
+  // Reject: both entries removed in one publish of the case file.
+  const rejectDir = makeCorpus();
+  const rejectFs = countingFs();
+  const rejected = mustOk(
+    await run(
+      rejectDir,
+      { reject: true, leaf: ["service.quotedTotal", "upgrades.cost"] },
+      "visit-one",
+      { writeFs: rejectFs.fs },
+    ),
+  );
+  expect(rejected.stdout).toContain("rejected in visit-one: service.quotedTotal, upgrades.cost");
+  expect(rejectFs.publishes()).toBe(1);
+  const afterReject = caseFileOf(rejectDir);
+  expect("service.quotedTotal" in afterReject.expected).toBe(false);
+  expect("upgrades.cost" in afterReject.expected).toBe(false);
+  expect(afterReject.expected["frame.material"]).toMatchObject({ review: "pending" });
+});
+
+test("one invalid leaf among several refuses the whole invocation, names every bad leaf, and the file is untouched", async () => {
+  for (const flags of [
+    { confirm: true, leaf: ["frame.material", "no.such.leaf", "also.missing"] },
+    { markAbsent: true, leaf: ["frame.material", "no.such.leaf", "also.missing"] },
+    { reject: true, leaf: ["frame.material", "no.such.leaf", "also.missing"] },
+  ] as const) {
+    const dir = makeCorpus();
+    const fs = countingFs();
+    const before = rawCaseFileOf(dir);
+
+    const result = mustFail(await run(dir, { ...flags }, "visit-one", { writeFs: fs.fs }));
+    expect(result.stdout).toBe("");
+    const message = result.error instanceof Error ? result.error.message : String(result.error);
+    expect(message).toContain("no pending proposal");
+    expect(message).toContain("no.such.leaf");
+    expect(message).toContain("also.missing");
+
+    // All-or-nothing: the valid leaf is refused too, and nothing was written.
+    expect(fs.publishes()).toBe(0);
+    expect(rawCaseFileOf(dir)).toBe(before);
+    expect(caseFileOf(dir).expected["frame.material"]).toMatchObject({ review: "pending" });
+  }
+});
+
+test("after any decision the command reports the pending backlog for the case and the corpus", async () => {
+  const dir = makeCorpus({ secondCaseExpected: SECOND_CASE_EXPECTED });
+
+  // Mark-absent two of visit-one's pending cells: five remain there, and
+  // visit-two's two take the corpus to seven.
+  const marked = mustOk(
+    await run(dir, { markAbsent: true, leaf: ["frame.material", "frame.serial"] }, "visit-one"),
+  );
+  expect(marked.stderr).toContain(
+    "ribo corpus review: 5 pending cells remain in visit-one; 7 pending across the corpus",
+  );
+
+  // Reject one more, and both counts move again.
+  const rejected = mustOk(await run(dir, { reject: true, leaf: ["service.date"] }, "visit-one"));
+  expect(rejected.stderr).toContain(
+    "ribo corpus review: 4 pending cells remain in visit-one; 6 pending across the corpus",
+  );
+
+  // A narrowed confirm that leaves nothing behind reports the zero.
+  const confirmed = mustOk(
+    await run(
+      dir,
+      {
+        confirm: true,
+        leaf: ["service.quotedTotal", "service.warranty", "upgrades.measure", "upgrades.cost"],
+      },
+      "visit-one",
+    ),
+  );
+  expect(confirmed.stderr).toContain(
+    "ribo corpus review: 0 pending cells remain in visit-one; 2 pending across the corpus",
+  );
+});
+
+test("a whole-case confirm that leaves entries pending prints the next commands, and a fully decided case prints none", async () => {
+  const dir = makeCorpus({ secondCaseExpected: SECOND_CASE_EXPECTED });
+
+  const first = mustOk(await run(dir, { confirm: true }, "visit-one"));
+  expect(first.stdout).toContain("left pending");
+  expect(first.stderr).toContain("2 pending cells remain in visit-one");
+  expect(first.stderr).toContain("--mark-absent --leaf <path>");
+  expect(first.stderr).toContain("--reject --leaf <path>");
+  expect(first.stderr).toContain("--confirm --leaf <path>");
+  expect(first.stderr).toContain("pending cells are excluded from every eval rate");
+
+  // Judge the stragglers by name, and the follow-up line is gone.
+  const second = mustOk(
+    await run(dir, { confirm: true, leaf: ["service.warranty", "service.date"] }, "visit-one"),
+  );
+  expect(second.stderr).toContain("0 pending cells remain in visit-one");
+  expect(second.stderr).not.toContain("excluded from every eval rate");
 });

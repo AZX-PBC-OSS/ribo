@@ -23,6 +23,12 @@ export interface ReviewCoverage {
   readonly unjudgeableCases: number;
   /** The pending proposal cells, across every case. */
   readonly pendingCells: number;
+  /** The cases holding at least one pending proposal cell. */
+  readonly pendingCases: number;
+  /** The cells a run judges: resolved expectations that are neither unmentioned nor pending. */
+  readonly judgedCells: number;
+  /** The pending proposal cells, per case id — one case's backlog. */
+  readonly pendingByCase: Readonly<Record<string, number>>;
 }
 
 /**
@@ -33,9 +39,13 @@ export interface ReviewCoverage {
  */
 export function reviewCoverage(corpus: LoadedCorpus): ReviewCoverage {
   let judgeableCases = 0;
+  let pendingCases = 0;
   let pendingCells = 0;
+  let judgedCells = 0;
+  const pendingByCase: Record<string, number> = {};
   for (const entry of corpus.cases) {
     let judgeable = false;
+    let casePending = 0;
     for (const leaf of corpus.leafInventory) {
       const expectation = resolveExpectation(
         { expected: entry.expected, defaults: entry.defaults },
@@ -46,11 +56,17 @@ export function reviewCoverage(corpus: LoadedCorpus): ReviewCoverage {
         expectation.origin === "explicit" &&
         expectation.reviewClass === "pending"
       ) {
-        pendingCells += 1;
+        casePending += 1;
         continue;
       }
-      if (expectation.status !== "unmentioned") judgeable = true;
+      if (expectation.status !== "unmentioned") {
+        judgeable = true;
+        judgedCells += 1;
+      }
     }
+    pendingByCase[entry.id] = casePending;
+    pendingCells += casePending;
+    if (casePending > 0) pendingCases += 1;
     if (judgeable) judgeableCases += 1;
   }
   return {
@@ -58,5 +74,8 @@ export function reviewCoverage(corpus: LoadedCorpus): ReviewCoverage {
     judgeableCases,
     unjudgeableCases: corpus.cases.length - judgeableCases,
     pendingCells,
+    pendingCases,
+    judgedCells,
+    pendingByCase,
   };
 }

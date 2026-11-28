@@ -50,8 +50,10 @@ absent. A failed case's pending proposals are in no denominator either — they 
 
 A pending proposal contributes to no rate ([Proposals and review state](/cli/corpus)). Partial
 review stays useful: three reviewed cases give a real measurement over those three. When a corpus
-holds pending proposals, `ribo eval` prints one stderr line counting the pending cells and the
-fully pending cases and naming `ribo corpus review`. The run still pays extraction for every
+holds pending proposals, `ribo eval` prints one stderr line stating how many pending cells will
+not be judged, how many cases hold at least one of them, and how many cells are judged — and
+saying that the rates cover the reviewed cells only and are not a measurement of the pending
+ones — naming `ribo corpus review`. The run still pays extraction for every
 case — eval has no case selector; proposing and reviewing **per case** is the budget path.
 
 When the corpus holds no judgeable expectation at all — every entry a pending proposal, or no
@@ -112,6 +114,11 @@ contradiction when the third is missing:
 A run that answers almost nothing scores a perfect accuracy-over-answered and a poor
 accuracy-over-all; a run that answers everything wrongly scores the reverse. The answer rate tells
 the two apart. A rate whose denominator is zero is `null`, never NaN.
+
+As each arm finishes, `ribo eval` prints one totals line to stderr — identified by arm number and
+ladder, carrying the judged and answered cell counts, every verdict counter, and these three
+rates — matching that arm's totals in the stdout report and its record, so a run log never has
+to be dug out of the JSON to read the scores.
 
 ## The run record
 
