@@ -185,18 +185,35 @@ export function renderHumanReport(
       `    ${finding.path}: "${finding.description}" asks for ${finding.directive} reformatting\n`,
     );
   }
-  out.push(
-    line(
-      "granularity violations",
-      // The pointer names the shipped copy's path inside the installed
-      // package — readable where the docs site needs a login.
-      `${report.granularityViolations.length} — see node_modules/@azx/ribo-cli/docs/cli/schema.md#granularity-violations`,
-    ),
-  );
-  for (const violation of report.granularityViolations) {
+  // The pointer names the shipped copy's path inside the installed package —
+  // readable where the docs site needs a login. Over a document every group
+  // reports "none" (a document cannot carry envelopes), so an all-"none"
+  // list is unactionable noise — one guidance line replaces it. Any other
+  // granularity ("row") or a mixed list is still named group by group.
+  const violations = report.granularityViolations;
+  const allNone = violations.length > 0 && violations.every((v) => v.granularity === "none");
+  if (allNone) {
     out.push(
-      `    ${violation.group}: derived at "${violation.granularity}" provenance granularity\n`,
+      line(
+        "granularity violations",
+        `provenance granularity does not apply to a JSON Schema document — the document form ` +
+          `carries no envelopes, so every group reads as "none" — only the presence-narrowed ` +
+          `eval strategy needs leaf granularity — see ` +
+          `node_modules/@azx/ribo-cli/docs/cli/schema.md#granularity-violations`,
+      ),
     );
+  } else {
+    out.push(
+      line(
+        "granularity violations",
+        `${violations.length} — see node_modules/@azx/ribo-cli/docs/cli/schema.md#granularity-violations`,
+      ),
+    );
+    for (const violation of violations) {
+      out.push(
+        `    ${violation.group}: derived at "${violation.granularity}" provenance granularity\n`,
+      );
+    }
   }
   out.push(line("not visible in the input", `${report.notVisible.length} construct class(es)`));
   for (const construct of report.notVisible) {

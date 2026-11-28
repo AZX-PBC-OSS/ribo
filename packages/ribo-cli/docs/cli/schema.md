@@ -179,7 +179,12 @@ The judging combinators (`consensusExtractor`, `validateExtractor`) refuse a gro
 
 Over a JSON Schema document every group reports `"none"`, always — the document form cannot carry
 provenance envelopes at all. Read the list as "what this document cannot express", not as a
-defect to fix in the JSON: there is nothing to act on while the schema stays a document. Act when
+defect to fix in the JSON: there is nothing to act on while the schema stays a document. Inspect's
+human-readable output reflects that: when every group reports `"none"` — the document case — it
+prints one line saying provenance granularity does not apply to a JSON Schema document (the
+document form carries no envelopes) and that only the presence-narrowed eval strategy needs leaf
+granularity, instead of a violation count and a per-group list. A `"row"` entry, or a mix of
+granularities, is still listed group by group. Act when
 the same schema is also authored in zod for the library side — deriving it with `enveloped()`
 leaves every group at the default `"leaf"` granularity, which is what clears the list. A `"row"`
 entry is different: a row derivation is a deliberate choice (a wide table, where per-cell
