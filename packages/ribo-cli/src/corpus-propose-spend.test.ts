@@ -30,9 +30,10 @@ import {
   DEFAULT_COMPLETION_TOKENS,
   estimateFixedCallSpend,
   sumFixedCallSpendEstimates,
+  usd,
 } from "./operator/spend.js";
 import type { FixedCallSpendInput } from "./operator/spend.js";
-import { runCorpusProposeCommand } from "./corpus/propose-command.js";
+import { PROPOSE_MAX_RETRIES_DEFAULT, runCorpusProposeCommand } from "./corpus/propose-command.js";
 import { PROPOSE_REPAIRS } from "./corpus/propose.js";
 import {
   PROPOSE_REPAIR_PROBLEM_CHARS,
@@ -184,6 +185,7 @@ async function runPropose(options: {
   readonly model?: string;
   readonly maxSpend?: number;
   readonly responseCap?: number;
+  readonly maxRetries?: number;
   readonly chat?: ChatClient;
 }): Promise<Captured & { readonly runError: unknown }> {
   const estimateInputs: FixedCallSpendInput[] = [];
@@ -203,6 +205,7 @@ async function runPropose(options: {
         model: options.model ?? "gpt-4o",
         ...(options.maxSpend === undefined ? {} : { maxSpend: options.maxSpend }),
         ...(options.responseCap === undefined ? {} : { responseCap: options.responseCap }),
+        ...(options.maxRetries === undefined ? {} : { maxRetries: options.maxRetries }),
       },
       {
         cwd: directory,
@@ -284,6 +287,132 @@ test("the estimate is the sum of per-case bounds, each priced on its own measure
   expect(captured.stderrText).toContain("2 priced");
   expect(captured.stderrText).toContain("price:");
   expect(captured.stderrText).not.toContain("\x1b");
+});
+
+test("the default estimate is unchanged: it prices the shipped retry budget, bytes and all", async () => {
+  const defaultedCorpus = join(directory, "default-retries");
+  await writeCorpus(defaultedCorpus, [
+    { id: "case-a", files: [{ name: "input.txt", text: "A note.\n" }] },
+  ]);
+  const explicitCorpus = join(directory, "explicit-retries");
+  await writeCorpus(explicitCorpus, [
+    { id: "case-a", files: [{ name: "input.txt", text: "A note.\n" }] },
+  ]);
+
+  const defaulted = await runPropose({ corpus: defaultedCorpus, backend: "openai-compatible" });
+  const explicit = await runPropose({
+    corpus: explicitCorpus,
+    backend: "openai-compatible",
+    maxRetries: PROPOSE_MAX_RETRIES_DEFAULT,
+  });
+
+  expect(defaulted.estimateInputs).toHaveLength(1);
+  expect(defaulted.estimateInputs[0]!.budget).toEqual({
+    initialCalls: 1,
+    semanticRepairs: PROPOSE_REPAIRS,
+    transportRetries: 2,
+    cliShapeAttempts: 1,
+  });
+  // An explicit --max-retries naming the default prices the same estimate.
+  expect(explicit.estimateInputs[0]!.budget).toEqual(defaulted.estimateInputs[0]!.budget);
+  const estimateLines = (text: string): string =>
+    text
+      .split("\n")
+      .filter(
+        (line) =>
+          line.includes("spend estimate") || line.includes("calls:") || line.includes("tokens:"),
+      )
+      .join("\n");
+  expect(estimateLines(defaulted.stderrText)).toBe(estimateLines(explicit.stderrText));
+  // The calls line shows the chosen count.
+  expect(defaulted.stderrText).toContain("transport retries +2 (×3)");
+});
+
+test("setting --max-retries 0 prices the no-retry bound: fewer calls and fewer dollars", async () => {
+  const zeroCorpus = join(directory, "zero-retries");
+  await writeCorpus(zeroCorpus, [
+    { id: "case-a", files: [{ name: "input.txt", text: "A note.\n" }] },
+  ]);
+  const defaultCorpus = join(directory, "default-retries-contrast");
+  await writeCorpus(defaultCorpus, [
+    { id: "case-a", files: [{ name: "input.txt", text: "A note.\n" }] },
+  ]);
+
+  const zero = await runPropose({
+    corpus: zeroCorpus,
+    backend: "openai-compatible",
+    maxRetries: 0,
+  });
+  const defaulted = await runPropose({ corpus: defaultCorpus, backend: "openai-compatible" });
+
+  expect(zero.estimateInputs[0]!.budget.transportRetries).toBe(0);
+  const zeroEstimate = estimateFixedCallSpend(zero.estimateInputs[0]!);
+  const defaultEstimate = estimateFixedCallSpend(defaulted.estimateInputs[0]!);
+  // One initial call plus the semantic repair round, no transport multiplier.
+  expect(zeroEstimate.worstCaseCalls).toBe(1 + PROPOSE_REPAIRS);
+  expect(zeroEstimate.usd).toBeLessThan(defaultEstimate.usd);
+  // The stderr calls line shows the chosen count.
+  expect(zero.stderrText).toContain("transport retries +0 (×1)");
+});
+
+test("a transient transport failure with --max-retries 0 fails that case without a retry", async () => {
+  const corpus = join(directory, "transient-zero");
+  await writeCorpus(corpus, [{ id: "case-a", files: [{ name: "input.txt", text: "A note.\n" }] }]);
+  let calls = 0;
+  const transient: ChatClient = {
+    async complete() {
+      calls += 1;
+      throw new Error("transient stub outage");
+    },
+  };
+
+  const zero = await runPropose({
+    corpus,
+    backend: "openai-compatible",
+    maxRetries: 0,
+    chat: transient,
+  });
+
+  expect(zero.runError).toBeUndefined();
+  expect(zero.prepareCalls).toBe(1);
+  // Exactly one attempt: the transport failure ended the case.
+  expect(calls).toBe(1);
+
+  // The control: the same outage under the default budget retries to its bound.
+  const controlCorpus = join(directory, "transient-default");
+  await writeCorpus(controlCorpus, [
+    { id: "case-a", files: [{ name: "input.txt", text: "A note.\n" }] },
+  ]);
+  let controlCalls = 0;
+  const control: ChatClient = {
+    async complete() {
+      controlCalls += 1;
+      throw new Error("transient stub outage");
+    },
+  };
+  await runPropose({ corpus: controlCorpus, backend: "openai-compatible", chat: control });
+  // A thrown transport failure never reaches the semantic repair round: the
+  // initial call alone exhausts its retries.
+  expect(controlCalls).toBe(1 + PROPOSE_MAX_RETRIES_DEFAULT);
+});
+
+test("an over-ceiling refusal names --max-retries 0 with the bound it would give", async () => {
+  const corpus = join(directory, "refusal");
+  await writeCorpus(corpus, [{ id: "case-a", files: [{ name: "input.txt", text: "A note.\n" }] }]);
+
+  const captured = await runPropose({ corpus, backend: "openai-compatible", maxSpend: 0.000001 });
+
+  expect(captured.runError).toBeInstanceOf(OperatorError);
+  expect(captured.prepareCalls).toBe(0);
+  const message = (captured.runError as Error).message;
+  expect(message).toContain("--max-retries 0");
+  // The named bound is the same per-case inputs re-priced with the retries off.
+  const noRetry = sumFixedCallSpendEstimates(
+    captured.estimateInputs.map((input) =>
+      estimateFixedCallSpend({ ...input, budget: { ...input.budget, transportRetries: 0 } }),
+    ),
+  );
+  expect(message).toContain(`(bound ${usd(noRetry.usd)})`);
 });
 
 test("an over-ceiling HTTP run is refused before backend preparation, naming the HTTP fixes", async () => {

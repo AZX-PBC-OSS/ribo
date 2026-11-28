@@ -36,6 +36,7 @@ import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { buildCliOnce } from "./test-support/build-once.js";
 
 import { loadCorpus } from "./corpus/loader.js";
+import { PROPOSE_MAX_RETRIES_DEFAULT } from "./corpus/propose-command.js";
 import { collectCorpusText } from "./corpus/text.js";
 import { editJson, FIXTURE_CORPUS, removeTemporaries } from "./eval/test-support/corpus.js";
 
@@ -98,6 +99,8 @@ let baseUrl: string;
 const received: WireBody[] = [];
 /** The reply script the stub server answers the next requests with. */
 let replier: (body: WireBody) => string = silentReply;
+/** When set, the stub server answers every request with a transient 500. */
+let failTransport = false;
 
 beforeAll(async () => {
   buildCliOnce();
@@ -107,6 +110,11 @@ beforeAll(async () => {
     request.on("end", () => {
       const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as WireBody;
       received.push(body);
+      if (failTransport) {
+        response.writeHead(500, { "content-type": "application/json" });
+        response.end(JSON.stringify({ error: { message: "transient stub outage" } }));
+        return;
+      }
       response.writeHead(200, { "content-type": "application/json" });
       response.end(
         JSON.stringify({
@@ -138,6 +146,7 @@ afterEach(() => {
   removeTemporaries();
   received.length = 0;
   replier = silentReply;
+  failTransport = false;
 });
 
 interface Run {
@@ -679,6 +688,103 @@ test("an over-ceiling run makes zero requests and changes no file; --yes proceed
       },
     ],
   });
+});
+
+test("a transient transport failure with --max-retries 0 fails that case without a retry", async () => {
+  const dir = textCaseCorpus();
+  const caseFile = join(dir, "spoken-note", "case.json");
+  const before = readFileSync(caseFile, "utf8");
+  failTransport = true;
+  const result = await runBin([
+    "corpus",
+    "propose",
+    dir,
+    "--backend",
+    "openai-compatible",
+    "--model",
+    "gpt-4o",
+    "--max-retries",
+    "0",
+  ]);
+  failTransport = false;
+
+  expect(result.status).toBe(0);
+  // Exactly one request: the 500 ended the case, no retry was spent.
+  expect(received).toHaveLength(1);
+  const report = JSON.parse(result.stdout) as ProposeReport;
+  expect(report.cases[0]).toMatchObject({ outcome: "failed" });
+  expect(report.cases[0]!.unproposed).toHaveLength(4);
+  // The failed case's file is unchanged.
+  expect(readFileSync(caseFile, "utf8")).toBe(before);
+
+  // The control: the same outage under the default budget retries to its bound.
+  received.length = 0;
+  failTransport = true;
+  const control = await runBin([
+    "corpus",
+    "propose",
+    dir,
+    "--backend",
+    "openai-compatible",
+    "--model",
+    "gpt-4o",
+  ]);
+  failTransport = false;
+  expect(control.status).toBe(0);
+  // One initial call that never succeeded, retried to the shipped budget.
+  expect(received).toHaveLength(1 + PROPOSE_MAX_RETRIES_DEFAULT);
+});
+
+test.each([["-1"], ["1.5"]] as const)(
+  "--max-retries %s is a usage refusal: exit 2 naming the flag, before any request",
+  async (value) => {
+    const dir = textCaseCorpus();
+    const result = await runBin([
+      "corpus",
+      "propose",
+      dir,
+      "--backend",
+      "openai-compatible",
+      "--model",
+      "gpt-4o",
+      "--max-retries",
+      value,
+    ]);
+
+    expect(result.status).toBe(2);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("--max-retries");
+    // The VALUE was refused as invalid — not the option as unknown.
+    expect(result.stderr).toContain("invalid");
+    expect(received).toHaveLength(0);
+    expect(result.stderr).not.toContain("spend estimate");
+  },
+);
+
+test("an over-ceiling refusal names --max-retries 0 with the bound that setting would give", async () => {
+  const dir = textCaseCorpus();
+  const caseFile = join(dir, "spoken-note", "case.json");
+  const before = readFileSync(caseFile, "utf8");
+
+  const refused = await runBin([
+    "corpus",
+    "propose",
+    dir,
+    "--backend",
+    "openai-compatible",
+    "--model",
+    "gpt-4o",
+    "--max-spend",
+    "0.000001",
+  ]);
+
+  expect(refused.status).toBe(2);
+  expect(refused.stdout).toBe("");
+  expect(refused.stderr).toContain("above the ceiling");
+  expect(refused.stderr).toContain("--max-retries 0");
+  expect(refused.stderr).toContain("(bound USD");
+  expect(received).toHaveLength(0);
+  expect(readFileSync(caseFile, "utf8")).toBe(before);
 });
 
 test("one failing case leaves the others written, and the run still exits 0", async () => {

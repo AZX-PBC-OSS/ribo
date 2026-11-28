@@ -99,6 +99,16 @@ test("ribo corpus propose --help ends with the docs pointer", () => {
   );
 });
 
+test("ribo corpus propose --help lists --max-retries with its default and zero lever", () => {
+  const help = helpOf("corpus", "propose");
+  expect(help).toContain("--max-retries <n>");
+  // The description wraps, so pin its fragments: priced and used together,
+  // and the default with the zero-retry lever.
+  expect(help).toMatch(/--max-retries <n>[\s\S]{0,200}the transport retry budget per call/u);
+  expect(help).toMatch(/[\s\S]{0,200}priced by the\s+estimate and used by the run/u);
+  expect(help).toMatch(/default: 2; 0 removes the\s+retry multiplier/u);
+});
+
 test("ribo corpus review --help ends with the docs pointer", () => {
   expect(helpOf("corpus", "review").trimEnd()).toMatch(
     new RegExp(
