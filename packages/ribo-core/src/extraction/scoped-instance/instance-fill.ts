@@ -42,7 +42,7 @@ import type {
   ExtractionTarget,
   ExtractOptions,
 } from "../extractor.js";
-import type { FillScope, Roster, RosterCandidate } from "../inventory-types.js";
+import type { FillScope, InventoryCall, Roster, RosterCandidate } from "../inventory-types.js";
 import type { RetryBudgetObserver } from "../../async/retry-budget.js";
 
 import { assertWireSafeSchemaName, narrowToLeaves } from "../extraction-common.js";
@@ -110,8 +110,13 @@ export interface ScopedFillOptions<V extends Record<string, unknown>, P = NoProv
   readonly perCallCeilingMs?: number;
   /** Injectable sleep between retries. Defaults to `setTimeout`. */
   readonly delay?: (ms: number) => Promise<void>;
-  /** The house-wide inventory pass. Must return a {@link Roster}. */
-  readonly inventory: (transcript: string) => Promise<Roster>;
+  /**
+   * The house-wide inventory pass. Must return a {@link Roster} — optionally
+   * wrapped in an {@link InventoryCall} reporting the call's real token usage
+   * (core's `extractInventoryCall` and the schema-driven `schemaInventory` do;
+   * a bare Roster reports one call and no tokens, as always).
+   */
+  readonly inventory: (transcript: string) => Promise<Roster | InventoryCall>;
   /**
    * Build the scoped per-instance fill instructions for a group. The adapter owns
    * the natural-language rendering; the extractor owns the calling pattern.

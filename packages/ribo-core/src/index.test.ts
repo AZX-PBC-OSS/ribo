@@ -119,6 +119,7 @@ test("the barrel exports the package's public runtime surface", () => {
     "errorOutcome",
     "extractGroups",
     "extractInventory",
+    "extractInventoryCall",
     "extractedSchema",
     "extractorPhase",
     "fallbackExtractor",
@@ -143,6 +144,7 @@ test("the barrel exports the package's public runtime surface", () => {
     "isChunkOf",
     "isExtractedLeaf",
     "isExtractedSchema",
+    "isInventoryCall",
     "isLockFree",
     "isPermanentlyUnavailable",
     "isSpanGrounded",
@@ -206,6 +208,7 @@ test("the barrel exports the package's public runtime surface", () => {
     "reviewOutcomeSchema",
     "rosterNoteKey",
     "schemaExtractor",
+    "schemaInventory",
     "schemaPlanSchema",
     "schemaRetryExtractor",
     "scopedInstanceExtractor",
@@ -249,4 +252,10 @@ test("the barrel exports the package's public runtime surface", () => {
 // barrel, which fails typecheck with TS2305 if the re-export is dropped.
 test("the barrel exports the presence-phase helpers a host-authored phase needs", () => {
   expectTypeOf<PresenceMaps>().toEqualTypeOf<Record<string, Record<string, boolean>>>();
+});
+
+test("the barrel exports the schema-driven inventory API", () => {
+  expectTypeOf(core.schemaInventory).toBeFunction();
+  expectTypeOf(core.isInventoryCall).toBeFunction();
+  expectTypeOf(core.extractInventoryCall).toBeFunction();
 });

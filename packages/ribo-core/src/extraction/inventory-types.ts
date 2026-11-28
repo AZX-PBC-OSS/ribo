@@ -13,6 +13,8 @@
  * narrower types structurally satisfy the generic interfaces here.
  */
 
+import type { ExtractionUsage } from "./extractor.js";
+
 /**
  * One candidate returned by the inventory pass.
  *
@@ -38,6 +40,29 @@ export interface Roster {
         readonly stated: "none";
         readonly span: string;
       };
+}
+
+/**
+ * What one inventory call produced: the roster, and the usage the call spent.
+ * A host-supplied inventory function may return a bare {@link Roster} instead —
+ * it then reports one call and no token totals, exactly as before.
+ * @category Extraction
+ */
+export interface InventoryCall<R = Roster> {
+  readonly roster: R;
+  readonly usage: ExtractionUsage;
+}
+
+/**
+ * Narrow an inventory callback's return: an {@link InventoryCall} carrying
+ * usage, or a bare {@link Roster}.
+ *
+ * Discriminated by key presence, not by shape — a {@link Roster} is keyed by
+ * group name, and only a group literally named `roster` AND one literally
+ * named `usage` together could impersonate the call form.
+ */
+export function isInventoryCall(value: Roster | InventoryCall): value is InventoryCall {
+  return typeof value === "object" && value !== null && "roster" in value && "usage" in value;
 }
 
 /**

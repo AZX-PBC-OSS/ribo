@@ -13,11 +13,13 @@
  * - **`plan` returns exactly one item, whatever the draft holds.** The pass is
  *   house-wide; there is nothing to narrow.
  * - **`run` does not wrap the roster function or change its contract.** Whatever
- *   the caller's `inventory` costs internally never reaches this extractor —
- *   today or after. It reports `{ calls: 1 }` (no token totals: `inventory` is
- *   a caller-supplied function returning a Roster, not a completion, so its
- *   token cost never reaches this extractor — the same gap documented where the
- *   inventory call is counted in `usage.calls` but not in the token totals).
+ *   the caller's `inventory` costs internally reaches this extractor only
+ *   through what the callback reports: a bare {@link Roster} reports
+ *   `{ calls: 1 }` with no token totals — the same gap as before, since a
+ *   caller-supplied function returning a Roster is not a completion — while a
+ *   callback that returns an {@link InventoryCall} (as core's own
+ *   `extractInventoryCall` and the schema-driven `schemaInventory` do) has its
+ *   real token usage spread into the totals.
  * - **The phase is one-shot.** Today's inventory is called once, no retry, and
  *   its failure fails the run; `maxRetries: 0` pins that against the engine's
  *   default of 2.
@@ -49,7 +51,8 @@ import type { DeepPartial } from "./phase-draft.js";
 import type { Enveloped, NoProvenance } from "../provenance/enveloped.js";
 import type { NoteKey } from "./phase-notes.js";
 import type { Phase, PhaseDef } from "./phase.js";
-import type { Roster, RosterCandidate } from "../extraction/inventory-types.js";
+import type { InventoryCall, Roster, RosterCandidate } from "../extraction/inventory-types.js";
+import { isInventoryCall } from "../extraction/inventory-types.js";
 
 import type { PreparedGroup } from "../extraction/scoped-instance/instance-fill.js";
 
@@ -77,9 +80,11 @@ export const rosterNoteKey: NoteKey<Roster> = noteKey("scoped-instance-roster");
 export interface InventoryPhaseOptions {
   /**
    * The house-wide inventory pass, called once with the transcript text. Must
-   * return a {@link Roster}. Not wrapped, not retried — its failure fails the run.
+   * return a {@link Roster} — optionally wrapped in an {@link InventoryCall}
+   * that reports the call's real token usage; a bare Roster reports one call
+   * and no tokens. Not wrapped, not retried — its failure fails the run.
    */
-  readonly inventory: (transcript: string) => Promise<Roster>;
+  readonly inventory: (transcript: string) => Promise<Roster | InventoryCall>;
   /** The prepared groups (from `splitExtractionSchema`), read for key and `isCollection`. */
   readonly prepared: readonly PreparedGroup[];
   /** Hard ceiling on `current` instances per group. Exceeding it throws. */
@@ -131,8 +136,14 @@ export function inventoryPhase<V extends Record<string, unknown>, P = NoProvenan
     describeItem: () => ({ key: "" }),
     plan: (_draft, ctx) => [{ transcript: ctx.transcript.text }],
     run: async (item) => {
-      const roster = await options.inventory(item.transcript);
-      return { value: roster, usage: { calls: 1 } };
+      const output = await options.inventory(item.transcript);
+      // A bare Roster reports one call and no tokens, as always; a reported
+      // usage wins member by member, so internally-retried calls count what
+      // they actually spent.
+      const call: InventoryCall = isInventoryCall(output)
+        ? output
+        : { roster: output, usage: { calls: 1 } };
+      return { value: call.roster, usage: call.usage };
     },
     merge: (draft, outcomes) => {
       // The phase plans exactly one item and runs under the default abort
