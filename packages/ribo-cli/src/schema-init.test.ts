@@ -16,6 +16,7 @@ import { estimateFixedCallSpend } from "./operator/spend.js";
 import type { FixedCallSpendEstimate } from "./operator/spend.js";
 import { runSchemaInitCommand } from "./schema-init/command.js";
 import { initialSchemaInitPrompt } from "./schema-init/prompt.js";
+import { CHARS_PER_TOKEN } from "./operator/spend.js";
 
 const sample = (
   name: string,
@@ -436,15 +437,43 @@ test("three samples with one --draft-from prompt and price only that sample whil
     expect(prompt).toContain("Beta text for the draft.");
     expect(prompt).not.toContain("Alpha text for the draft.");
     expect(prompt).not.toContain("Gamma text for the draft.");
+    // The prompt names the loaded total and the drafting count, and the
+    // drafting sample stands for the larger set.
+    expect(prompt).toContain("3 samples loaded in total");
+    expect(prompt).toContain("the draft reads only the 1 named samples below");
+    expect(prompt).toContain("representatives of the larger set of documents of this kind");
+    expect(prompt).toContain("any document of this kind reports");
+    // The sent messages are exactly the count-aware drafting request over
+    // that one sample — the priced prompt and the sent prompt are one request.
+    expect(subset.requests[0]!.messages).toEqual(
+      initialSchemaInitPrompt([samples[1]!], "stub-schema-author", samples.length).messages,
+    );
 
-    // The estimate prices the one-sample prompt: identical to a run whose
-    // positional set is just the drafting sample.
+    // The estimate prices that one-sample request: above a solo run of the
+    // drafting sample alone by the scope statement over all three loaded
+    // samples, below an all-samples draft, and still covering the sent
+    // request's own prompt tokens.
     const solo = scriptedChat([subsetReply]);
     const soloEstimates: FixedCallSpendEstimate[] = [];
     await runInitWithSamples([samples[1]!], {}, solo.chat, soloEstimates);
     expect(soloEstimates).toHaveLength(1);
-    expect(subsetEstimates).toHaveLength(1);
-    expect(subsetEstimates[0]).toEqual(soloEstimates[0]);
+    expect(subsetEstimates[0]!.worstCasePromptTokens).toBeGreaterThan(
+      soloEstimates[0]!.worstCasePromptTokens,
+    );
+    const full = scriptedChat([subsetReply]);
+    const fullEstimates: FixedCallSpendEstimate[] = [];
+    await runInitWithSamples(samples, {}, full.chat, fullEstimates);
+    expect(subsetEstimates[0]!.worstCasePromptTokens).toBeLessThan(
+      fullEstimates[0]!.worstCasePromptTokens,
+    );
+    const sentChars =
+      subset.requests[0]!.messages.reduce(
+        (total, message) => total + message.content.length + 8,
+        0,
+      ) + JSON.stringify(subset.requests[0]!.responseFormat.json_schema.schema).length;
+    expect(subsetEstimates[0]!.worstCasePromptTokens).toBeGreaterThanOrEqual(
+      Math.ceil(sentChars / CHARS_PER_TOKEN),
+    );
   } finally {
     await rm(run.directory, { recursive: true, force: true });
   }
@@ -460,8 +489,16 @@ test("without --draft-from the prompt, estimate and scaffold stay those of every
     expect(full.requests).toHaveLength(1);
     // The prompt is the pre-flag prompt over the full positional set, byte for byte.
     expect(JSON.stringify(full.requests[0]!.messages)).toBe(
-      JSON.stringify(initialSchemaInitPrompt(samples, "stub-schema-author").messages),
+      JSON.stringify(
+        initialSchemaInitPrompt(samples, "stub-schema-author", samples.length).messages,
+      ),
     );
+    // An all-samples draft says it reads every loaded sample and still carries
+    // the generalisation instruction.
+    const prompt = full.requests[0]!.messages.map((message) => message.content).join("\n");
+    expect(prompt).toContain("3 samples loaded in total; the draft reads every loaded sample.");
+    expect(prompt).not.toContain("representatives of the larger set");
+    expect(prompt).toContain("any document of this kind reports");
     expect(fullEstimates).toHaveLength(1);
     // The estimate prices that full prompt: the solo (drafting-only) run is smaller.
     const solo = scriptedChat([subsetReply]);

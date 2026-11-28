@@ -96,10 +96,13 @@ single-shot --strategy planned --plan ./plan.json --backend claude-cli --model c
    each is asked; whether that helps your corpus is what `eval` and `compare` measure — no accuracy
    improvement is claimed anywhere.
 
-Keep the drafted schema whole. Do not cut it down to the leaves that are cheap to label: a leaf
-the reviewer cannot judge is rejected — `ribo corpus review --reject --leaf <path>` — and stays
-unmentioned, in no denominator. Prompt instructions stay the author's to write: the proposal pass
-never writes them.
+Do not drop a leaf because it is expensive to label: a leaf the reviewer cannot judge is rejected
+— `ribo corpus review --reject --leaf <path>` — and stays unmentioned, in no denominator. Do
+revise a draft that does not fit the documents: merge vendor- or tool-specific groups into one
+general group, remove leaves only one sample could ever answer, rename for the general case —
+then run `ribo corpus propose` again, which answers only the leaves the corpus does not yet
+answer. And draft from a varied set of samples, not only the most complete ones.
+Prompt instructions stay the author's to write: the proposal pass never writes them.
 
 [Planning and authoring](/cli/planning) is the detailed reference for all three authoring
 commands: their samples, refusals, update forms and the record identity a planned arm carries.

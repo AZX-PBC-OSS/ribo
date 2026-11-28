@@ -36,6 +36,12 @@ export interface InitSchemaOptions {
   readonly model: string;
   /** Completion clock, read only after a valid proposal renders and walks successfully. */
   readonly clock?: () => Date;
+  /**
+   * How many samples loaded in total, when a subset drafts — the prompt states
+   * the drafting samples stand for the larger set. Defaults to the drafting
+   * samples' own count: the draft reads every sample it is handed.
+   */
+  readonly loadedTotal?: number;
 }
 
 /** Code-owned provenance for a successful draft; it is not accepted from the model. */
@@ -75,7 +81,7 @@ export async function initSchema(
   options: InitSchemaOptions,
 ): Promise<SchemaInitDraft> {
   indexSchemaInitSamples(samples);
-  const base = initialSchemaInitPrompt(samples, options.model);
+  const base = initialSchemaInitPrompt(samples, options.model, options.loadedTotal);
   let activeRequest = base;
   let lastProblems: readonly string[] = ["no response was validated"];
 

@@ -204,10 +204,35 @@ test("the authoring docs lead expected answers through propose and review while 
   // The scaffold-passage wording that made hand-authoring the only path is gone.
   expect(PLANNING_DOC).not.toMatch(/expectations are the author's judgement, not the model's/u);
   expect(CORPUS_DOC).not.toMatch(/expectations are the author's judgement, not the model's/u);
-  // Keep the drafted schema whole; an unjudgeable leaf is rejected, not cut.
-  expect(INDEX_DOC).toMatch(/Keep the drafted schema whole/u);
+  // Fit-driven revision is allowed; an unjudgeable leaf is rejected, not cut.
   expect(INDEX_DOC).toMatch(/stays\s+unmentioned/u);
-  expect(README).toMatch(/Keep the drafted schema whole/u);
+});
+
+test("the authoring docs permit fit-driven draft revision without cost-driven leaf removal", () => {
+  // The old keep-whole line read as "never edit the draft" and kept an
+  // overfit schema; it is gone from the docs site and the package README.
+  const shippedPages = [
+    "index.md",
+    "planning.md",
+    "schema.md",
+    "corpus.md",
+    "scoring.md",
+    "spend.md",
+  ].map((page) =>
+    readFileSync(fileURLToPath(new URL(`../../../docs/cli/${page}`, import.meta.url)), "utf8"),
+  );
+  for (const doc of [...shippedPages, README]) {
+    expect(doc).not.toMatch(/Keep the drafted schema whole/u);
+  }
+  // Cost is never a reason to drop a leaf.
+  expect(INDEX_DOC).toMatch(/Do not drop a leaf because it is expensive to label/u);
+  expect(README).toMatch(/Do not drop a leaf because it is expensive to label/u);
+  // A poor fit is a reason to revise: merge, remove, rename, re-propose.
+  expect(INDEX_DOC).toMatch(/revise a draft that does not fit[\s\S]*?ribo corpus propose` again/u);
+  expect(README).toMatch(/revise a draft that does not fit[\s\S]*?ribo corpus propose` again/u);
+  // And drafting should sample the range, not just the fullest documents.
+  expect(INDEX_DOC).toMatch(/varied\s+set\s+of\s+samples/u);
+  expect(README).toMatch(/varied\s+set\s+of\s+samples/u);
 });
 
 test("the plan-worth-trying body states its triggers, single-shot caveat, cost and no accuracy claim", () => {

@@ -45,15 +45,43 @@ const sampleSections = (samples: readonly SchemaInitSample[]): string =>
     })
     .join("\n\n");
 
+/**
+ * The drafting scope: how many samples loaded in total, how many the draft
+ * reads. When they differ, the drafting samples are representatives of the
+ * larger set of documents of this kind — the model must not fit their
+ * vendor, tool, template or layout.
+ */
+const scopeStatement = (samples: readonly SchemaInitSample[], loadedTotal: number): string => {
+  const noun = loadedTotal === 1 ? "sample" : "samples";
+  if (loadedTotal === samples.length) {
+    return `${loadedTotal} ${noun} loaded in total; the draft reads every loaded sample.`;
+  }
+  return (
+    `${loadedTotal} ${noun} loaded in total; the draft reads only the ${samples.length} ` +
+    "named samples below, which are representatives of the larger set of documents of this kind."
+  );
+};
+
+const generalisationInstruction =
+  "Ask for fields and groups that describe what any document of this kind reports, not the " +
+  "vendor, tool, template or layout of one sample: merge observations that differ only by " +
+  "vendor, tool, template or layout into one general group, and drop nothing a document of " +
+  "this kind would report. Descriptions never mention how many samples were read and never " +
+  "name a specific sample. The evidence rule is unchanged: every leaf still quotes a verbatim " +
+  "phrase from a drafting sample.";
+
 /** Build the initial request with every named sample's text embedded unchanged. */
 export function initialSchemaInitPrompt(
   samples: readonly SchemaInitSample[],
   model: string,
+  loadedTotal?: number,
 ): ChatRequest {
   return request(
     model,
-    "Propose a draft from the named samples below. Copy each evidence quote from the one source " +
-      "it names; never paraphrase it or use another sample as fallback. Text and transcript " +
+    `${scopeStatement(samples, Math.max(loadedTotal ?? samples.length, samples.length))}\n` +
+      `${generalisationInstruction}\n\nPropose a draft from the named samples below. Copy each ` +
+      "evidence quote from the one source it names; never paraphrase it or use another sample " +
+      "as fallback. Text and transcript " +
       "quotes must be exact substrings. Document quotes are compared only under the declared " +
       "layout normalization, so verbatim source quotes remain the safest choice. Each sample's " +
       'text is its declared inputs joined in order, each input introduced by a "===== CAPTURE … =====" ' +
