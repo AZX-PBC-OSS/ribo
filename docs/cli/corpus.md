@@ -200,6 +200,9 @@ free.
   measured prompt — see [spend](/cli/spend). `--max-spend` and `--yes` behave as on schema init;
   an over-ceiling run makes no request and writes nothing. A ceiling is per invocation: chunking
   the corpus spends up to the ceiling per chunk.
+- **`--max-retries <n>`** (default 2) sets the transport retry budget per call — the estimate
+  prices what the run uses, so the bound stays an upper bound. `--max-retries 0` removes the
+  retry multiplier; an over-ceiling refusal names that setting with the bound it would give.
 - **`--only <scope>`** (repeatable) narrows the leaves asked, matched at segment boundaries like
   a default's scope — the way through for a schema too large for one reply. A scope that covers
   no unanswered leaf is legal and proposes nothing. Rerunning with a new scope picks up exactly

@@ -155,6 +155,19 @@ test("the spend doc names --max-retries, and its stated default is the call mode
   expect(Number(stated)).toBe(MAX_RETRIES_DEFAULT);
 });
 
+test("the CLI docs describe propose retries and per-invocation spend ceilings", () => {
+  // corpus.md names the flag for propose, with the zero-retry lever.
+  expect(CORPUS_DOC).toContain("--max-retries");
+  expect(CORPUS_DOC).toContain("`--max-retries 0`");
+  expect(CORPUS_DOC).toMatch(/removes the\s+retry multiplier/u);
+  // spend.md states where propose's retry multiplier comes from and that the
+  // ceiling is per invocation, so a multi-command budget is the sum of the
+  // printed bounds.
+  expect(SPEND_DOC).toMatch(/transport retries from `--max-retries`[^.]*default: 2/u);
+  expect(SPEND_DOC).toMatch(/ceiling is \*\*per invocation\*\*/u);
+  expect(SPEND_DOC).toMatch(/sum of (their|the) printed bounds/u);
+});
+
 test("the schema doc distinguishes unbuildable-plan exit 2 with no report from a judged-breach exit 1", () => {
   expect(SCHEMA_DOC).toMatch(/exit 2[^.\n]*no report|no report[^.\n]*exit 2/u);
   expect(SCHEMA_DOC).toMatch(/whether or not `--max-piece-chars`/u);

@@ -47,7 +47,9 @@ import {
   estimateFixedCallSpend,
   formatFixedCallSpendTotal,
   sumFixedCallSpendEstimates,
+  usd,
 } from "../operator/spend.js";
+type FixedCallSpendInput = Parameters<typeof estimateFixedCallSpend>[0];
 import type { SpendConfirmation } from "../operator/spend.js";
 import { writeCaseExpected } from "./case-write.js";
 import type { CaseWriteFs } from "./case-write.js";
@@ -64,7 +66,12 @@ import {
 } from "./propose-prompt.js";
 
 const COMMAND = "ribo corpus propose";
-const NETWORK_RETRIES = 2;
+
+/**
+ * The transport retries the default estimate prices and the default run uses —
+ * one flag, `--max-retries`, sets both, so the bound stays an upper bound.
+ */
+export const PROPOSE_MAX_RETRIES_DEFAULT = 2;
 
 /**
  * The version of the stdout document the command emits: a `contractVersion`
@@ -111,6 +118,8 @@ export interface ProposeFlags {
   readonly only?: readonly string[];
   readonly responseCap?: number;
   readonly timeout?: number;
+  /** Transport retries per call, priced by the estimate and used by the run. */
+  readonly maxRetries?: number;
   readonly maxSpend?: number;
   readonly yes?: boolean;
 }
@@ -148,6 +157,15 @@ const parseTimeout = (value: string): number => {
   if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
     throw new InvalidArgumentError(
       `expected a positive integer number of seconds, but got "${value}"`,
+    );
+  }
+  return Number(value);
+};
+
+const parseMaxRetries = (value: string): number => {
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) {
+    throw new InvalidArgumentError(
+      `expected a non-negative integer number of transport retries, but got "${value}"`,
     );
   }
   return Number(value);
@@ -252,10 +270,11 @@ function repairGrowthChars(base: ChatRequest): number {
   return Math.max(0, requestChars(repaired) - requestChars(base));
 }
 
-/** The transport policy schema init runs: two retries, and the priced reply cap wherever the transport can carry one. */
+/** The transport policy schema init runs: the chosen retry budget, and the priced reply cap wherever the transport can carry one. */
 function withCallPolicy(
   chat: ChatClient,
   maxTokens: number | undefined,
+  maxRetries: number,
   retryDelay: ((ms: number) => Promise<void>) | undefined,
 ): ChatClient {
   return {
@@ -264,7 +283,7 @@ function withCallPolicy(
         () =>
           chat.complete(maxTokens === undefined ? request : { ...request, maxTokens }, callOptions),
         {
-          maxRetries: NETWORK_RETRIES,
+          maxRetries,
           ...(retryDelay === undefined ? {} : { delay: retryDelay }),
           ...(callOptions?.signal === undefined ? {} : { signal: callOptions.signal }),
         },
@@ -281,11 +300,13 @@ interface WorkCase {
 }
 
 /** The cheaper-fix advice the ceiling refusal names, selected by the backend. */
-const cheaperFixFor = (backend: OperatorBackendName): string =>
-  isOperatorCliBackend(backend)
+const cheaperFixFor = (backend: OperatorBackendName, retryFix: string | undefined): string => {
+  const base = isOperatorCliBackend(backend)
     ? // A CLI cannot cap generated tokens, so the advice never names --response-cap.
       "name fewer case ids, or narrow the asked leaves with --only"
     : "name fewer case ids, narrow the asked leaves with --only, or lower --response-cap";
+  return retryFix === undefined ? base : `${base}, or ${retryFix}`;
+};
 
 /** Run corpus proposing with transcription, spend, backend and write dependencies injectable. */
 export async function runCorpusProposeCommand(
@@ -323,29 +344,31 @@ export async function runCorpusProposeCommand(
   }
 
   const completionTokens = flags.responseCap ?? DEFAULT_COMPLETION_TOKENS;
+  const maxRetries = flags.maxRetries ?? PROPOSE_MAX_RETRIES_DEFAULT;
   const estimateSpend = dependencies.estimateSpend ?? estimateFixedCallSpend;
   const sumSpend = dependencies.sumSpend ?? sumFixedCallSpendEstimates;
-  const estimates = workCases.map((work) => {
+  const spendInputs = workCases.map((work): FixedCallSpendInput => {
     const base = initialProposePrompt({
       model: flags.model,
       schemaDocument: corpus.schemaDocument,
       leaves: proposePromptLeaves(corpus.schema, corpus.leafInventory, work.asked),
       caseText: work.caseText,
     });
-    return estimateSpend({
+    return {
       backend: flags.backend,
       model: flags.model,
       budget: {
         initialCalls: 1,
         semanticRepairs: PROPOSE_REPAIRS,
-        transportRetries: NETWORK_RETRIES,
+        transportRetries: maxRetries,
         cliShapeAttempts: AUTHORING_CLI_SHAPE_ATTEMPTS,
       },
       promptChars: requestChars(base),
       promptGrowthCharsPerAttempt: repairGrowthChars(base),
       completionTokensPerCall: completionTokens,
-    });
+    };
   });
+  const estimates = spendInputs.map((input) => estimateSpend(input));
   const total = sumSpend(estimates);
   writeDiagnostic(stderr, formatFixedCallSpendTotal(total, colorsFor(stderr)).join("\n"));
 
@@ -357,13 +380,31 @@ export async function runCorpusProposeCommand(
           input: dependencies.stdin ?? process.stdin,
           output: stderr,
         }));
+  // The zero-retry bound the refusal names: re-priced from the same per-case
+  // inputs with the transport retries off — cheap, and what --max-retries 0
+  // would buy. With zero retries already chosen there is nothing to buy.
+  // The real pricer, not the injected seam: the bound is a diagnostic, and
+  // double-calling an injecting test's estimator would corrupt its capture.
+  const retryFix =
+    maxRetries > 0
+      ? `set --max-retries 0 (bound ${usd(
+          sumSpend(
+            spendInputs.map((input) =>
+              estimateFixedCallSpend({
+                ...input,
+                budget: { ...input.budget, transportRetries: 0 },
+              }),
+            ),
+          ).usd,
+        )})`
+      : undefined;
   const enforceCeiling = dependencies.enforceCeiling ?? enforceOperatorSpendCeiling;
   await enforceCeiling({
     estimate: total,
     maxSpendUsd: flags.maxSpend ?? DEFAULT_MAX_SPEND_USD,
     yes: flags.yes === true,
     ...(confirmation === undefined ? {} : { confirmation }),
-    ...(total.caseCount > 0 ? { cheaperFix: cheaperFixFor(flags.backend) } : {}),
+    ...(total.caseCount > 0 ? { cheaperFix: cheaperFixFor(flags.backend, retryFix) } : {}),
   });
 
   const report: { cases: MutableCaseReport[] } = {
@@ -397,6 +438,7 @@ export async function runCorpusProposeCommand(
     const chat = withCallPolicy(
       prepared,
       capsReplies ? completionTokens : undefined,
+      maxRetries,
       dependencies.retryDelay,
     );
 
@@ -490,7 +532,8 @@ const help = [
   "  validation leaves its leaf unanswered and named in the report's `unproposed` list.",
   "  One initial call per case that needs one; at most one bounded repair round; an upper-",
   "  bound estimate, summed per case, goes to stderr before any backend is prepared, and",
-  "  --max-spend and --yes behave as on schema init.",
+  "  --max-spend and --yes behave as on schema init. --max-retries sets the transport",
+  "  retry budget the estimate prices and the run uses, so the bound stays an upper bound.",
   "",
   "Writes:",
   "  case.json is edited in place, additively and atomically: only `expected` gains keys —",
@@ -535,6 +578,12 @@ export function registerCorpusProposeCommand(corpus: Command): Command {
     )
     .option("--response-cap <n>", "cap generated tokens per HTTP call", parseResponseCap)
     .option("--timeout <seconds>", "per-call timeout for a CLI backend, in seconds", parseTimeout)
+    .option(
+      "--max-retries <n>",
+      `the transport retry budget per call — priced by the estimate and used by the run ` +
+        `(default: ${PROPOSE_MAX_RETRIES_DEFAULT}; 0 removes the retry multiplier)`,
+      parseMaxRetries,
+    )
     .option(
       "--max-spend <usd>",
       `ceiling on the estimated spend (default: USD ${DEFAULT_MAX_SPEND_USD.toFixed(2)})`,

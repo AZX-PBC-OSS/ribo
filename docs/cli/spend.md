@@ -59,12 +59,16 @@ call. The authoring-side behavior — what a plan costs to write and update — 
 on that case's own measured prompt (document cases are transcribed first, so a PDF is priced at
 the text it actually yields), and sums the per-case bounds into one invocation-wide estimate —
 never one corpus-sized call, never every case at the largest prompt. Each per-case bound carries
-the same multipliers as init: one semantic repair round, two transport retries and the authoring
-CLI shape budget, with the completion side at `--response-cap` or the default cap. The repair
-request quotes only the named problems, bounded in size, so the per-attempt growth term stays
-small on long case texts and never scales with `--response-cap`. The ceiling is **per
-invocation**: proposing a corpus in chunks — a `--only` scope at a time, or a few case ids per
-run — spends up to the ceiling for each chunk, not across all chunks combined.
+the same multipliers as init: one semantic repair round, the transport retries from `--max-retries`
+(default: 2 — the flag the run uses too, so the bound stays an upper bound; `--max-retries 0`
+removes the retry multiplier, and an over-ceiling refusal names that setting with the bound it
+would give) and the authoring CLI shape budget, with the completion side at `--response-cap` or
+the default cap. The repair request quotes only the named problems, bounded in size, so the
+per-attempt growth term stays small on long case texts and never scales with `--response-cap`.
+The ceiling is **per invocation**, never a budget across commands: `--max-spend` bounds this one
+run, so a budget spread over several commands is the sum of their printed bounds — the estimate
+each prints before its first call. Proposing a corpus in chunks — a `--only` scope at a time, or
+a few case ids per run — spends up to the ceiling for each chunk, not across all chunks combined.
 
 The `claude-cli` and `codex-cli` backends are subscriptions: their use is not metered per token.
 Their rows price the run at the token-equivalent list price of the named class, and the estimate
