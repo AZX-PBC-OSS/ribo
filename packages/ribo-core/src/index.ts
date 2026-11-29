@@ -838,11 +838,13 @@ export type {
 export {
   overrideGroups,
   perGroupArrayExtractor,
+  perGroupCallCount,
   perGroupExtractor,
   perGroupPlan,
   perGroupSingletonExtractor,
 } from "./extraction/strategies/per-group.js";
 export type {
+  AnchoredGroup,
   GroupOverride,
   GroupTargets,
   PerGroupOptions,

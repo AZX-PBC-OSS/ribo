@@ -247,8 +247,12 @@ export interface PerGroupOptions<V extends Record<string, unknown>, P = NoProven
    * element keyed by its roster id. The pieces can no longer disagree on rows,
    * because none of them decides the count.
    *
-   * The T1 schema-driven one composes directly:
-   * `anchorInventory: { inventory: schemaInventory({ target, chat, model }).inventory }`.
+   * The T1 schema-driven one composes directly, scoped to each group the
+   * callback names:
+   * `anchorInventory: { inventory: (transcript, groupKey) =>
+   * schemaInventory({ target, chat, model, groups: [groupKey] }).inventory(transcript) }`
+   * — a whole-schema roster would make every anchored group's call list the
+   * rows of every collection in the schema.
    *
    * Unpartitioned collections, singleton groups and the unwrapped remainder
    * are untouched and make exactly the calls they made without the option.
@@ -327,6 +331,19 @@ export type GroupTargets<V extends Record<string, unknown>, P = NoProvenance> = 
 >;
 
 /**
+ * One collection group the plan anchored on an inventory (ADR 0052), with the
+ * piece count its batched fills run — the pieces still make their calls; the
+ * anchor adds the one inventory call on top.
+ * @category Extraction
+ */
+export interface AnchoredGroup {
+  /** The collection group's top-level key. */
+  readonly key: string;
+  /** The partitioned pieces the group's batched fills cover. */
+  readonly pieces: number;
+}
+
+/**
  * What {@link perGroupPlan} returns. Two shapes, mirroring
  * {@link GroupedEntries}' arms: an all-grouped plan carries the exhaustive
  * named maps and no unwrapped portion; a mixed or flat plan carries the named
@@ -343,6 +360,8 @@ export type PerGroupPlan<V extends Record<string, unknown>, P = NoProvenance> =
       readonly groups: GroupMap<V, P>;
       /** The projected targets those entries were built from, index-aligned with `groups`. */
       readonly targets: GroupTargets<V, P>;
+      /** The partitioned collection groups anchored on an inventory — empty without the option. */
+      readonly anchored: readonly AnchoredGroup[];
       readonly unwrapped?: undefined;
       readonly unwrappedTarget?: undefined;
     }
@@ -350,6 +369,8 @@ export type PerGroupPlan<V extends Record<string, unknown>, P = NoProvenance> =
       /** A mixed or flat plan: the named groups beside an unwrapped portion. */
       readonly groups: Partial<GroupMap<V, P>>;
       readonly targets: Partial<GroupTargets<V, P>>;
+      /** The partitioned collection groups anchored on an inventory — empty without the option. */
+      readonly anchored: readonly AnchoredGroup[];
       /** The unwrapped portion's default entry (or ordered piece list). */
       readonly unwrapped: UnwrappedEntry<V, P>;
       /** The projected target(s) the unwrapped entry was built from, index-aligned. */
@@ -473,6 +494,7 @@ export function perGroupPlan<V extends Record<string, unknown>, P = NoProvenance
     return {
       groups: {},
       targets: {},
+      anchored: [],
       unwrapped: defaultPieceEntry({
         pieceTarget: target,
         chat,
@@ -502,6 +524,7 @@ export function perGroupPlan<V extends Record<string, unknown>, P = NoProvenance
   // — the "" marker they carry into the combinator is internal (ADR 0023).
   const groups: Record<string, unknown> = {};
   const targets: Record<string, unknown> = {};
+  const anchored: AnchoredGroup[] = [];
   let unwrapped: unknown;
   let unwrappedTarget: unknown;
 
@@ -640,6 +663,7 @@ export function perGroupPlan<V extends Record<string, unknown>, P = NoProvenance
     const isCollection = shape instanceof z.ZodArray;
     let entry: unknown;
     if (anchorInventory !== undefined && isCollection && pieceEntries.length > 1) {
+      anchored.push({ key: groupKey, pieces: pieceEntries.length });
       entry = anchorGroupExtractor({
         target,
         groupKey,
@@ -674,13 +698,49 @@ export function perGroupPlan<V extends Record<string, unknown>, P = NoProvenance
   }
 
   return unwrapped === undefined
-    ? { groups: groups as GroupMap<V, P>, targets: targets as GroupTargets<V, P> }
+    ? {
+        groups: groups as GroupMap<V, P>,
+        targets: targets as GroupTargets<V, P>,
+        anchored,
+      }
     : {
         groups: groups as Partial<GroupMap<V, P>>,
         targets: targets as Partial<GroupTargets<V, P>>,
+        anchored,
         unwrapped: unwrapped as UnwrappedEntry<V, P>,
         unwrappedTarget: unwrappedTarget as UnwrappedTarget<V, P>,
       };
+}
+
+/**
+ * The calls per attempt the plan's extractor makes: one per piece (an anchored
+ * group's batched fills keep the piece count), plus ONE inventory call per
+ * anchored partitioned collection group — the arithmetic the call-count bound
+ * reads, so no consumer re-derives it. The parameter is the structural shape
+ * every `PerGroupPlan` meets, so a plan over any target's value type is taken
+ * unchanged.
+ * @param plan - The plan {@link perGroupPlan} returned.
+ * @returns The call count per attempt, before retries and consensus.
+ * @category Extraction
+ */
+export function perGroupCallCount(plan: {
+  /** The per-key map of default entries, as the plan carries it. */
+  readonly groups: Readonly<Record<string, unknown>>;
+  /** The plan's anchored groups, with each one's piece count. */
+  readonly anchored: readonly AnchoredGroup[];
+  /** The unwrapped portion's entry, when the plan carries one. */
+  readonly unwrapped?: unknown;
+}): number {
+  let count = 0;
+  const anchoredPieces = new Map(plan.anchored.map((group) => [group.key, group.pieces]));
+  for (const [key, entry] of Object.entries(plan.groups)) {
+    const pieces = anchoredPieces.get(key);
+    count += pieces === undefined ? (Array.isArray(entry) ? entry.length : 1) : pieces + 1;
+  }
+  if (plan.unwrapped !== undefined) {
+    count += Array.isArray(plan.unwrapped) ? plan.unwrapped.length : 1;
+  }
+  return count;
 }
 
 /**

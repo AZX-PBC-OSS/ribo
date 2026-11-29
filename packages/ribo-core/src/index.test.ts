@@ -170,6 +170,7 @@ test("the barrel exports the package's public runtime surface", () => {
     "parseSchemaPlan",
     "parseWithSchema",
     "perGroupArrayExtractor",
+    "perGroupCallCount",
     "perGroupExtractor",
     "perGroupPlan",
     "perGroupSingletonExtractor",

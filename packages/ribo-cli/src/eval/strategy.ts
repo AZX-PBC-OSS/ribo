@@ -12,6 +12,10 @@
  * map. The runner adapts the manifest's map onto it, and a group with no
  * entry falls back to the main instructions — which is also what makes every
  * group-shaped call project its examples to its own group.
+ *
+ * The per-group arm always anchors a partitioned collection group on the
+ * schema-driven inventory (ADR 0053): group-scoped, so each anchored group's
+ * inventory call lists only its own rows, with the instance cap below.
  */
 import {
   perGroupExtractor,
@@ -19,6 +23,7 @@ import {
   plannedExtractor,
   presenceFillPhase,
   presencePhase,
+  schemaInventory,
   singleShotExtractor,
 } from "@azx/ribo-core";
 import type {
@@ -29,11 +34,20 @@ import type {
   FieldDescriptionsMode,
   Group,
   NoProvenance,
+  PerGroupAnchorInventory,
+  SchemaInventory,
   SchemaPlan,
 } from "@azx/ribo-core";
 
 import { EvalError } from "./error.js";
 import type { EvalSettings, EvalStrategyId } from "./types.js";
+
+/**
+ * The per-group arm's anchor instance cap (ADR 0053): the hard ceiling on
+ * current rows an anchored group's inventory may find before that case is
+ * refused. The refusal is core's own, and names the cap and the row count.
+ */
+export const PER_GROUP_ANCHOR_INSTANCE_CAP = 40;
 
 /**
  * What one strategy needs to be built: the target, the walked groups, the
@@ -59,6 +73,35 @@ export interface EvalStrategyContext {
   /** The injectable sleep between retry attempts. */
   readonly delay?: (ms: number) => Promise<void>;
 }
+
+/**
+ * The per-group arm's anchor provider (ADR 0053): the schema-driven inventory,
+ * built per anchored group over a target narrowed to that one group, so each
+ * anchored group's inventory call lists only its own collection's rows. The
+ * provider is built lazily — construction (including the dry-run proof that
+ * builds the arm against a chat that cannot be called) dials nothing.
+ */
+const perGroupAnchorInventory = (context: EvalStrategyContext): PerGroupAnchorInventory => {
+  const maxTokens = context.settings.responseCap;
+  const inventories = new Map<string, SchemaInventory>();
+  return {
+    instanceCap: PER_GROUP_ANCHOR_INSTANCE_CAP,
+    inventory: (transcript, groupKey) => {
+      let scoped = inventories.get(groupKey);
+      if (scoped === undefined) {
+        scoped = schemaInventory({
+          target: context.target,
+          chat: context.chat,
+          model: context.model,
+          groups: [groupKey],
+          ...(maxTokens === undefined ? {} : { maxTokens }),
+        });
+        inventories.set(groupKey, scoped);
+      }
+      return scoped.inventory(transcript);
+    },
+  };
+};
 
 /**
  * Build one rung of the ladder.
@@ -105,6 +148,7 @@ export function buildStrategy(
       ...(settings.splitCaps?.maxSerializedCharsPerGroup === undefined
         ? {}
         : { maxSerializedCharsPerGroup: settings.splitCaps.maxSerializedCharsPerGroup }),
+      anchorInventory: perGroupAnchorInventory(context),
       ...guidance,
       ...(context.delay === undefined ? {} : { delay: context.delay }),
     });

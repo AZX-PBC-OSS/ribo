@@ -17,7 +17,11 @@ inspect` reports (`describeCalls`), computed **with the run's own split caps** �
   reviewed plan instead: the plan's pieces are packed into their actual calls under the run's own
   caps, and the packed-call count is what the multipliers below apply to. Every rung of an arm's
   ladder counts, because each rung can run and fail before the next starts; under `--consensus`,
-  the arm's count is multiplied by the candidate count. A rung whose bound the call model cannot
+  the arm's count is multiplied by the candidate count. The per-group arm adds **one inventory
+  call for each list too wide for one call** — the run anchors every partitioned collection group
+  on one schema-driven inventory pass, whose row list the group's calls share so the rows stay
+  aligned (see [Scoring](/cli/scoring)); the retries below multiply that call like any other. A
+  rung whose bound the call model cannot
   state — the presence-narrowed strategy over a schema with no groups, or a schema the split
   refuses — makes the estimate **underivable**, and the run is refused with the cause named: no
   flag coerces "no bound" into a number.
@@ -28,7 +32,9 @@ inspect` reports (`describeCalls`), computed **with the run's own split caps** �
   single-shot arm's estimate overcounts in the safe direction.
 - **Tokens** — the prompt tokens are measured from the run's real prompts (document cases are
   transcribed first, so the estimate prices the text the run will send, not a schema-sized guess;
-  a planned arm's prompts are measured from its real packed calls, plan descriptions included);
+  a planned arm's prompts are measured from its real packed calls, plan descriptions included;
+  the per-group arm's anchored calls are measured too — the inventory prompt and the batched
+  fills' prompts, with a row list sized at the instance cap the roster can carry);
   the completion tokens are the run's `--response-cap`, or the default cap when none is set.
 - **Price** — the tokens are priced from a dated table in the CLI package; discounts are ignored,
   which overcounts, the safe direction.

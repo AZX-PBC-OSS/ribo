@@ -20,6 +20,11 @@ export const FIXTURE_SPLIT_CORPUS = fileURLToPath(
   new URL("../../fixtures/corpus-split", import.meta.url),
 );
 
+/** The committed anchor fixture corpus — a collection that partitions under a low union cap. */
+export const FIXTURE_ANCHOR_CORPUS = fileURLToPath(
+  new URL("../../fixtures/corpus-anchor", import.meta.url),
+);
+
 /**
  * The committed flat fixture corpus — a schema with no groups at all.
  *

@@ -59,18 +59,23 @@ import { DEFAULT_INSTANCE_CAP, prepareGroups } from "./instance-fill.js";
 
 /**
  * The inventory provider a per-group anchor sub-run draws on — the T1
- * schema-driven one in production (`schemaInventory({ target, chat, model
- * }).inventory`), any roster pass with the same shape otherwise.
+ * schema-driven one in production, scoped to the one group the callback names
+ * (`schemaInventory({ target, chat, model, groups: [groupKey] }).inventory`),
+ * any roster pass with the same shape otherwise. The callback takes the
+ * anchored group's key so a whole-schema provider could serve it, but the
+ * group-scoped provider is the shape the CLI ships: a whole-schema roster
+ * makes every anchored group's call list the rows of every collection in the
+ * schema.
  * @category Extraction
  */
 export interface PerGroupAnchorInventory {
   /**
-   * The roster pass, run once per anchored group. May return a bare
-   * {@link Roster} (reported as one call, no tokens) or an
+   * The roster pass, run once per anchored group with that group's key. May
+   * return a bare {@link Roster} (reported as one call, no tokens) or an
    * {@link InventoryCall} carrying the call's real usage. The sub-run
    * interprets only its own group's entry of the roster.
    */
-  readonly inventory: (transcript: string) => Promise<Roster | InventoryCall>;
+  readonly inventory: (transcript: string, groupKey: string) => Promise<Roster | InventoryCall>;
   /**
    * Hard ceiling on current instances per group. Exceeding it fails the run
    * before any fill call, exactly as `scopedInstanceExtractor`'s cap does.
@@ -226,7 +231,10 @@ export function anchorGroupExtractor<V extends Record<string, unknown>, P = NoPr
         target: subTarget,
         phases: [
           inventoryPhase<Record<typeof groupKey, unknown>, P>({
-            inventory: anchor.inventory,
+            // The group key rides along: the provider is the group-scoped one
+            // in production, and the key is what makes one provider factory
+            // serve every anchored group.
+            inventory: (transcript) => anchor.inventory(transcript, groupKey),
             prepared,
             instanceCap: anchor.instanceCap ?? DEFAULT_INSTANCE_CAP,
             maxRetries: itemRetries,

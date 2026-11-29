@@ -25,18 +25,39 @@
  * and this package's measurement could drift — the call COUNTS, which is where
  * the guard's teeth are, are read from `describeCalls` and cannot drift. If
  * the mirror proves fragile, exporting the builder from core is a separate
- * decision, not this file's.
+ * decision, not this file's. The per-group anchor's calls need no mirror: the
+ * inventory prompt is read off the schema inventory's own fields, and the
+ * batched fills' prompts off the fill phase's own `plan`, over a synthetic
+ * roster sized at the instance cap — the real builders, asked for their work.
  */
 import {
+  batchedFillPhase,
   buildGroupMessages,
   buildMessages,
+  emptyDraft,
+  emptyNotes,
   MAX_NULLABLE_UNIONS_PER_CALL,
+  perGroupPlan,
+  prepareGroups,
+  rosterNoteKey,
+  schemaInventory,
   splitExtractionSchema,
   toJsonSchemaForWire,
 } from "@azx/ribo-core";
-import type { ChatMessage, ExtractionTarget, FieldDescriptionsMode, Group } from "@azx/ribo-core";
+import type {
+  AnchoredGroup,
+  ChatClient,
+  ChatMessage,
+  ExtractionTarget,
+  FieldDescriptionsMode,
+  Group,
+  Roster,
+  RosterCandidate,
+} from "@azx/ribo-core";
+import { z } from "zod";
 
 import { EvalError } from "./error.js";
+import { PER_GROUP_ANCHOR_INSTANCE_CAP } from "./strategy.js";
 import type { EvalSplitCaps, EvalStrategyId } from "./types.js";
 
 /**
@@ -142,29 +163,34 @@ const groupMessageChars = (input: PromptSizeInput): number => {
 };
 
 /**
- * The group keys the per-group strategy's own split produces — read off core's
- * `splitExtractionSchema` under the run's caps, never off the presence walk.
- * The two differ wherever a top-level scalar sits beside groups: the split
- * carries it as the unwrapped `""` piece the per-group strategy really sends,
- * while the walk refuses the schema outright.
+ * The split pieces the per-group strategy's own split produces — read off
+ * core's `splitExtractionSchema` under the run's caps, never off the presence
+ * walk. The two differ wherever a top-level scalar sits beside groups: the
+ * split carries it as the unwrapped `""` piece the per-group strategy really
+ * sends, while the walk refuses the schema outright.
  *
  * A split that cannot be derived is not measured as failure here — the call
- * bound refuses the run before measurement — so the whole-schema measurement
- * stands in, which is the larger prompt and keeps the bound an upper bound.
+ * bound refuses the run before measurement — so an empty list stands in, and
+ * the whole-schema measurement keeps the bound an upper bound.
  */
-const perGroupSplitKeys = (input: PromptSizeInput): readonly string[] => {
+const perGroupSplitPieces = (input: PromptSizeInput): ReturnType<typeof splitExtractionSchema> => {
   try {
-    const pieces = splitExtractionSchema(input.target.extractionSchema, {
+    return splitExtractionSchema(input.target.extractionSchema, {
       maxNullableUnionsPerGroup:
         input.splitCaps?.maxNullableUnionsPerGroup ?? MAX_NULLABLE_UNIONS_PER_CALL,
       ...(input.splitCaps?.maxSerializedCharsPerGroup === undefined
         ? {}
         : { maxSerializedCharsPerGroup: input.splitCaps.maxSerializedCharsPerGroup }),
     });
-    return [...new Set(pieces.map((piece) => piece.key))];
   } catch {
-    return [""];
+    return [];
   }
+};
+
+const perGroupSplitKeys = (input: PromptSizeInput): readonly string[] => {
+  const pieces = perGroupSplitPieces(input);
+  if (pieces.length === 0) return [""];
+  return [...new Set(pieces.map((piece) => piece.key))];
 };
 
 /**
@@ -187,6 +213,142 @@ const perGroupMessageChars = (input: PromptSizeInput): number => {
         : { fieldDescriptions: input.fieldDescriptions },
     );
     largest = Math.max(largest, charsOf(messages));
+  }
+  return largest;
+};
+
+/**
+ * A chat that must never be called: the anchor's own builders read no model.
+ */
+const neverAnchorChat = (): ChatClient => ({
+  complete: () => {
+    throw new EvalError(
+      "the per-group anchor's prompt measurement made a chat call it must never make",
+    );
+  },
+});
+
+/**
+ * One synthetic roster candidate, of the shape the batched fill reads. The
+ * verbatim spans are fixed stand-ins: a real span is a transcript substring
+ * the transcript length already bounds, and the measurement sizes the ROW
+ * LIST — one line per candidate, at the instance cap.
+ */
+const syntheticCandidate = (groupKey: string, index: number): RosterCandidate => ({
+  mentionSpan: `the ${groupKey} row ${index}`,
+  discriminator: `${groupKey} row ${index}`,
+  distinguishedBy: index === 0 ? null : `the ${groupKey} row ${index} separator`,
+  eligibility: "current",
+  eligibilitySpan: null,
+});
+
+/**
+ * The characters of ONE anchored group's calls: the inventory prompt (the
+ * group-scoped roster schema and instructions) and the batched fills' prompts
+ * with a row list sized at the instance cap — the roster the cap allows is
+ * the largest one the calls can carry, so its prompts bound the real ones.
+ */
+const anchoredGroupChars = (input: PromptSizeInput, anchored: AnchoredGroup): number => {
+  // The inventory call: the group-scoped schema inventory's own prompt — the
+  // messages `extractInventoryCall` builds (system, then transcript) over the
+  // roster schema rendered the way it renders it.
+  const inv = schemaInventory({
+    target: input.target,
+    chat: neverAnchorChat(),
+    model: "ribo-eval-prompt-size",
+    groups: [anchored.key],
+  });
+  const inventoryChars =
+    charsOf([
+      { role: "system", content: inv.inventoryInstructions },
+      { role: "user", content: input.transcript },
+    ]) + JSON.stringify(z.toJSONSchema(inv.rosterSchema, { target: "draft-2020-12" })).length;
+
+  // The batched fills: the anchor sub-run's own phase, planned over a
+  // synthetic cap-sized roster — the exact messages and wire schemas the run
+  // would send, read off the phase rather than a mirror of it.
+  const pieces = perGroupSplitPieces(input).filter((piece) => piece.key === anchored.key);
+  const prepared = prepareGroups(input.target, pieces, {
+    ...(input.fieldDescriptions === undefined
+      ? {}
+      : { fieldDescriptions: input.fieldDescriptions }),
+  });
+  const phase = batchedFillPhase<Record<string, unknown>>({
+    target: input.target,
+    chat: neverAnchorChat(),
+    model: "ribo-eval-prompt-size",
+    prepared,
+    includeGroup: () => true,
+  });
+  const roster: Roster = {
+    [anchored.key]: Array.from({ length: PER_GROUP_ANCHOR_INSTANCE_CAP }, (_, index) =>
+      syntheticCandidate(anchored.key, index),
+    ),
+  };
+  const draft = {
+    ...emptyDraft<Record<string, unknown>>(),
+    notes: emptyNotes().set(rosterNoteKey, roster),
+  };
+  // THE CAST: the phase's existential `with` hides the item type, so the
+  // inferred jobs read as `unknown` — but the plan's items are the fill jobs
+  // themselves, whose `messages` and `jsonSchema` are exactly what the run
+  // sends. Only those two members are read, and the phase is the one the
+  // anchor sub-run runs.
+  const jobs = phase.with((def) =>
+    def.plan(draft, {
+      transcript: { text: input.transcript, annotations: {} },
+      target: input.target,
+    }),
+  ) as readonly { messages: ChatMessage[]; jsonSchema: Record<string, unknown> }[];
+  let largest = inventoryChars;
+  for (const job of jobs) {
+    largest = Math.max(largest, charsOf(job.messages) + JSON.stringify(job.jsonSchema).length);
+  }
+  return largest;
+};
+
+/**
+ * The partitioned collection groups the eval arm anchors — read off the real
+ * `perGroupPlan` built with the arm's always-on anchor option, so the
+ * measurement reads the plan the run builds rather than re-deriving which
+ * groups anchor. A plan that cannot be built is not measured here: the call
+ * bound refuses the run first. The measurement's own sentinel (a call the
+ * builders must never make) is rethrown, never swallowed.
+ */
+const anchoredGroupsOf = (input: PromptSizeInput): readonly AnchoredGroup[] => {
+  try {
+    const plan = perGroupPlan({
+      target: input.target,
+      chat: neverAnchorChat(),
+      model: "ribo-eval-prompt-size",
+      ...(input.splitCaps?.maxNullableUnionsPerGroup === undefined
+        ? {}
+        : { maxNullableUnionsPerGroup: input.splitCaps.maxNullableUnionsPerGroup }),
+      ...(input.splitCaps?.maxSerializedCharsPerGroup === undefined
+        ? {}
+        : { maxSerializedCharsPerGroup: input.splitCaps.maxSerializedCharsPerGroup }),
+      anchorInventory: {
+        inventory: (): never => {
+          throw new EvalError(
+            "the per-group anchor's prompt measurement made an inventory call it must never make",
+          );
+        },
+      },
+    });
+    return plan.anchored;
+  } catch (error) {
+    if (error instanceof EvalError) throw error;
+    return [];
+  }
+};
+
+/**
+ * The characters of every anchored group's calls, keeping the largest.
+ */
+const anchoredChars = (input: PromptSizeInput): number => {
+  let largest = 0;
+  for (const anchored of anchoredGroupsOf(input)) {
+    largest = Math.max(largest, anchoredGroupChars(input, anchored));
   }
   return largest;
 };
@@ -256,7 +418,14 @@ export function measurePromptChars(
       continue;
     }
     if (strategy === "per-group") {
-      largest = Math.max(largest, perGroupMessageChars(input) + wireChars(input));
+      // The anchored calls are measured, not guessed off the piece prompts:
+      // an anchor's inventory and cap-sized batched fills can exceed a
+      // piece's own prompt.
+      largest = Math.max(
+        largest,
+        perGroupMessageChars(input) + wireChars(input),
+        anchoredChars(input),
+      );
       continue;
     }
     if (strategy === "planned") {

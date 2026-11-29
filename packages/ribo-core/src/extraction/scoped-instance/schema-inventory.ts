@@ -59,6 +59,17 @@ export interface SchemaInventoryOptions<V extends Record<string, unknown>, P = N
    * itself stands in.
    */
   readonly groupDescriptions?: Readonly<Record<string, string>>;
+  /**
+   * The collection groups the inventory covers — a narrowing for a caller
+   * that runs one inventory per group (the per-group anchor, ADR 0052: a
+   * whole-schema roster would list every collection's rows in every
+   * anchored group's call). Absent, every collection group of the schema is
+   * covered — today's behaviour. A key that names no collection group of the
+   * schema is a construction-time TypeError. Narrowed to exactly ONE group,
+   * the wire name appends that key (`${target.name}-${key}-inventory`), so
+   * per-group calls are distinguishable on the wire.
+   */
+  readonly groups?: readonly string[];
 }
 
 /**
@@ -242,7 +253,21 @@ export function schemaInventory<V extends Record<string, unknown>, P = NoProvena
 ): SchemaInventory {
   const { target, chat, model, maxTokens, groupDescriptions } = options;
   const schema = target.extractionSchema;
-  const keys = collectionGroupKeys(schema);
+  const allKeys = collectionGroupKeys(schema);
+  // The narrowing: a supplied list must name collection groups of this schema,
+  // or the caller has mis-scoped it — fail at construction, where the author
+  // is present, not at the route.
+  const requested = options.groups ?? allKeys;
+  for (const key of requested) {
+    if (!allKeys.includes(key)) {
+      throw new TypeError(
+        `schemaInventory: "${key}" is not a collection group of "${target.name}" ` +
+          `(its collection groups are: ${allKeys.length === 0 ? "none" : allKeys.join(", ")}) — ` +
+          "the `groups` option narrows the roster to collection groups the schema declares.",
+      );
+    }
+  }
+  const keys = requested;
   const fallbackDescription = (key: string): string => `every recordable \`${key}\` row`;
   const described = keys.map((key) => {
     const explicit = groupDescriptions?.[key];
@@ -254,7 +279,13 @@ export function schemaInventory<V extends Record<string, unknown>, P = NoProvena
   for (const { key } of described) groupSchemas[key] = rosterGroupSchema;
 
   const inventoryInstructions = buildInventoryInstructions(schema, described);
-  const name = `${target.name}-inventory`;
+  // A caller-narrowed single group's wire name appends the key, so per-group
+  // calls are distinguishable on the wire; the unscoped default keeps the
+  // name it has always had, whatever the schema's collection count.
+  const name =
+    options.groups !== undefined && keys.length === 1
+      ? `${target.name}-${keys[0]}-inventory`
+      : `${target.name}-inventory`;
   assertWireSafeSchemaName(name, "schemaInventory");
 
   const rosterSchema: z.ZodType<Roster> = z.strictObject(groupSchemas);
