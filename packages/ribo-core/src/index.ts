@@ -963,6 +963,16 @@ export type {
   PreparedGroup,
   ScopedFillOptions,
 } from "./extraction/scoped-instance/instance-fill.js";
+// The per-group inventory anchor (ADR 0052): the sub-extractor that replaces a
+// partitioned collection group's piece list when the per-group plan carries
+// `anchorInventory` — one inventory call interpreted for the group, then an
+// id-keyed batched fill over its pieces, so the pieces can never disagree on
+// rows. Exposed for a host composing the plan by hand.
+export { anchorGroupExtractor } from "./extraction/scoped-instance/group-anchor.js";
+export type {
+  AnchorGroupOptions,
+  PerGroupAnchorInventory,
+} from "./extraction/scoped-instance/group-anchor.js";
 
 // The derived extraction shape: apply explicit shape operations to a caller's
 // plain zod schema and get the artifact pair — an extraction schema, and the

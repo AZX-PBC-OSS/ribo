@@ -87,6 +87,8 @@
 import { z } from "zod";
 
 import { groupedExtractor } from "../grouped-extractor.js";
+import { anchorGroupExtractor } from "../scoped-instance/group-anchor.js";
+import type { PerGroupAnchorInventory } from "../scoped-instance/group-anchor.js";
 import type { BackoffOptions } from "../../storage/backoff.js";
 import type { ChatClient } from "../../phases/chat-client.js";
 import type { Enveloped, NoProvenance } from "../../provenance/enveloped.js";
@@ -236,6 +238,26 @@ export interface PerGroupOptions<V extends Record<string, unknown>, P = NoProven
    * prompt itself and decides there.
    */
   readonly fieldDescriptions?: FieldGuidanceOptions["fieldDescriptions"];
+  /**
+   * Opt-in inventory anchoring for partitioned collection groups (ADR 0052).
+   * When supplied, every COLLECTION group the split partitions across more than
+   * one piece is replaced — at the combinator's per-key `Extractor` slot — by
+   * one sub-extractor ({@link anchorGroupExtractor}): one inventory call
+   * interpreted for that group, then a batched fill over its pieces, each reply
+   * element keyed by its roster id. The pieces can no longer disagree on rows,
+   * because none of them decides the count.
+   *
+   * The T1 schema-driven one composes directly:
+   * `anchorInventory: { inventory: schemaInventory({ target, chat, model }).inventory }`.
+   *
+   * Unpartitioned collections, singleton groups and the unwrapped remainder
+   * are untouched and make exactly the calls they made without the option.
+   * The grouped run's budget treats an anchored group's sub-run as one entry,
+   * so size `perCallCeilingMs` for the group's pieces' calls plus the
+   * inventory call; the sub-run keeps its own deadline inside the caller's
+   * ceiling. See {@link anchorGroupExtractor}'s file header.
+   */
+  readonly anchorInventory?: PerGroupAnchorInventory;
 }
 
 /**
@@ -405,9 +427,12 @@ function defaultPieceEntry<W extends Record<string, unknown>, P = NoProvenance>(
  * entries were built from. Both are plain values a host can read, log, assert
  * on and spread — and the input to {@link overrideGroups}.
  *
- * The timing knobs the options carry (`concurrency`, `maxRetries`, backoff,
- * `onUnit`, …) are the combinator's business and are ignored here; only the
- * per-piece construction inputs are read.
+ * One exception to "only the per-piece construction inputs are read": when
+ * `anchorInventory` is supplied (ADR 0052), a partitioned collection group's
+ * piece list is replaced by ONE {@link anchorGroupExtractor} sub-run built at
+ * plan time — and that construction reads the timing knobs too, so the
+ * sub-run's budget and deadline derive from the same values the combinator
+ * will derive the grouped run's from.
  * @category Extraction
  */
 export function perGroupPlan<V extends Record<string, unknown>, P = NoProvenance>(
@@ -424,6 +449,7 @@ export function perGroupPlan<V extends Record<string, unknown>, P = NoProvenance
     maxSerializedCharsPerGroup,
     partitions,
     fieldDescriptions,
+    anchorInventory,
   } = options;
 
   // Split at plan time — the group list is a pure function of the schema and
@@ -597,10 +623,46 @@ export function perGroupPlan<V extends Record<string, unknown>, P = NoProvenance
     }
 
     // One entry for an unpartitioned key; the ordered piece list for a
-    // partitioned one. The shape is the combinator's own
-    // `Extractor | readonly Extractor[]` per key. The loose pieces (key "")
-    // assemble into the unwrapped slots instead of the named maps.
-    const entry = pieceEntries.length === 1 ? pieceEntries[0] : pieceEntries;
+    // partitioned one — unless the anchor owns it: with `anchorInventory`, a
+    // partitioned COLLECTION group's pieces are replaced by one anchor
+    // sub-extractor (ADR 0052), because pieces deciding the row count
+    // themselves is exactly what the merge's index-wise zip cannot survive.
+    // Only a collection is anchored — a partitioned singleton or flat group's
+    // pieces carry disjoint leaf subsets of ONE value, which merge correctly
+    // by assign. The loose pieces (key "") assemble into the unwrapped slots
+    // instead of the named maps.
+    const shape =
+      groupKey === ""
+        ? undefined
+        : ((keyPieces[0]!.schema as z.ZodObject<z.ZodRawShape>).shape as Record<string, z.ZodType>)[
+            groupKey
+          ];
+    const isCollection = shape instanceof z.ZodArray;
+    let entry: unknown;
+    if (anchorInventory !== undefined && isCollection && pieceEntries.length > 1) {
+      entry = anchorGroupExtractor({
+        target,
+        groupKey,
+        pieces: keyPieces,
+        anchor: anchorInventory,
+        chat,
+        model,
+        maxTokens,
+        fieldDescriptions,
+        concurrency: options.concurrency,
+        maxRetries: options.maxRetries,
+        stepTimeoutMs: options.stepTimeoutMs,
+        perCallCeilingMs: options.perCallCeilingMs,
+        delay: options.delay,
+        baseMs: options.baseMs,
+        capMs: options.capMs,
+        random: options.random,
+        onRetryBudget: options.onRetryBudget,
+        requireRetryBudget: options.requireRetryBudget,
+      });
+    } else {
+      entry = pieceEntries.length === 1 ? pieceEntries[0] : pieceEntries;
+    }
     const pieceTarget = pieceTargets.length === 1 ? pieceTargets[0] : pieceTargets;
     if (groupKey === "") {
       unwrapped = entry;
@@ -625,6 +687,10 @@ export function perGroupPlan<V extends Record<string, unknown>, P = NoProvenance
  * One group's override: a function applied PER PIECE of that group's plan entry,
  * handing it the piece's default extractor, the piece's projected target, and
  * the piece's index. Its return replaces that piece.
+ *
+ * An ANCHORED group (an `anchorInventory` key, ADR 0052) carries the anchor
+ * sub-extractor as its one entry, so the override replaces the anchor
+ * wholesale — the piece list it was built from no longer exists.
  *
  * Per piece is the semantically right unit — not a convenience: a group can be
  * PARTITIONED into multiple pieces when it exceeds the nullable-union cap (the

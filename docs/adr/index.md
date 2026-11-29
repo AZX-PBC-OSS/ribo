@@ -93,3 +93,4 @@ receives.
 | [0049](./0049-expectations-may-be-proposed-and-are-scored-only-once-reviewed.md)        | Expectations may be proposed and are scored only once reviewed                                 | Accepted |
 | [0050](./0050-rejecting-a-proposal-removes-the-entry-and-nothing-else.md)               | Rejecting a proposal removes the entry and nothing else                                        | Accepted |
 | [0051](./0051-core-owns-a-schema-driven-inventory-and-fill-instructions.md)             | Core owns a schema-driven inventory and fill instructions                                      | Accepted |
+| [0052](./0052-per-group-anchors-a-partitioned-collection-on-an-inventory.md)            | Per-group anchors a partitioned collection on an inventory                                     | Accepted |
