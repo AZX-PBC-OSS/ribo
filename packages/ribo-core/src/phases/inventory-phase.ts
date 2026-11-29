@@ -20,9 +20,10 @@
  *   callback that returns an {@link InventoryCall} (as core's own
  *   `extractInventoryCall` and the schema-driven `schemaInventory` do) has its
  *   real token usage spread into the totals.
- * - **The phase is one-shot.** Today's inventory is called once, no retry, and
+ * - **The phase is one-shot by default.** Today's inventory is called once, no retry, and
  *   its failure fails the run; `maxRetries: 0` pins that against the engine's
- *   default of 2.
+ *   default of 2. The option raises it for a caller whose roster pass is worth
+ *   retrying (the per-group anchor sub-run, ADR 0052).
  * - **Only collection groups interpret the roster.** The singleton branch runs
  *   before any roster interpretation today, so a singleton's roster entry is
  *   ignored entirely. A merge that iterated roster keys without the
@@ -82,7 +83,8 @@ export interface InventoryPhaseOptions {
    * The house-wide inventory pass, called once with the transcript text. Must
    * return a {@link Roster} — optionally wrapped in an {@link InventoryCall}
    * that reports the call's real token usage; a bare Roster reports one call
-   * and no tokens. Not wrapped, not retried — its failure fails the run.
+   * and no tokens. Not wrapped — its failure fails the run unless retried
+   * (see {@link maxRetries}).
    */
   readonly inventory: (transcript: string) => Promise<Roster | InventoryCall>;
   /** The prepared groups (from `splitExtractionSchema`), read for key and `isCollection`. */
@@ -99,6 +101,15 @@ export interface InventoryPhaseOptions {
    * own — it runs first — so the list is exactly what you pass (ADR 0008).
    */
   readonly requires?: readonly string[];
+  /**
+   * Retries per inventory attempt when the reply is malformed or the call
+   * fails transiently; the total attempts is this plus one. Defaults to 0 —
+   * the one-shot behaviour {@link scopedInstanceExtractor}'s callers have
+   * always had. The per-group anchor sub-run raises it so one malformed
+   * roster reply does not fail the whole case (ADR 0052); the engine still
+   * derives the per-phase budget as the ceiling.
+   */
+  readonly maxRetries?: number;
 }
 
 /**
@@ -125,10 +136,11 @@ export function inventoryPhase<V extends Record<string, unknown>, P = NoProvenan
 ): Phase<V, P> {
   const def: PhaseDef<V, P, InventoryItem, Roster> = {
     id: options.id ?? "inventory",
-    // The inventory is one-shot: called once today, no retry, its failure fails
-    // the run. The engine's default of 2 would re-issue whatever calls the
-    // caller's inventory function makes.
-    maxRetries: 0,
+    // The inventory is one-shot by default: called once, no retry, its failure
+    // fails the run — the engine's default of 2 would re-issue whatever calls
+    // the caller's inventory function makes. A caller that opts into retries
+    // (the per-group anchor sub-run) raises it via the option.
+    maxRetries: options.maxRetries ?? 0,
     // The caller's ids are the whole `requires` — the phase declares none of
     // its own (see the option); an absent option leaves the def's `requires`
     // unset.

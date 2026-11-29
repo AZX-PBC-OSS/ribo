@@ -70,6 +70,7 @@ test("the barrel exports the package's public runtime surface", () => {
     "UnsupportedItemError",
     "ValidationRejectedError",
     "acceptAnySuccess",
+    "anchorGroupExtractor",
     "askPhase",
     "assertLeafGranularity",
     "assertShapeMapping",

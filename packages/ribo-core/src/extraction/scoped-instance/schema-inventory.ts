@@ -124,15 +124,10 @@ const rosterCandidateSchema = z.union([
 
 /** One group of candidates, or the stated-empty form with its grounding span. */
 const rosterGroupSchema = z.union([
-  z
-    .array(rosterCandidateSchema)
-    .refine(
-      (candidates) =>
-        candidates.every((candidate, index) => index === 0 || candidate.distinguishedBy !== ""),
-      {
-        message: "every candidate after the first must have a non-empty distinguishedBy span",
-      },
-    ),
+  // No refine on a later candidate's distinguishedBy: the model can miss the
+  // separating span, and a refine here turned one malformed field into a
+  // failed case — the empty span is tolerated instead (ADR 0052).
+  z.array(rosterCandidateSchema),
   z.strictObject({ stated: z.literal("none"), span: z.string().min(1) }),
 ]);
 

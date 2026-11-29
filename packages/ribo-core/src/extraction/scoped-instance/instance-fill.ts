@@ -198,9 +198,12 @@ export interface ScopedFillOptions<V extends Record<string, unknown>, P = NoProv
 
 /**
  * Default hard ceiling on current instances per group. The cap exists to fail loudly
- * rather than silently truncate a collection.
+ * rather than silently truncate a collection. Exported so the per-group anchor's
+ * `PerGroupAnchorInventory.instanceCap` shares the number rather than carrying a
+ * second that can drift.
+ * @category Extraction
  */
-const DEFAULT_INSTANCE_CAP = 10;
+export const DEFAULT_INSTANCE_CAP = 10;
 
 /**
  * The default {@link ScopedFillOptions.delay} — a real `setTimeout` sleep. Tests

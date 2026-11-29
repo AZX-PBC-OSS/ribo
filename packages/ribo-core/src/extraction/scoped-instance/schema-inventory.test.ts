@@ -144,6 +144,30 @@ describe("schemaInventory — roster schema", () => {
     expect(rosterShapeKeys(inv.rosterSchema)).toEqual(["widgets", "gadgets"]);
   });
 
+  test("a later candidate with an empty distinguishedBy parses, not fails (ADR 0052)", () => {
+    const inv = makeInventory(stubChat(() => "{}").chat);
+    const parsed = inv.rosterSchema.safeParse({
+      widgets: [
+        {
+          mentionSpan: "the red widget",
+          discriminator: "the red widget",
+          distinguishedBy: "",
+          eligibility: "current",
+          eligibilitySpan: null,
+        },
+        {
+          mentionSpan: "the blue widget",
+          discriminator: "the blue widget",
+          distinguishedBy: "",
+          eligibility: "current",
+          eligibilitySpan: null,
+        },
+      ],
+      gadgets: [],
+    });
+    expect(parsed.success).toBe(true);
+  });
+
   test("keeps ADR 0025's empty-string-for-absent-span rule on the wire", () => {
     const inv = makeInventory(stubChat(() => "{}").chat);
     const serialized = JSON.stringify(
