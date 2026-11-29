@@ -359,7 +359,13 @@ export type {
 // fill instructions) and the scoped instance fill strategy (which consumes them).
 // The adapter cannot depend on the extractor package, and the strategy moved into
 // core beside them — both sides of the contract meet here.
-export type { FillScope, Roster, RosterCandidate } from "./extraction/inventory-types.js";
+export type {
+  FillScope,
+  InventoryCall,
+  Roster,
+  RosterCandidate,
+} from "./extraction/inventory-types.js";
+export { isInventoryCall } from "./extraction/inventory-types.js";
 
 // The composition that hands a reviewed patch to an adapter, and the only place
 // `schema.parse` runs before a write. Resolves the destination per item off
@@ -928,8 +934,18 @@ export type { BatchedFillPhaseOptions, BatchedIdentity } from "./phases/batched-
 // The Task 9 inventory-pass extraction call: one house-wide call that returns a
 // roster of candidate instances per collection group, parsed through a supplied
 // roster schema.
-export { extractInventory } from "./extraction/scoped-instance/inventory.js";
+export { extractInventory, extractInventoryCall } from "./extraction/scoped-instance/inventory.js";
 export type { InventoryOptions } from "./extraction/scoped-instance/inventory.js";
+// The schema-driven inventory and fill instructions: instance-fill for a host
+// with no adapter — the roster schema, inventory instructions and scope-block
+// rendering derived from the extraction target itself. The inventory call it
+// builds reports its real token usage (`InventoryCall`, from
+// `inventory-types.ts`, beside the `Roster` vocabulary above).
+export { schemaInventory } from "./extraction/scoped-instance/schema-inventory.js";
+export type {
+  SchemaInventory,
+  SchemaInventoryOptions,
+} from "./extraction/scoped-instance/schema-inventory.js";
 // Task 10 — scoped per-instance fills and assembly: one inventory call followed by
 // one fill call per current instance, with a scope block that names siblings and
 // excluded candidates. Exports the extractor and the prompt assembly helpers; the

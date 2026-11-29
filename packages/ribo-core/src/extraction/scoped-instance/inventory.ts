@@ -18,6 +18,7 @@ import {
   completeOrClassify,
   parseJsonContent,
 } from "../../phases/chat-parse.js";
+import type { ExtractionUsage } from "../extractor.js";
 import { parseWithSchema } from "../parse-with-schema.js";
 
 /**
@@ -44,7 +45,8 @@ export interface InventoryOptions<R> {
 }
 
 /**
- * Run one house-wide inventory call.
+ * Run one house-wide inventory call, reporting the usage it spent alongside the
+ * roster. {@link extractInventory} is the roster-only convenience over this.
  *
  * The prompt is `[system: instructions, user: transcript]` and the transcript is
  * the last message — the injection boundary depends on it (R3 pinned this
@@ -52,10 +54,10 @@ export interface InventoryOptions<R> {
  * fabricated candidate without the required verbatim spans is rejected at the
  * trust boundary.
  */
-export async function extractInventory<R>(
+export async function extractInventoryCall<R>(
   options: InventoryOptions<R>,
   transcript: string,
-): Promise<R> {
+): Promise<{ roster: R; usage: ExtractionUsage }> {
   const { name, instructions, schema, chat, model, maxTokens } = options;
   const context = `extractInventory: model response for "${name}"`;
 
@@ -79,5 +81,26 @@ export async function extractInventory<R>(
   const completion = await completeOrClassify(chat, request, context);
   assertStopFinishReason(completion, context);
   const raw = parseJsonContent(completion.content, context);
-  return parseWithSchema(schema, raw, context);
+  const roster = parseWithSchema(schema, raw, context);
+  // ChatUsage's token members share ExtractionUsage's names and meanings, so
+  // the completion's report spreads straight in; a transport that reported none
+  // leaves the totals token-free.
+  return { roster, usage: { calls: 1, ...(completion.usage ?? {}) } };
+}
+
+/**
+ * Run one house-wide inventory call and return only the roster.
+ *
+ * The prompt is `[system: instructions, user: transcript]` and the transcript is
+ * the last message — the injection boundary depends on it (R3 pinned this
+ * ordering). The response is parsed against the supplied roster schema, so a
+ * fabricated candidate without the required verbatim spans is rejected at the
+ * trust boundary.
+ */
+export async function extractInventory<R>(
+  options: InventoryOptions<R>,
+  transcript: string,
+): Promise<R> {
+  const { roster } = await extractInventoryCall(options, transcript);
+  return roster;
 }

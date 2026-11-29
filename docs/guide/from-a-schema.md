@@ -321,6 +321,41 @@ mispair values; `fill: { batchAbove: n }` batches only collections with more tha
 instances (ADR 0035). The mode each collection used lands on the result's `fillModes` — a live
 report of how the run's calls were cut, never persisted.
 
+### Without an adapter: the schema-driven inventory
+
+If you do not need a vendor's eligibility vocabulary or granularity rules, core can write the
+inventory for you. `schemaInventory` derives every piece above from the extraction target
+itself — a roster schema keyed by your schema's collection groups, inventory instructions built
+from each group's description, and the scoped fill prompts in plain English:
+
+```ts
+import { schemaInventory, scopedInstanceExtractor } from "@azx/ribo-core";
+
+const inv = schemaInventory({
+  target,
+  chat,
+  model,
+  // Optional — omit it and the group property's zod description (or the key)
+  // stands in. This is what the inventory instructions quote per resource type.
+  groupDescriptions: {
+    hvac: "One hvac record per distribution system, however many boxes share it",
+  },
+});
+
+const extractor = scopedInstanceExtractor({
+  target,
+  chat,
+  model,
+  inventory: inv.inventory, // reports the call's real token usage (ADR 0051)
+  buildFillInstructions: inv.buildFillInstructions,
+});
+```
+
+Eligibility here is the generic two-word vocabulary: `"current"` — a row the document records
+in that group — or `"not-current"` — mentioned but not recorded, an alternative, an option not
+chosen, an item removed (ADR 0051). A host adapter that needs named exclusion reasons keeps its
+own inventory; the strategies only distinguish current from not.
+
 ## Letting a model propose shape operations
 
 The `schemaExtractor` example above uses the schema as-is: every leaf becomes a fillable field, and

@@ -4,7 +4,7 @@ import { phasedExtractor } from "./phased-extractor.js";
 import type { ExtractionTarget } from "../extraction/extractor.js";
 import type { PhaseContext } from "./phase.js";
 import type { PhaseDraft } from "./phase-draft.js";
-import type { Roster } from "../extraction/inventory-types.js";
+import type { InventoryCall, Roster } from "../extraction/inventory-types.js";
 import { z } from "zod";
 import { describe, expect, test } from "vitest";
 
@@ -114,6 +114,25 @@ describe("inventoryPhase — run", () => {
       expect(seen).toEqual(["the full transcript"]);
       expect(output.value).toBe(roster);
       expect(output.usage).toEqual({ calls: 1 });
+    });
+  });
+
+  test("a callback reporting an InventoryCall has its usage merged into the totals", async () => {
+    const roster: Roster = { widgets: [] };
+    const call: InventoryCall = {
+      roster,
+      usage: { calls: 2, promptTokens: 100, completionTokens: 40, cachedPromptTokens: 60 },
+    };
+    const phase = inventoryPhase<DemoValues>({
+      inventory: async () => call,
+      prepared,
+      instanceCap: 10,
+    });
+    await phase.with(async (def) => {
+      const [item] = def.plan(draftWith(), ctx);
+      const output = await def.run(item!, draftWith(), ctx);
+      expect(output.usage).toEqual(call.usage);
+      expect(output.value).toBe(roster);
     });
   });
 });

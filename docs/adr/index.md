@@ -92,3 +92,4 @@ receives.
 | [0048](./0048-schema-init-reads-a-plain-folder-as-one-ordered-sample.md)                | Schema init reads a plain folder as one ordered sample                                         | Accepted |
 | [0049](./0049-expectations-may-be-proposed-and-are-scored-only-once-reviewed.md)        | Expectations may be proposed and are scored only once reviewed                                 | Accepted |
 | [0050](./0050-rejecting-a-proposal-removes-the-entry-and-nothing-else.md)               | Rejecting a proposal removes the entry and nothing else                                        | Accepted |
+| [0051](./0051-core-owns-a-schema-driven-inventory-and-fill-instructions.md)             | Core owns a schema-driven inventory and fill instructions                                      | Accepted |
