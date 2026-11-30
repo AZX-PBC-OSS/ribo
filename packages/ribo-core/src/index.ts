@@ -1028,6 +1028,10 @@ export type {
   LeafInventoryEntry,
   LeafValue,
 } from "./extraction/shape/leaf-inventory.js";
+// The collection-row inventory: what one row of each list is, as the schema's
+// items description states it — the row rule every reader of the schema shares.
+export { walkCollectionRows } from "./extraction/shape/collection-inventory.js";
+export type { CollectionRowEntry } from "./extraction/shape/collection-inventory.js";
 
 // The shared field interpretation and the portable semantic-plan artifact. The parser takes JSON
 // data plus the extraction schema; identity uses Web Crypto so browser and eval consumers agree.

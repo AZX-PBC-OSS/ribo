@@ -85,11 +85,11 @@ test("the per-row count is null with its reason when the derivation refuses", ()
   }
 });
 
-test("the v6 report self-parses against its own contract", () => {
+test("the v7 report self-parses against its own contract", () => {
   const report = inspectSchema(collectionDocument, { maxNullableUnionsPerGroup: 2 });
   const round = SchemaInspectReportSchema.parse(JSON.parse(JSON.stringify(report)));
   expect(round.contractVersion).toBe(CONTRACT_VERSION);
-  expect(CONTRACT_VERSION).toBe(6);
+  expect(CONTRACT_VERSION).toBe(7);
 });
 
 test("the human render names per-row only when the schema has collection groups", () => {

@@ -155,13 +155,20 @@ function collectionGroupKeys(schema: z.ZodType): readonly string[] {
 }
 
 /**
- * A group property's zod description, or `""` when it carries none. Same
- * narrowing as {@link collectionGroupKeys}.
+ * A group's row rule: the array's ELEMENT description first — the items
+ * description is what one row is — falling back to the array's own
+ * description, then `""`. Same narrowing as {@link collectionGroupKeys}.
  */
 function groupDescription(schema: z.ZodType, key: string): string {
   if (!(schema instanceof z.ZodObject)) return "";
   const shape = (schema as z.ZodObject<z.ZodRawShape>).shape as Record<string, z.ZodType>;
-  return shape[key]?.description ?? "";
+  const value = shape[key];
+  if (value === undefined) return "";
+  if (value instanceof z.ZodArray) {
+    const element = value.element as z.ZodType;
+    if (element.description) return element.description;
+  }
+  return value.description ?? "";
 }
 
 /**

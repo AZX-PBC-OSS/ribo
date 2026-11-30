@@ -175,7 +175,7 @@ test("--json parses against the exported contract, names both versions and the f
   const jsonRun = run(["schema", "inspect", "--json", "grouped.json"]);
   expect(jsonRun.status).toBe(0);
   const report = SchemaInspectReportSchema.parse(JSON.parse(jsonRun.stdout));
-  expect(report.contractVersion).toBe(6);
+  expect(report.contractVersion).toBe(7);
   expect(report.cliVersion).toBe(CLI_VERSION);
   expect(report.coreVersion).toBe(CORE_VERSION);
   expect(report.schemaFingerprint).toMatch(/^[0-9a-f]{64}$/);
@@ -199,7 +199,7 @@ test("Built inspect human guidance with unchanged exit status and --json report"
   const jsonRun = run(["schema", "inspect", "--json", "grouped.json"]);
   expect(jsonRun.status).toBe(0);
   const report = SchemaInspectReportSchema.parse(JSON.parse(jsonRun.stdout));
-  expect(report.contractVersion).toBe(6);
+  expect(report.contractVersion).toBe(7);
   expect(report.granularityViolations.length).toBeGreaterThan(0);
   expect(report.granularityViolations.every((v) => v.granularity === "none")).toBe(true);
 });

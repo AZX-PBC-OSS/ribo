@@ -53,6 +53,7 @@ import type { PreparedGroup } from "../extraction/scoped-instance/instance-fill.
 import {
   buildFillMessages,
   buildFillScope,
+  fillGuidanceSchema,
   singletonFillScope,
 } from "../extraction/scoped-instance/instance-fill.js";
 import { rosterNoteKey } from "./inventory-phase.js";
@@ -277,7 +278,7 @@ export function fillPhase<V extends Record<string, unknown>, P = NoProvenance>(
                   transcript,
                   options.buildFillInstructions,
                   group.leafKeys,
-                  group.schema,
+                  fillGuidanceSchema(group),
                   {
                     fieldDescriptions: group.fieldDescriptions,
                     // A labelled piece (a partitions entry on a singleton
@@ -329,7 +330,7 @@ export function fillPhase<V extends Record<string, unknown>, P = NoProvenance>(
             transcript,
             options.buildFillInstructions,
             group.leafKeys,
-            group.schema,
+            fillGuidanceSchema(group),
             {
               fieldDescriptions: group.fieldDescriptions,
               // A labelled piece (a partitions entry) says so; absent, no

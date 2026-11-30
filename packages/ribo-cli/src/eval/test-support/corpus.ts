@@ -46,6 +46,11 @@ export const FIXTURE_PER_ROW_CORPUS = fileURLToPath(
   new URL("../../fixtures/corpus-per-row", import.meta.url),
 );
 
+/** The committed row-rules fixture corpus — one collection whose items carry the row description. */
+export const FIXTURE_ROW_RULES_CORPUS = fileURLToPath(
+  new URL("../../fixtures/corpus-row-rules", import.meta.url),
+);
+
 /** The temp directories this suite created, so each test cleans up after itself. */
 const temporaries: string[] = [];
 

@@ -1,7 +1,7 @@
 import { expect, expectTypeOf, test } from "vitest";
 
 import * as core from "./index.js";
-import type { PresenceMaps } from "./index.js";
+import type { CollectionRowEntry, PresenceMaps } from "./index.js";
 
 // The barrel's job is to be a stable, complete list of what consumers may depend on. This test
 // pins that list: adding an export means adding it here deliberately, and removing one (a
@@ -242,6 +242,7 @@ test("the barrel exports the package's public runtime surface", () => {
     "unwrapFieldEnvelopes",
     "validateExtractor",
     "validatePhases",
+    "walkCollectionRows",
     "walkFieldInventory",
     "walkLeafInventory",
     "withFieldGuidance",
@@ -260,4 +261,10 @@ test("the barrel exports the schema-driven inventory API", () => {
   expectTypeOf(core.schemaInventory).toBeFunction();
   expectTypeOf(core.isInventoryCall).toBeFunction();
   expectTypeOf(core.extractInventoryCall).toBeFunction();
+});
+
+test("the barrel exports the collection-row inventory API", () => {
+  expectTypeOf(core.walkCollectionRows).toBeFunction();
+  expectTypeOf<CollectionRowEntry["path"]>().toBeString();
+  expectTypeOf<CollectionRowEntry["description"]>().toEqualTypeOf<string | undefined>();
 });

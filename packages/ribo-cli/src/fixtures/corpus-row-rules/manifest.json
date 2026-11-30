@@ -1,0 +1,9 @@
+{
+  "name": "row-rules",
+  "schema": "schema.json",
+  "provenance": "synthetic",
+  "prompt": {
+    "instructions": "Read the walkthrough note and extract the installed measures and the site's details."
+  },
+  "description": "A synthetic corpus whose collection's items carry a distinctive row description, for the row-description chain's tests."
+}

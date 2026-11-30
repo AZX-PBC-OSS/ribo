@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "description": "A walkthrough noting its installed measures and site.",
+  "properties": {
+    "upgrades": {
+      "type": "array",
+      "description": "The measures the walkthrough covers.",
+      "items": {
+        "type": "object",
+        "description": "ROW RULE MARKER: one row per installed measure; totals, subtotals and component lines are not rows.",
+        "properties": {
+          "measure": {
+            "type": "string",
+            "description": "The measure named in the note.",
+            "nullable": true
+          },
+          "cost": {
+            "type": "number",
+            "description": "The measure's cost, as the note states it.",
+            "nullable": true
+          }
+        },
+        "required": ["measure", "cost"]
+      }
+    },
+    "site": {
+      "type": "object",
+      "description": "The site the walkthrough happened at.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The site's name, as the note spells it.",
+          "nullable": true
+        }
+      },
+      "required": ["name"]
+    }
+  },
+  "required": ["upgrades", "site"]
+}

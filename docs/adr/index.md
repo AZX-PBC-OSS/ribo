@@ -98,3 +98,4 @@ receives.
 | [0054](./0054-eval-gains-a-per-row-strategy-that-inventories-every-list-first.md)       | Eval gains a per-row strategy that inventories every list first                                | Accepted |
 | [0055](./0055-a-collections-rows-align-once-shared-by-its-leaves.md)                    | A collection's rows align once, shared by its leaves                                           | Accepted |
 | [0056](./0056-a-no-match-text-search-confirms-a-proposed-absence.md)                    | A no-match text search confirms a proposed absence                                             | Accepted |
+| [0057](./0057-a-collections-items-description-is-the-shared-row-rule.md)                | A collection's items description is the shared row rule                                        | Accepted |
