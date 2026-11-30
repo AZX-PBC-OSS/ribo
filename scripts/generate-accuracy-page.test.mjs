@@ -1,5 +1,8 @@
-// Unit tests for the accuracy-page generator (scripts/generate-accuracy-page.mjs), run in
-// the Vitest `unit` project via the "scripts/*.test.mjs" include.
+// Unit tests for the accuracy-page generator (scripts/generate-accuracy-page.mjs). They run
+// under two runners by design: the Vitest `unit` project ("scripts/*.test.mjs" include) and
+// the declared `node --test scripts/generate-accuracy-page.test.mjs` check. Vitest sets
+// VITEST in its workers, so the runner is picked on that; assertions stay on
+// node:assert/strict so they mean the same thing under either.
 //
 // Everything runs in-process against a committed fixture corpus
 // (scripts/test-fixtures/generate-accuracy-page/corpus/): the tests that render a page point
@@ -15,6 +18,7 @@
 // holds no Snugg fixture schema file, so a surviving fixture-file-hash staleness check would
 // make every "current" test fail rather than pass vacuously.
 
+import assert from "node:assert/strict";
 import {
   cpSync,
   existsSync,
@@ -29,7 +33,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { afterEach, expect, test } from "vitest";
+const runner = process.env.VITEST ? await import("vitest") : await import("node:test");
+const { test, afterEach } = runner;
 
 import { corpusFingerprint, loadCorpus, runFingerprint } from "@azx/ribo-cli";
 
@@ -200,51 +205,56 @@ test("the fixture corpus tree carries no Snugg fixture schema file — staleness
     }
   };
   walk(CORPUS_DIR);
-  expect(names).not.toContain("snugg-fields-json-schema.json");
+  assert.ok(!names.includes("snugg-fields-json-schema.json"));
 });
 
 test("usage: an invocation with no arguments fails naming the records directory", () => {
-  expect(() => main([])).toThrow(/records directory/);
+  assert.throws(() => main([]), /records directory/);
 });
 
 test("usage: an invocation with only the records directory fails naming the corpus directory", () => {
-  expect(() => main([tempDir("arg")])).toThrow(/corpus directory/);
+  assert.throws(() => main([tempDir("arg")]), /corpus directory/);
 });
 
 test("a records directory that does not exist renders the empty state, naming ribo eval", () => {
   const text = page(path.join(tempDir("missing"), "nope"));
-  expect(text).toMatch(/No accuracy runs have been published yet/);
-  expect(text).toMatch(/ribo eval/);
-  expect(text).toMatch(/--out/);
+  assert.match(text, /No accuracy runs have been published yet/);
+  assert.match(text, /ribo eval/);
+  assert.match(text, /--out/);
   // Exactly one empty state, and the old gate is not what produces the first run.
-  expect(text).not.toMatch(/manual acceptance gate/);
+  assert.doesNotMatch(text, /manual acceptance gate/);
 });
 
 test("an old-format record in the records directory makes the generator throw, naming the file", () => {
   const dir = tempDir("old-format");
   cpSync(fixture("old-format-record.json"), path.join(dir, "current-codex-cli.json"));
-  expect(() => page(dir)).toThrow(/current-codex-cli\.json/);
+  assert.throws(() => page(dir), /current-codex-cli\.json/);
 });
 
 test("records present but the corpus directory missing fails loudly, naming the corpus directory, and writes no page", () => {
   const out = path.join(tempDir("no-corpus"), "accuracy.md");
-  expect(() =>
-    main([recordsDir([record()]), path.join(tempDir("no-corpus"), "nope")], { out, log: () => {} }),
-  ).toThrow(/corpus directory/);
-  expect(existsSync(out)).toBe(false);
+  assert.throws(
+    () =>
+      main([recordsDir([record()]), path.join(tempDir("no-corpus"), "nope")], {
+        out,
+        log: () => {},
+      }),
+    /corpus directory/,
+  );
+  assert.equal(existsSync(out), false);
 });
 
 test("a current record renders without the stale notice, naming its backend, model and settings", () => {
   const text = page([record()]);
-  expect(text).not.toMatch(/ar-stale/);
-  expect(text).toMatch(/<code>codex-cli<\/code>/);
-  expect(text).toMatch(/<code>gpt-test<\/code>/);
-  expect(text).toMatch(/single-shot/);
+  assert.doesNotMatch(text, /ar-stale/);
+  assert.match(text, /<code>codex-cli<\/code>/);
+  assert.match(text, /<code>gpt-test<\/code>/);
+  assert.match(text, /single-shot/);
   // Numbers derive from the record's own fields, never hard-coded corpus figures.
-  expect(text).toMatch(/nothing to find<\/b>, 2 slots/); // the record's own absent count
-  expect(text).toMatch(/would score 8 of those/); // leafPaths × cases, derived
-  expect(text).toMatch(/4 fields down, 2 captures across/);
-  expect(text).toMatch(/4 &times;[\s\S]*2 = 8 slots/);
+  assert.match(text, /nothing to find<\/b>, 2 slots/); // the record's own absent count
+  assert.match(text, /would score 8 of those/); // leafPaths × cases, derived
+  assert.match(text, /4 fields down, 2 captures across/);
+  assert.match(text, /4 &times;[\s\S]*2 = 8 slots/);
 });
 
 test("base and planned v4 records render with visible plan identity and unchanged staleness", () => {
@@ -253,46 +263,46 @@ test("base and planned v4 records render with visible plan identity and unchange
   const planned = record({
     settings: { strategies: ["planned"], planFingerprint: identity },
   });
-  expect(base.contractVersion).toBe(4);
-  expect(planned.contractVersion).toBe(4);
+  assert.equal(base.contractVersion, 4);
+  assert.equal(planned.contractVersion, 4);
 
   const text = page([base, planned]);
-  expect(text).toContain(identity);
-  expect(text).toMatch(/Plan fingerprint/);
-  expect(text).not.toMatch(/ar-stale/);
+  assert.ok(text.includes(identity));
+  assert.match(text, /Plan fingerprint/);
+  assert.doesNotMatch(text, /ar-stale/);
 
   const stale = record({
     fingerprint: "a".repeat(64),
     settings: { strategies: ["planned"], planFingerprint: identity },
   });
   const staleText = page([stale]);
-  expect(staleText).toMatch(/ar-stale/);
-  expect(staleText).toContain(identity);
+  assert.match(staleText, /ar-stale/);
+  assert.ok(staleText.includes(identity));
 });
 
 test("a record whose run fingerprint differs from the current corpus's renders stale", () => {
   const stale = record({ fingerprint: "a".repeat(64) });
-  expect(stale.fingerprint).not.toBe(runFingerprint(CORPUS.schemaDocument, CORPUS.manifest.prompt));
-  expect(page([stale])).toMatch(/ar-stale/);
+  assert.notEqual(stale.fingerprint, runFingerprint(CORPUS.schemaDocument, CORPUS.manifest.prompt));
+  assert.match(page([stale]), /ar-stale/);
 });
 
 test("a record whose corpus fingerprint differs from the current corpus's renders stale", () => {
   const stale = record({
     corpus: { name: "accuracy-page-fixture", fingerprint: "b".repeat(64), provenance: "synthetic" },
   });
-  expect(stale.corpus.fingerprint).not.toBe(corpusFingerprint(CORPUS));
-  expect(page([stale])).toMatch(/ar-stale/);
+  assert.notEqual(stale.corpus.fingerprint, corpusFingerprint(CORPUS));
+  assert.match(page([stale]), /ar-stale/);
 });
 
 test("two records differing only in backend render as two current headed sections, each naming its own backend and model", () => {
   const text = page([record(), record({ backend: "claude-cli", model: "claude-test" })]);
-  expect(text).toMatch(/## codex-cli · gpt-test/);
-  expect(text).toMatch(/## claude-cli · claude-test/);
-  expect(text).not.toMatch(/ar-stale/);
+  assert.match(text, /## codex-cli · gpt-test/);
+  assert.match(text, /## claude-cli · claude-test/);
+  assert.doesNotMatch(text, /ar-stale/);
 });
 
 test("a record without the hazards extension renders no hazards section", () => {
-  expect(page([record()])).not.toMatch(/ar-gates/);
+  assert.doesNotMatch(page([record()]), /ar-gates/);
 });
 
 test("a record carrying the self-describing hazards extension renders its counts", () => {
@@ -300,10 +310,10 @@ test("a record carrying the self-describing hazards extension renders its counts
     hazards: { kind: "gate-hazards", version: 1, counts: { fuelDropped: 0, spanFabricated: 2 } },
   });
   const text = page([withHazards]);
-  expect(text).toMatch(/ar-gates/);
-  expect(text).toMatch(/fuelDropped/);
-  expect(text).toMatch(/spanFabricated/);
-  expect(text).toMatch(/gate-hazards/);
+  assert.match(text, /ar-gates/);
+  assert.match(text, /fuelDropped/);
+  assert.match(text, /spanFabricated/);
+  assert.match(text, /gate-hazards/);
 });
 
 test("a run with no captured and no fault cells renders — an absent worked-example row leaves no blank line", () => {
@@ -316,11 +326,14 @@ test("a run with no captured and no fault cells renders — an absent worked-exa
   quiet["attic.atticInsulationDepth"]["case-two"] = cell({});
   const run = record({ grid: quiet });
   const example = workedExample(run);
-  expect(example.split("\n").filter((line) => line.trim() === "")).toEqual([]);
-  expect(example).not.toMatch(/ar-eg-ok/);
-  expect(example).not.toMatch(/ar-eg-fault/);
+  assert.deepEqual(
+    example.split("\n").filter((line) => line.trim() === ""),
+    [],
+  );
+  assert.doesNotMatch(example, /ar-eg-ok/);
+  assert.doesNotMatch(example, /ar-eg-fault/);
   const text = page([run]);
-  expect(text).toMatch(/Missed it\./);
+  assert.match(text, /Missed it\./);
 });
 
 // ---------------------------------------------------------------- verdict lookups
@@ -351,23 +364,23 @@ test("a v4 record's presence-only cells render found, and the persisted free-tex
   const text = page([run]);
   // The presence answer is found — wording aside — and the persisted count
   // is surfaced, never recomputed.
-  expect(text).toContain("Free text");
-  expect(text).toContain("1");
-  expect(bucketCounts(run).captured).toBeGreaterThan(0);
+  assert.ok(text.includes("Free text"));
+  assert.ok(text.includes("1"));
+  assert.ok(bucketCounts(run).captured > 0);
 });
 
 test("the per-record verdict tally throws on an out-of-vocabulary verdict", () => {
-  expect(() => bucketCounts(bogusRun())).toThrow(/unknown verdict "bogus"/);
+  assert.throws(() => bucketCounts(bogusRun()), /unknown verdict "bogus"/);
 });
 
 test("the worked-example section throws on an out-of-vocabulary verdict", () => {
-  expect(() => workedExample(bogusRun())).toThrow(/unknown verdict "bogus"/);
+  assert.throws(() => workedExample(bogusRun()), /unknown verdict "bogus"/);
 });
 
 test("the coverage grid's cells throw on an out-of-vocabulary verdict", () => {
-  expect(() => gridSection(bogusRun(), new Map())).toThrow(/unknown verdict "bogus"/);
+  assert.throws(() => gridSection(bogusRun(), new Map()), /unknown verdict "bogus"/);
 });
 
 test("the problems list throws on an out-of-vocabulary verdict", () => {
-  expect(() => collectProblems(bogusRun())).toThrow(/unknown verdict "bogus"/);
+  assert.throws(() => collectProblems(bogusRun()), /unknown verdict "bogus"/);
 });
