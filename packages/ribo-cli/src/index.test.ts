@@ -140,6 +140,7 @@ test("the barrel exports the package's public runtime surface", () => {
     "CorpusExampleSchema",
     "CorpusManifestSchema",
     "CorpusPromptInputsSchema",
+    "CorpusScoringSchema",
     "EVAL_COMPARE_AXES",
     "EVAL_COMPARE_CONTRACT_VERSION",
     "EVAL_ROW_VERDICTS",

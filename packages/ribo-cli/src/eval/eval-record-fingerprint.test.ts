@@ -16,7 +16,7 @@ import path from "node:path";
 
 import { afterEach, expect, test } from "vitest";
 
-import { isRecordCurrent, corpusFingerprint } from "./record-fingerprint.js";
+import { isRecordCurrent, corpusFingerprint, runFingerprint } from "./record-fingerprint.js";
 import type { EvalRunRecord, EvalRunRecordDraft } from "./record-schema.js";
 import {
   copiedCorpus,
@@ -249,6 +249,55 @@ test("switching the field-descriptions mode changes the fingerprint", async () =
   expect(first.calls).toBeGreaterThan(0);
   expect(second.calls).toBeGreaterThan(0);
   expect(second.record.fingerprint).not.toBe(first.record.fingerprint);
+});
+
+test("scoring declarations move the run fingerprint without changing default hashes", async () => {
+  const corpus = loadCorpus(corpusWithoutDocuments());
+  const leaf = corpus.leafInventory.find((entry) => entry.kind === "string");
+  if (leaf === undefined) throw new Error("fixture corpus has no string leaf");
+
+  // The manifest's scoring block, when it declares something, moves identity.
+  const declared = runFingerprint(corpus.schemaDocument, corpus.manifest.prompt, {
+    dateOrder: "day-first",
+  });
+  const freeText = runFingerprint(corpus.schemaDocument, corpus.manifest.prompt, {
+    freeText: [leaf.path],
+  });
+  const base = runFingerprint(corpus.schemaDocument, corpus.manifest.prompt);
+  expect(declared).not.toBe(base);
+  expect(freeText).not.toBe(base);
+  expect(declared).not.toBe(freeText);
+
+  // An absent block, an empty one, and one holding only defaults all hash
+  // exactly as before the block existed — every earlier record keeps its
+  // identity.
+  expect(runFingerprint(corpus.schemaDocument, corpus.manifest.prompt, undefined)).toBe(base);
+  expect(runFingerprint(corpus.schemaDocument, corpus.manifest.prompt, {})).toBe(base);
+  expect(
+    runFingerprint(corpus.schemaDocument, corpus.manifest.prompt, {
+      dateOrder: "month-first",
+      freeText: [],
+    }),
+  ).toBe(base);
+
+  // And a record built over a corpus with a scoring block carries the moved
+  // fingerprint, not the default one.
+  const withScoring = corpusWithoutDocuments();
+  const manifestPath = path.join(withScoring, "manifest.json");
+  const manifestDocument = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<
+    string,
+    unknown
+  >;
+  manifestDocument["scoring"] = { freeText: [leaf.path] };
+  writeFileSync(manifestPath, `${JSON.stringify(manifestDocument, null, 2)}\n`);
+  const [plain, declaredRun] = await Promise.all([
+    recordOverCorpus(corpusWithoutDocuments(), settings),
+    recordOverCorpus(withScoring, settings),
+  ]);
+  expect(plain.calls).toBeGreaterThan(0);
+  expect(declaredRun.calls).toBeGreaterThan(0);
+  expect(declaredRun.record.fingerprint).not.toBe(plain.record.fingerprint);
+  expect(declaredRun.record.fingerprint).toBe(freeText);
 });
 
 test("the two fingerprints cover their own input sets and no other", async () => {

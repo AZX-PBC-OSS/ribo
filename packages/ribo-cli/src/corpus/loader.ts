@@ -232,6 +232,30 @@ const checkGroupInstructions = (manifest: CorpusManifest, groupKeys: readonly st
   );
 };
 
+/** Refuse a manifest scoring declaration whose free-text path names no string leaf. */
+const checkScoring = (manifest: CorpusManifest, inventory: readonly LeafInventoryEntry[]): void => {
+  const freeText = manifest.scoring?.freeText ?? [];
+  if (freeText.length === 0) return;
+  for (const path of freeText) {
+    const leaf = inventory.find((entry) => entry.path === path);
+    if (leaf === undefined) {
+      throw new CorpusError(
+        `the corpus manifest's scoring.freeText names "${path}", which is not a leaf of the ` +
+          `corpus's schema — the valid leaf paths are: ` +
+          `${inventory.map((entry) => entry.path).join(", ")} (fix: name a leaf of the schema, ` +
+          "or drop the entry)",
+      );
+    }
+    if (leaf.kind !== "string") {
+      throw new CorpusError(
+        `the corpus manifest's scoring.freeText names "${path}", which is a ${leaf.kind} leaf — ` +
+          "free text is judged on presence only, and only a string leaf can hold one " +
+          "(fix: declare a string leaf, or drop the entry)",
+      );
+    }
+  }
+};
+
 /** Refuse an expected leaf path the schema does not declare. */
 const checkExpectedLeaves = (
   caseFile: CorpusCase,
@@ -506,6 +530,7 @@ export function loadCorpus(corpusDir: string): LoadedCorpus {
   }
   const groupKeys = groupKeysOf(schema);
   checkGroupInstructions(manifest, groupKeys);
+  checkScoring(manifest, inventory);
   const leafPaths = leafPathsOf(inventory);
   const entries = readdirSync(root, { withFileTypes: true });
   const dirNames = entries

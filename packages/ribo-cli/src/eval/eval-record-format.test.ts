@@ -158,6 +158,53 @@ test("the schema refuses the previous contract's records", async () => {
   expect(EvalRunRecordSchema.safeParse(v1).success).toBe(false);
 });
 
+test("a v4 record round-trips free-text totals, cells and verdicts", async () => {
+  const run = await recordOverCorpus(corpusWithoutDocuments(), settings, {
+    capturedAt: "2026-11-13T10:00:00.000Z",
+  });
+  const record = complete(run.record);
+  // A run over a corpus with no free-text declarations writes none of the
+  // new cell members — and its totals carry the zero the counter owns.
+  expect(record.totals.freeText).toBe(0);
+  for (const leafPath of record.leafPaths) {
+    for (const cell of Object.values(record.grid[leafPath] ?? {})) {
+      expect(cell.freeText).toBeUndefined();
+    }
+  }
+  // A presence-only cell and a free-text total round-trip verbatim.
+  const freeTextRecord = {
+    ...record,
+    totals: { ...record.totals, freeText: 2 },
+    grid: Object.fromEntries(
+      record.leafPaths.map((leafPath, index) => [
+        leafPath,
+        Object.fromEntries(
+          Object.entries(record.grid[leafPath]!).map(([caseId, cell]) => [
+            caseId,
+            index === 0 && caseId === Object.keys(record.grid[leafPath]!)[0]
+              ? { ...cell, freeText: true as const, verdict: "answered" as const }
+              : cell,
+          ]),
+        ),
+      ]),
+    ),
+  };
+  const parsed = EvalRunRecordSchema.parse(JSON.parse(JSON.stringify(freeTextRecord)));
+  expect(parsed.totals.freeText).toBe(2);
+  const firstLeaf = record.leafPaths[0]!;
+  const firstCase = Object.keys(record.grid[firstLeaf]!)[0]!;
+  expect(parsed.grid[firstLeaf]![firstCase]).toMatchObject({ freeText: true, verdict: "answered" });
+  // The free-text member is closed: a plain cell may not carry it as false.
+  const lyingCell = { ...record.grid[firstLeaf]![firstCase]!, freeText: false };
+  expect(EvalRunRecordSchema.safeParse({ ...freeTextRecord }).success).toBe(true);
+  expect(
+    EvalRunRecordSchema.safeParse({
+      ...freeTextRecord,
+      grid: { ...freeTextRecord.grid, [firstLeaf]: { [firstCase]: lyingCell } },
+    }).success,
+  ).toBe(false);
+});
+
 test("the document wrapper accepts both v1 settings forms and enforces planned identity", async () => {
   const run = await recordOverCorpus(corpusWithoutDocuments(), settings);
   const valid = complete(run.record);

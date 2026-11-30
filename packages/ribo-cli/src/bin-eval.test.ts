@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import type { Server } from "node:http";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -206,6 +206,37 @@ const baseArgs = (corpus: string): string[] => [
 ];
 
 // --- The happy path (criteria 1, 2) --------------------------------------------------
+
+test("a run over a corpus with free-text declarations reports the persisted free-text count on stderr", async () => {
+  const corpus = corpusWithoutDocuments();
+  // Declare a string leaf free text in the copy's manifest.
+  const loaded = loadCorpus(corpus);
+  const freeLeaf = loaded.leafInventory.find((entry) => entry.kind === "string");
+  if (freeLeaf === undefined) throw new Error("fixture corpus has no string leaf");
+  const manifestPath = join(corpus, "manifest.json");
+  const manifestDocument = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<
+    string,
+    unknown
+  >;
+  manifestDocument["scoring"] = { freeText: [freeLeaf.path] };
+  writeFileSync(manifestPath, `${JSON.stringify(manifestDocument, null, 2)}\n`);
+
+  const result = await run([...baseArgs(corpus), "--strategy", "single-shot"]);
+  expect(result.status).toBe(0);
+
+  // The stderr totals line names the count the record persists — the same
+  // number, never a recomputation.
+  const report = JSON.parse(result.stdout) as {
+    arms: readonly { record: string; totals: { freeText: number } }[];
+  };
+  const persisted = JSON.parse(readFileSync(report.arms[0]!.record, "utf8")) as {
+    totals: { freeText: number };
+  };
+  expect(result.stderr).toContain(`free text (presence only) ${persisted.totals.freeText}`);
+  expect(report.arms[0]!.totals.freeText).toBe(persisted.totals.freeText);
+  // The declared leaf is asserted somewhere, so presence actually judged.
+  expect(persisted.totals.freeText).toBeGreaterThan(0);
+});
 
 test("a run over a fixture corpus emits the report and exits 0", async () => {
   const corpus = corpusWithoutDocuments();
@@ -598,6 +629,7 @@ const TOTAL_COUNTERS = [
   "unscorable",
   "judged",
   "answered",
+  "freeText",
 ] as const;
 
 /** A record's totals, as the summary's one `name=value` totals line renders them. */
@@ -662,7 +694,7 @@ test("a single-arm run emits no cross-arm comparison summary", async () => {
  * counts, every verdict counter, and the three rates.
  */
 const ARM_TOTALS_LINE =
-  /ribo eval: arm (\d+) \(([^)]*)\) — judged (\d+) cells? \(answered (\d+)\): correct (\d+), wrong (\d+), missed (\d+), hallucinated (\d+), unscorable (\d+); answer rate ([\d.]+|null), accuracy over answered ([\d.]+|null), accuracy over all ([\d.]+|null)/gu;
+  /ribo eval: arm (\d+) \(([^)]*)\) — judged (\d+) cells? \(answered (\d+)\): correct (\d+), wrong (\d+), missed (\d+), hallucinated (\d+), unscorable (\d+); free text \(presence only\) (\d+); answer rate ([\d.]+|null), accuracy over answered ([\d.]+|null), accuracy over all ([\d.]+|null)/gu;
 
 /** Assert one captured rate equals the totals' rate, null preserved. */
 const expectRateMatches = (text: string | undefined, expected: number | null): void => {
@@ -685,9 +717,10 @@ const expectLineMatchesArm = (line: RegExpMatchArray, arm: ArmReport): void => {
   expect(Number(line[7])).toBe(arm.totals["missed"]);
   expect(Number(line[8])).toBe(arm.totals["hallucinated"]);
   expect(Number(line[9])).toBe(arm.totals["unscorable"]);
-  expectRateMatches(line[10], arm.totals["answerRate"] as number | null);
-  expectRateMatches(line[11], arm.totals["accuracyOverAnswered"] as number | null);
-  expectRateMatches(line[12], arm.totals["accuracyOverAll"] as number | null);
+  expect(Number(line[10])).toBe(arm.totals["freeText"]);
+  expectRateMatches(line[11], arm.totals["answerRate"] as number | null);
+  expectRateMatches(line[12], arm.totals["accuracyOverAnswered"] as number | null);
+  expectRateMatches(line[13], arm.totals["accuracyOverAll"] as number | null);
 };
 
 test("a single-arm run prints one stderr totals line equal to the stdout arm totals", async () => {

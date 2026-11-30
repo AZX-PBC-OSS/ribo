@@ -40,6 +40,13 @@ samples, with the same shape this page documents (see
   reads, so it is part of the corpus's identity, not a CLI flag; there is no command-line
   override.
 - `description` — free text for a human reader. Nothing reads it.
+- `scoring` — optional, and the ONLY place the scoring declarations live: `dateOrder`
+  (`"month-first"` or `"day-first"`, defaulting to `"month-first"`) — the order the scorer reads
+  slash numeric dates in on a `format: "date"` leaf — and `freeText`, the leaf paths judged on
+  presence only, wording aside. Each path must name a string leaf of the schema; the loader
+  refuses an unknown or unsuitable one by path. The declarations change how a run is judged, so
+  a block that declares anything is part of the run fingerprint; see
+  [Scoring and comparing runs](/cli/scoring).
 
 ## What the proposer reads — and what it does not
 

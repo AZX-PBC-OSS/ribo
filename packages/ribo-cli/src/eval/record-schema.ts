@@ -39,9 +39,14 @@ import type { EvalJsonValue, EvalSettings } from "./types.js";
  * give, labelled provisional and never replacing the reviewed rates
  * (ADR 0056). It is written only when the corpus holds pending proposals, so
  * a fully reviewed corpus's records stay byte-identical to version 2's
- * output bar the version itself.
+ * output bar the version itself. Version 4 adds the free-text scoring: the
+ * `answered` verdict in the cell and row vocabularies, an optional
+ * `freeText: true` member on a presence-only cell, and a `freeText` total —
+ * counted in its own number, never in accuracy (ADR 0058). A corpus with no
+ * free-text declarations writes none of the new cell members; its totals
+ * gain `freeText: 0`.
  */
-export const EVAL_RUN_RECORD_CONTRACT_VERSION = 3;
+export const EVAL_RUN_RECORD_CONTRACT_VERSION = 4;
 
 /** A SHA-256 digest, as 64 lowercase hex characters with no prefix. */
 const fingerprintSchema = z.string().regex(/^[0-9a-f]{64}$/u);
@@ -152,6 +157,8 @@ export const EvalRunRecordTotalsSchema = z.strictObject({
   judged: z.number().int().nonnegative(),
   /** The judged cells where the run produced a value. */
   answered: z.number().int().nonnegative(),
+  /** The judged presence-only free-text judgements, never in accuracy. */
+  freeText: z.number().int().nonnegative(),
   /** Coverage: answered over judged. */
   answerRate: z.number().nullable(),
   /** Quality of what was said: correct over answered. */
@@ -223,6 +230,8 @@ export const EvalRunRecordCellSchema = z.strictObject({
   review: EvalRunRecordCellReviewSchema.optional(),
   /** Why the cell is unscorable, when it is. */
   reason: z.enum(EVAL_UNSCORABLE_REASONS).optional(),
+  /** True on a presence-only free-text leaf's cell; never on another leaf. */
+  freeText: z.literal(true).optional(),
   /** The per-row verdicts of a collection leaf, in its alignment's order. */
   rows: z.array(EvalRunRecordRowSchema).readonly().optional(),
 });

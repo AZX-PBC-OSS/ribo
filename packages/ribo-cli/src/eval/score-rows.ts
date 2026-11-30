@@ -25,8 +25,8 @@ import type { ResolvedExpectation } from "../corpus.js";
 import { toJsonValue } from "./score-cell.js";
 import { isComparable, reviewMember, reviewOf } from "./score-cell.js";
 import { nodesAt, readProducedLeaf, valueOf } from "./score-fields.js";
-import { sameAnswer } from "./score-bridge.js";
-import type { EvalCell, EvalRowJudgement, EvalVerdict } from "./score-types.js";
+import { sameAnswerUnderRules } from "./score-bridge.js";
+import type { EvalCell, EvalRowJudgement, EvalScoringRules, EvalVerdict } from "./score-types.js";
 import type { EvalJsonValue } from "./types.js";
 
 /** The produced-list size past which the exact alignment DP is not worth its answer. */
@@ -208,15 +208,24 @@ const producedMatches = (
   expectation: Extract<ResolvedExpectation, { status: "asserted" }>,
   outerOrdinals: readonly number[],
   ordinal: number,
+  leaf: LeafInventoryEntry | undefined,
+  rules: EvalScoringRules,
 ): boolean => {
   const expected = descend(expectation.value, [...outerOrdinals, ordinal]);
-  if (expected !== undefined && sameAnswer(produced, expected)) return true;
+  if (expected !== undefined && sameAnswerUnderRules(produced, expected, leaf, rules.dateOrder)) {
+    return true;
+  }
   for (const alternative of expectation.alternatives) {
     const atOuter = descend(alternative, outerOrdinals);
     if (atOuter === undefined) continue;
     const keyed = ordinalKeyed(atOuter);
     const candidate = keyed === undefined ? atOuter : keyed[String(ordinal)];
-    if (candidate !== undefined && sameAnswer(produced, candidate)) return true;
+    if (
+      candidate !== undefined &&
+      sameAnswerUnderRules(produced, candidate, leaf, rules.dateOrder)
+    ) {
+      return true;
+    }
   }
   return false;
 };
@@ -328,7 +337,9 @@ export function alignRows(
  * @returns The aggregate verdict.
  */
 const aggregateVerdict = (rows: readonly EvalRowJudgement[]): EvalVerdict => {
-  if (rows.every((row) => row.verdict === "correct")) return "correct";
+  if (rows.every((row) => row.verdict === "correct" || row.verdict === "answered")) {
+    return rows[0]!.verdict;
+  }
   if (rows.some((row) => row.verdict === "wrong")) return "wrong";
   if (rows.some((row) => row.verdict === "missed")) return "missed";
   return "hallucinated";
@@ -339,7 +350,15 @@ interface JudgingState {
   readonly expectations: ReadonlyMap<string, ResolvedExpectation>;
   readonly structure: CollectionStructure;
   readonly rows: Map<string, EvalRowJudgement[]>;
+  /** The corpus's scoring rules; free-text leaves judge presence, not wording. */
+  readonly rules: EvalScoringRules;
+  /** The leaf inventory entries, by path — the date fold reads a leaf's format. */
+  readonly leavesByPath: ReadonlyMap<string, LeafInventoryEntry>;
 }
+
+/** Is this leaf one the manifest declares free text? */
+const isFreeTextLeaf = (leafPath: string, rules: EvalScoringRules): boolean =>
+  rules.freeText.includes(leafPath);
 
 /** The judging variants of a resolved expectation, by the cell rules they follow. */
 type Asserted = Extract<ResolvedExpectation, { status: "asserted" }>;
@@ -369,7 +388,7 @@ const judgeLevel = (
   expectedAbsent: boolean,
   state: JudgingState,
 ): void => {
-  const { expectations, structure, rows } = state;
+  const { expectations, structure, rows, rules, leavesByPath } = state;
   const instances = instancesAt(
     parentRow,
     parentPath === "" ? arrayPath : relativePath(arrayPath, parentPath),
@@ -406,7 +425,23 @@ const judgeLevel = (
       if (keyed !== undefined ? keyed[String(ordinal)] === undefined : ordinal !== 0) continue;
       const producedValue = leafValueIn(instance, relativePath(leafPath, arrayPath));
       if (producedValue === undefined) continue;
-      if (producedMatches(producedValue, expectation, outerOrdinals, ordinal)) score += 1;
+      // Free text aligns by presence: any value is agreement, wording aside.
+      if (isFreeTextLeaf(leafPath, rules)) {
+        score += 1;
+        continue;
+      }
+      if (
+        producedMatches(
+          producedValue,
+          expectation,
+          outerOrdinals,
+          ordinal,
+          leavesByPath.get(leafPath),
+          rules,
+        )
+      ) {
+        score += 1;
+      }
     }
     return score;
   });
@@ -432,8 +467,23 @@ const judgeLevel = (
         push(leafPath, { verdict: "missed", expected: toJsonValue(expectedAtRow), got: null });
         continue;
       }
+      if (isFreeTextLeaf(leafPath, rules)) {
+        push(leafPath, {
+          verdict: "answered",
+          expected: toJsonValue(expectedAtRow),
+          got: producedValue,
+        });
+        continue;
+      }
       push(leafPath, {
-        verdict: producedMatches(producedValue, expectation, outerOrdinals, ordinal)
+        verdict: producedMatches(
+          producedValue,
+          expectation,
+          outerOrdinals,
+          ordinal,
+          leavesByPath.get(leafPath),
+          rules,
+        )
           ? "correct"
           : "wrong",
         expected: toJsonValue(expectedAtRow),
@@ -492,11 +542,16 @@ export function judgeCollectionLeafCells(params: {
   readonly structure: CollectionStructure;
   readonly caseFailed: boolean;
   readonly withReview: boolean;
+  /** The corpus's scoring rules; defaults when the manifest declares no block. */
+  readonly rules?: EvalScoringRules;
 }): Readonly<Record<string, EvalCell>> {
+  const rules = params.rules ?? { dateOrder: "month-first", freeText: [] };
   const state: JudgingState = {
     expectations: params.expectations,
     structure: params.structure,
     rows: new Map(),
+    rules,
+    leavesByPath: new Map(params.leaves.map((leaf) => [leaf.path, leaf])),
   };
   for (const arrayPath of params.structure.topLevelArrays) {
     judgeLevel(arrayPath, "", [], params.fields, false, state);
@@ -511,6 +566,7 @@ export function judgeCollectionLeafCells(params: {
       expected: expectation.status === "asserted" ? toJsonValue(expectation.value) : null,
       got: produced.values.length === 0 ? null : [...produced.values],
       origin: expectation.origin,
+      ...(isFreeTextLeaf(leaf.path, rules) ? { freeText: true as const } : {}),
       ...(expectation.status === "unmentioned" || expectation.sourceSpan === undefined
         ? {}
         : { sourceSpan: expectation.sourceSpan }),
@@ -530,6 +586,15 @@ export function judgeCollectionLeafCells(params: {
         rows.length > 0
           ? { ...base, verdict: "hallucinated", rows }
           : { ...base, verdict: params.caseFailed ? "missed" : "correct" };
+      continue;
+    }
+    if (isFreeTextLeaf(leaf.path, rules)) {
+      // Presence-only: the rows already carry answered/missed/hallucinated,
+      // so the aggregate just reads them — never a wording judgement.
+      cells[leaf.path] =
+        rows.length === 0
+          ? { ...base, verdict: "missed" }
+          : { ...base, verdict: aggregateVerdict(rows), rows };
       continue;
     }
     if (!isComparable(leaf, expectation)) {

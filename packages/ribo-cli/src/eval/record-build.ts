@@ -219,7 +219,11 @@ export function buildEvalRunRecord(input: EvalRunRecordInput): EvalRunRecordDraf
       fingerprint: corpusFingerprint(input.corpus),
       provenance: input.corpus.manifest.provenance,
     },
-    fingerprint: runFingerprint(input.corpus.schemaDocument, input.corpus.manifest.prompt),
+    fingerprint: runFingerprint(
+      input.corpus.schemaDocument,
+      input.corpus.manifest.prompt,
+      input.corpus.manifest.scoring,
+    ),
     backend: input.backend,
     model: input.settings.model,
     settings: persistedSettings(input.settings),

@@ -14,6 +14,7 @@ export interface SchemaInitOpenApiLeaf {
   readonly type: "string" | "number" | "boolean";
   readonly description: string;
   readonly enum?: readonly string[];
+  readonly format?: "date";
   readonly nullable?: true;
 }
 
@@ -41,6 +42,7 @@ const renderLeaf = (leaf: SchemaInitLeafDeclaration): SchemaInitOpenApiLeaf => (
   type: leaf.kind,
   description: leaf.description,
   ...(leaf.enum === undefined ? {} : { enum: leaf.enum.map((member) => member.value) }),
+  ...(leaf.format === undefined ? {} : { format: leaf.format }),
   ...(leaf.optional === true ? { nullable: true as const } : {}),
 });
 

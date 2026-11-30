@@ -18,7 +18,7 @@
  */
 import { createHash } from "node:crypto";
 
-import type { CorpusPromptInputs, LoadedCase, LoadedCorpus } from "../corpus.js";
+import type { CorpusPromptInputs, CorpusScoring, LoadedCase, LoadedCorpus } from "../corpus.js";
 import { effectiveMarkCaptures } from "./case-text.js";
 import { jsonValue, schemaFingerprint } from "../inspect/fingerprint.js";
 import type { EvalRunRecord, EvalRunRecordIdentity } from "./record-schema.js";
@@ -46,6 +46,25 @@ const corpusCaseInputs = (entry: LoadedCase): unknown =>
   }));
 
 /**
+ * The scoring members that leave the defaults, as the fingerprint sees them:
+ * a block declaring only defaults judges exactly as no block at all, so it
+ * hashes as no block at all.
+ */
+const nonDefaultScoring = (
+  scoring: CorpusScoring | undefined,
+): Record<string, unknown> | undefined => {
+  if (scoring === undefined) return undefined;
+  const declared: Record<string, unknown> = {};
+  if (scoring.dateOrder !== undefined && scoring.dateOrder !== "month-first") {
+    declared["dateOrder"] = scoring.dateOrder;
+  }
+  if (scoring.freeText !== undefined && scoring.freeText.length > 0) {
+    declared["freeText"] = scoring.freeText;
+  }
+  return Object.keys(declared).length === 0 ? undefined : declared;
+};
+
+/**
  * The run fingerprint: a hash over the schema document and the prompt inputs.
  *
  * The two are hashed as one composite, so a change to either moves the
@@ -55,16 +74,32 @@ const corpusCaseInputs = (entry: LoadedCase): unknown =>
  * folding — so even a whitespace-only edit to the instructions or to an
  * example's transcript is a different measurement.
  *
+ * A manifest scoring block that declares anything joins the composite: the
+ * scoring rules decide how the run's answers are judged, so two runs whose
+ * judging rules differ are different measurements. A corpus without the
+ * block — and a block declaring neither member — hashes exactly as before, so
+ * every earlier record keeps its identity.
+ *
  * The settings are never in this input: they travel as their own field, and
  * folding them in would foreclose compare reporting strategy or options as
  * axes.
  * @param schemaDocument - The corpus's schema document, as loaded.
  * @param promptInputs - The corpus's prompt inputs, as the manifest declares them.
+ * @param scoring - The manifest's scoring block, when it declares one.
  * @returns The fingerprint, as 64 lowercase hex characters.
  * @category Eval
  */
-export function runFingerprint(schemaDocument: unknown, promptInputs: CorpusPromptInputs): string {
-  return schemaFingerprint(jsonValue({ schema: schemaDocument, prompt: promptInputs }));
+export function runFingerprint(
+  schemaDocument: unknown,
+  promptInputs: CorpusPromptInputs,
+  scoring?: CorpusScoring,
+): string {
+  const declared = nonDefaultScoring(scoring);
+  const composite =
+    declared === undefined
+      ? { schema: schemaDocument, prompt: promptInputs }
+      : { schema: schemaDocument, prompt: promptInputs, scoring: declared };
+  return schemaFingerprint(jsonValue(composite));
 }
 
 /**

@@ -17,6 +17,7 @@ export {
   CorpusPromptInputsSchema,
   CorpusExampleSchema,
   CorpusCombineOptionsSchema,
+  CorpusScoringSchema,
 } from "./corpus/manifest.js";
 export type {
   CorpusManifest,
@@ -24,6 +25,7 @@ export type {
   CorpusExample,
   CorpusProvenance,
   CorpusCombineOptions,
+  CorpusScoring,
 } from "./corpus/manifest.js";
 export {
   CorpusCaseSchema,

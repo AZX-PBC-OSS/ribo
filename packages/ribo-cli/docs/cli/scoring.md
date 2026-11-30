@@ -69,7 +69,67 @@ Two rules decide whether the produced value _is_ the expected one:
 - **The normalisation bridge.** Two strings that differ only in case, whitespace or trailing
   punctuation are the same; two numbers that are numerically equal are the same (a spoken number
   and its digits included). Nothing else is folded — no stemming, no synonyms.
+- **The date fold** — only on a leaf the schema declares as a date (see below).
 - **Collections align by row** — see [Row alignment](#row-alignment) below.
+
+### The date fold
+
+A string leaf whose schema declares `format: "date"` compares values as calendar dates
+([ADR 0058](/adr/0058-a-date-compares-as-a-date-and-free-text-is-presence-only)). The forms are
+exactly these, and nothing else:
+
+- **ISO** — `2026-05-13`;
+- **English month names**, full or three-letter, either side of the day — `Jun 12, 2026`,
+  `12 June 2026`;
+- **Slash numeric** — `5/13/26`, `24/04/2026`, read in the order the corpus manifest's
+  `scoring.dateOrder` declares: `"month-first"` (the default) or `"day-first"`.
+
+A two-digit year follows a fixed pivot: `00`–`68` read as 2000–2068, `69`–`99` as 1969–1999.
+Days are validated against the real calendar — month lengths and leap years — by arithmetic,
+never `Date.parse`. Two values naming the same date are the same answer, whatever form each was
+written in. A value that parses under no form — an out-of-vocabulary writing, an impossible
+date such as February 30th — is compared as the string it is, by the plain folds above; it is
+never silently equal to anything. A leaf without the format never date-folds: a plain string
+leaf scores `"5/13/26"` against `"2026-05-13"` as `wrong`, and the corpus can list the second
+writing as an alternative.
+
+### Free text is presence only
+
+A corpus manifest may declare leaves **free text** — sentence-valued leaves whose wording varies
+from one document to the next. A free-text leaf is never scored on wording
+([ADR 0058](/adr/0058-a-date-compares-as-a-date-and-free-text-is-presence-only)); it is judged
+on presence:
+
+| Expectation     | The run produced | Verdict        |
+| --------------- | ---------------- | -------------- |
+| asserted        | any value        | `answered`     |
+| asserted        | no value         | `missed`       |
+| declared-absent | a value          | `hallucinated` |
+| declared-absent | no value         | `correct`      |
+
+The declaration lives in the manifest's `scoring` block, alongside the date order the date fold
+reads:
+
+```json
+{
+  "scoring": {
+    "dateOrder": "day-first",
+    "freeText": ["rooms.finding"]
+  }
+}
+```
+
+Free-text paths must name string leaves of the corpus's schema — a collection's leaf at its
+element-relative path included — and the loader refuses an unknown or unsuitable one by path.
+A collection's free-text leaf aligns its rows by presence, not wording: a row that produced a
+value is `answered`, never `wrong`.
+
+Free-text judgements keep the **answer rate** company — they count in judged and answered and
+so in the answer rate — and they count in their own `freeText` total, in the run record and on
+the stderr totals line. They enter **neither accuracy numerator nor denominator**: an answer
+that was never compared to wording cannot read as a correct one, and cannot read as a wrong one
+either. A free-text leaf whose cell is `unscorable` (unmentioned, or a pending proposal) counts
+as any unscorable cell does: in nothing.
 
 ### Row alignment
 
@@ -97,10 +157,10 @@ rows pair first, and each aligned pair's inner rows align on the inner leaves al
 The run's totals and rates count these row verdicts, not the cell: a collection with twenty
 expected rows contributes twenty judgements per leaf, so a near-perfect list scores
 near-perfectly instead of failing as one wrong cell. A collection cell's own `verdict`
-summarises its rows — `correct` when every row is correct, otherwise the most severe verdict
-present (`wrong`, then `missed`, then `hallucinated`) — and the record's per-leaf, per-case grid
-still has one cell per leaf, with the cell's `rows` carrying the per-row verdicts
-([ADR 0055](/adr/0055-a-collections-rows-align-once-shared-by-its-leaves)).
+summarises its rows — `correct` (or `answered`, on a free-text leaf) when every row is, otherwise
+the most severe verdict present (`wrong`, then `missed`, then `hallucinated`) — and the record's
+per-leaf, per-case grid still has one cell per leaf, with the cell's `rows` carrying the per-row
+verdicts ([ADR 0055](/adr/0055-a-collections-rows-align-once-shared-by-its-leaves)).
 
 ## Judged origins and circularity
 
@@ -132,13 +192,14 @@ Every report and record states three rates, always together, because any two rea
 contradiction when the third is missing:
 
 - **Answer rate** — of the judged cells, the fraction where the run produced a value at all.
-  Coverage.
+  Coverage; free-text presence judgements count here.
 - **Accuracy over answered** — of the cells where the run produced a value, the fraction that were
   `correct`. The quality of what was said; the number that ignores the misses. (A `correct` cell
   on a declared-absent leaf was never said, so it counts here in neither the numerator nor the
-  denominator.)
+  denominator; free-text presence judgements are excluded from both sides too — see above.)
 - **Accuracy over all** — of the judged cells, the fraction that were `correct`. The quality of
-  the whole run.
+  the whole run. Free-text presence judgements are excluded from both sides: they count in the
+  record's own `freeText` total instead.
 
 A run that answers almost nothing scores a perfect accuracy-over-answered and a poor
 accuracy-over-all; a run that answers everything wrongly scores the reverse. The answer rate tells
@@ -174,6 +235,12 @@ path — written only once every arm's record is on disk; a proposal-bearing run
 carries the same `expectations` summary its record does. A multi-arm run also prints a cross-arm
 comparison summary to stderr, rendered by the same code `ribo compare` uses.
 
+The manifest's `scoring` block is part of the run fingerprint — the identity field above — but
+only when it declares something: an absent block, an empty one and one holding only defaults all
+hash exactly as before the block existed, so every earlier record keeps its identity. A corpus
+that gains or drops a declared date order or free-text list changes how its runs are judged, so
+its records stale like a schema edit does.
+
 The per-cell `review` member and the record-level `expectations` summary were additive at record
 version 1, on the `planFingerprint` precedent: a run over a corpus that holds no proposal writes
 neither, so every record stayed byte-identical to the earlier format's output. **Record version
@@ -185,7 +252,12 @@ its totals, and a current reader refuses a v1 record rather than reading its who
 row judgements. **Record version 3** adds the optional `provisional` figure — the blanket-
 acceptance accuracy over all described above ([ADR 0056](/adr/0056-a-no-match-text-search-confirms-a-proposed-absence))
 — written only when the corpus holds pending proposals, so a fully reviewed corpus's records
-stay byte-identical to a v2 record's output bar the version itself.
+stay byte-identical to a v2 record's output bar the version itself. **Record version 4** adds
+the free-text scoring ([ADR 0058](/adr/0058-a-date-compares-as-a-date-and-free-text-is-presence-only)):
+the `answered` verdict in the cell and row vocabularies, an optional `freeText: true` member on
+a presence-only cell, and a `freeText` total beside the other counters — counted in its own
+number, never in accuracy. A corpus with no free-text declarations writes none of the new cell
+members and totals a `freeText` of zero.
 
 ## The per-group arm's inventory anchor
 
@@ -273,7 +345,8 @@ re-scoring — and lines them up:
   counts — matched, wrong, extra, missing — beside the verdicts.
 - **The contract gate** — two records written under different record contract versions are
   refused, naming both versions and the fix: re-run the older arm's `ribo eval` so both records
-  carry the current contract version.
+  carry the current contract version. The `--json` report carries its own version, moved when
+  the record's cell and total shapes moved.
 
 Two records from **different corpora** (the corpus fingerprint covers the cases — each case's
 input and expected answers) are refused unless `--allow-corpus-mismatch` is passed, and the

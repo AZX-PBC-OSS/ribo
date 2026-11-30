@@ -127,6 +127,7 @@ const TOTALS = {
   unscorable: 1,
   judged: 8,
   answered: 5,
+  freeText: 0,
   answerRate: 5 / 8,
   accuracyOverAnswered: 3 / 5,
   accuracyOverAll: 3 / 8,
@@ -135,7 +136,7 @@ const TOTALS = {
 /** A valid new-format record, stamped with the fixture corpus's current keys. */
 function record(overrides = {}) {
   return {
-    contractVersion: 3,
+    contractVersion: 4,
     capturedAt: "2026-11-20T12:00:00.000Z",
     corpus: {
       name: "accuracy-page-fixture",
@@ -246,14 +247,14 @@ test("a current record renders without the stale notice, naming its backend, mod
   expect(text).toMatch(/4 &times;[\s\S]*2 = 8 slots/);
 });
 
-test("base and planned v3 records render with visible plan identity and unchanged staleness", () => {
+test("base and planned v4 records render with visible plan identity and unchanged staleness", () => {
   const identity = "c".repeat(64);
   const base = record();
   const planned = record({
     settings: { strategies: ["planned"], planFingerprint: identity },
   });
-  expect(base.contractVersion).toBe(3);
-  expect(planned.contractVersion).toBe(3);
+  expect(base.contractVersion).toBe(4);
+  expect(planned.contractVersion).toBe(4);
 
   const text = page([base, planned]);
   expect(text).toContain(identity);
@@ -333,6 +334,27 @@ function bogusRun() {
   run.grid["attic.atticInsulation"]["case-one"].verdict = "bogus";
   return run;
 }
+
+test("a v4 record's presence-only cells render found, and the persisted free-text count surfaces", () => {
+  const answered = grid();
+  answered["attic.atticInsulation"]["case-one"] = cell({
+    verdict: "answered",
+    expected: "The homeowner pays the utility company.",
+    got: "Utility payments fall to the homeowner.",
+    origin: "explicit",
+    freeText: true,
+  });
+  const run = record({
+    totals: { ...TOTALS, freeText: 1 },
+    grid: answered,
+  });
+  const text = page([run]);
+  // The presence answer is found — wording aside — and the persisted count
+  // is surfaced, never recomputed.
+  expect(text).toContain("Free text");
+  expect(text).toContain("1");
+  expect(bucketCounts(run).captured).toBeGreaterThan(0);
+});
 
 test("the per-record verdict tally throws on an out-of-vocabulary verdict", () => {
   expect(() => bucketCounts(bogusRun())).toThrow(/unknown verdict "bogus"/);

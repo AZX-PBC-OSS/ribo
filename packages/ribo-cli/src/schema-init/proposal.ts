@@ -26,6 +26,10 @@ export interface SchemaInitLeafDeclaration {
   readonly optional?: boolean;
   readonly evidence: SchemaInitEvidence;
   readonly enum?: readonly SchemaInitEnumMember[];
+  /** The leaf holds a calendar date; rendered as the OpenAPI `format: "date"`. */
+  readonly format?: "date";
+  /** The leaf is sentence-valued; the corpus judges it on presence only. */
+  readonly freeText?: boolean;
 }
 
 /** A named property on an object declaration. */
@@ -78,6 +82,8 @@ const leafDeclarationSchema = z.strictObject({
   description: nonEmpty("description"),
   optional: z.boolean().optional(),
   evidence: evidenceSchema,
+  format: z.literal("date").optional(),
+  freeText: z.boolean().optional(),
   enum: z
     .array(
       z.strictObject({
@@ -163,7 +169,7 @@ export const schemaInitProposalJsonSchema = strictWireSchema(
 ) as Record<string, unknown>;
 
 /** The members the parser treats as optional, which the strict wire form sends as null. */
-const OPTIONAL_MEMBERS = new Set(["optional", "enum"]);
+const OPTIONAL_MEMBERS = new Set(["optional", "enum", "format", "freeText"]);
 
 /**
  * Remove null members for the named keys, recursively — what a strict

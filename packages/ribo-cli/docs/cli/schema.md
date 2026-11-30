@@ -99,6 +99,15 @@ with its row description, or `null` where the items description is missing.
 members the schema declares — never a hand-kept list — and an expectation naming no member the
 schema declares is `unscorable`, not quietly wrong.
 
+## Dates: `"format": "date"`
+
+A string leaf may declare `"format": "date"` — the leaf holds a calendar date. The extraction
+schema then expects ISO dates from the model, and the eval scorer compares two values as
+calendar dates: `5/13/26`, `24/04/2026` (read in the corpus manifest's declared order) and
+`Jun 12, 2026` are all the same answer as `2026-05-13` when they name the same day. The exact
+forms, the two-digit-year rule and the fallback are on
+[Scoring and comparing runs](/cli/scoring). A plain string leaf never date-folds.
+
 ## `description` is the model's field guidance
 
 A leaf's `description` is not documentation for humans alone: it is the guidance the extraction

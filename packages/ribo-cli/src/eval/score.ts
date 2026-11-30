@@ -30,7 +30,8 @@ import { readProducedLeaf } from "./score-fields.js";
 import { collectionStructure, judgeCollectionLeafCells } from "./score-rows.js";
 import type { CollectionStructure } from "./score-rows.js";
 import { computeTotals } from "./score-totals.js";
-import type { EvalCell, EvalScore, ScoredCase } from "./score-types.js";
+import type { EvalCell, EvalScore, EvalScoringRules, ScoredCase } from "./score-types.js";
+import { scoringRulesOf } from "./score-types.js";
 import type { EvalCaseResult } from "./types.js";
 
 /**
@@ -62,6 +63,15 @@ export interface EvalSchemaScore {
   readonly cases: readonly ScoreCase[];
   /** The run's results, one per case. */
   readonly results: readonly EvalCaseResult[];
+  /**
+   * The corpus's scoring rules — the date fold's order and the free-text
+   * leaf paths. Absent means the default rules; a test can hand rules to the
+   * internal seam the same way a manifest declares them.
+   */
+  readonly scoring?: {
+    readonly dateOrder?: "month-first" | "day-first";
+    readonly freeText?: readonly string[];
+  };
 }
 
 /**
@@ -137,6 +147,7 @@ const scoreCase = (
   inventory: readonly LeafInventoryEntry[],
   structure: CollectionStructure,
   withReview: boolean,
+  rules: EvalScoringRules,
 ): ScoredCase => {
   const fields = result.status === "failed" ? undefined : result.fields;
   const caseFailed = result.status === "failed";
@@ -154,6 +165,7 @@ const scoreCase = (
     structure,
     caseFailed,
     withReview,
+    rules,
   });
   const cells: Record<string, EvalCell> = {};
   for (const leaf of inventory) {
@@ -167,6 +179,7 @@ const scoreCase = (
       produced: readProducedLeaf(fields, leaf.path, false).values,
       caseFailed,
       withReview,
+      rules,
     });
   }
   return {
@@ -190,6 +203,7 @@ const scoreWithInventory = (
   structure: CollectionStructure,
   cases: readonly ScoreCase[],
   results: readonly EvalCaseResult[],
+  rules: EvalScoringRules,
 ): EvalScore => {
   const byCase = indexResults(cases, results);
   const withReview = isProposalBearing(cases);
@@ -199,7 +213,7 @@ const scoreWithInventory = (
       // `indexResults` refuses a case with no result, so this cannot happen.
       throw new EvalError(`eval: the corpus's case "${entry.id}" has no result in the run`);
     }
-    return scoreCase(entry, result, inventory, structure, withReview);
+    return scoreCase(entry, result, inventory, structure, withReview, rules);
   });
   return {
     leafPaths: inventory.map((entry) => entry.path),
@@ -226,6 +240,7 @@ export function scoreEvalOverSchema(score: EvalSchemaScore): EvalScore {
     collectionStructure(score.schema),
     score.cases,
     score.results,
+    scoringRulesOf(score.scoring),
   );
 }
 
@@ -257,5 +272,6 @@ export function scoreEvalRun(corpus: LoadedCorpus, results: readonly EvalCaseRes
       defaults: entry.defaults,
     })),
     results,
+    scoringRulesOf(corpus.manifest.scoring),
   );
 }

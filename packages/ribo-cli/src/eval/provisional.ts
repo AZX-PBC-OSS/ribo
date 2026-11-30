@@ -51,6 +51,7 @@ export function provisionalTotalsOverSchema(score: EvalSchemaScore): EvalScoreTo
     schema: score.schema,
     cases: pendingConfirmedCases(score.cases),
     results: score.results,
+    ...(score.scoring === undefined ? {} : { scoring: score.scoring }),
   }).totals;
 }
 

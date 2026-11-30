@@ -1,5 +1,5 @@
 {
-  "contractVersion": 3,
+  "contractVersion": 4,
   "capturedAt": "2026-11-14T10:05:00.000Z",
   "corpus": {
     "name": "workshop-bicycles",
@@ -21,6 +21,7 @@
     "unscorable": 3,
     "judged": 5,
     "answered": 5,
+    "freeText": 0,
     "answerRate": 1,
     "accuracyOverAnswered": 0.4,
     "accuracyOverAll": 0.4

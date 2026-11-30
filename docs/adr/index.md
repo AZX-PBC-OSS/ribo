@@ -99,3 +99,4 @@ receives.
 | [0055](./0055-a-collections-rows-align-once-shared-by-its-leaves.md)                    | A collection's rows align once, shared by its leaves                                           | Accepted |
 | [0056](./0056-a-no-match-text-search-confirms-a-proposed-absence.md)                    | A no-match text search confirms a proposed absence                                             | Accepted |
 | [0057](./0057-a-collections-items-description-is-the-shared-row-rule.md)                | A collection's items description is the shared row rule                                        | Accepted |
+| [0058](./0058-a-date-compares-as-a-date-and-free-text-is-presence-only.md)              | A date compares as a date and free text is judged on presence only                             | Accepted |
