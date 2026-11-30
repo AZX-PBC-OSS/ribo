@@ -115,7 +115,7 @@ test("ribo compare --json emits the versioned contract, and carries no escape by
   expect(result.status).toBe(0);
   expect(result.stdout).not.toContain("\x1b");
   const report = EvalCompareReportSchema.parse(JSON.parse(result.stdout));
-  expect(report.contractVersion).toBe(1);
+  expect(report.contractVersion).toBe(2);
   expect(report.corpusOverride).toBe(false);
   expect(report.axes).toEqual(["settings"]);
   expect(report.leafPaths).toHaveLength(4);
@@ -371,4 +371,17 @@ test("a record compared with itself exits 0 with no axes and no differences", ()
   const report = EvalCompareReportSchema.parse(JSON.parse(json.stdout));
   expect(report.axes).toEqual([]);
   expect(report.differences).toEqual([]);
+});
+
+// --- Mixed record contract versions ---------------------------------------------------
+
+test("a record of an older contract version exits 2, naming both versions and the re-run fix", () => {
+  const older = fixtureCopy(FIXTURE_A, "older-contract.json", (document) => {
+    document["contractVersion"] = 1;
+  });
+  const fault = run([older, FIXTURE_B]);
+  expect(fault.status).toBe(2);
+  expect(fault.stdout).toBe("");
+  expect(fault.stderr).toContain("contract version 1");
+  expect(fault.stderr).toContain("re-run");
 });

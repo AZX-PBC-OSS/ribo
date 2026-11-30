@@ -23,7 +23,7 @@ import { z } from "zod";
 import { EXPECTATION_REVIEW_CLASSES } from "../corpus/expectations.js";
 import type { EvalBackendName } from "./backend.js";
 import { EVAL_BACKENDS } from "./backend.js";
-import { EVAL_UNSCORABLE_REASONS, EVAL_VERDICTS } from "./score-types.js";
+import { EVAL_ROW_VERDICTS, EVAL_UNSCORABLE_REASONS, EVAL_VERDICTS } from "./score-types.js";
 import { EVAL_CONSENSUS_ARBITERS, EVAL_STRATEGY_IDS, evalPlanIdentityProblem } from "./settings.js";
 import type { EvalJsonValue, EvalSettings } from "./types.js";
 
@@ -32,9 +32,11 @@ import type { EvalJsonValue, EvalSettings } from "./types.js";
  *
  * It is owned by the CLI and bumped when a field's name or meaning changes;
  * a record written under an older version is refused by the schema rather
- * than read as the current one.
+ * than read as the current one. Version 2 carries the row-aligned scoring's
+ * per-row judgements on collection cells, whose verdicts the totals now count
+ * row by row (ADR 0055).
  */
-export const EVAL_RUN_RECORD_CONTRACT_VERSION = 1;
+export const EVAL_RUN_RECORD_CONTRACT_VERSION = 2;
 
 /** A SHA-256 digest, as 64 lowercase hex characters with no prefix. */
 const fingerprintSchema = z.string().regex(/^[0-9a-f]{64}$/u);
@@ -178,6 +180,26 @@ export const EvalRunRecordCellReviewSchema = z.strictObject({
 export type EvalRunRecordCellReview = z.infer<typeof EvalRunRecordCellReviewSchema>;
 
 /**
+ * One scored row, as the record persists it: one verdict a collection leaf
+ * takes for one of its collection's aligned rows.
+ * @category Eval
+ */
+export const EvalRunRecordRowSchema = z.strictObject({
+  /** The row's verdict. */
+  verdict: z.enum(EVAL_ROW_VERDICTS),
+  /** The leaf's expected value at this row, or null for an extra row. */
+  expected: evalJsonValueSchema.nullable(),
+  /** The value the row produced for the leaf, or null when it abstains. */
+  got: evalJsonValueSchema.nullable(),
+});
+
+/**
+ * One scored row, as the record persists it.
+ * @category Eval
+ */
+export type EvalRunRecordRow = z.infer<typeof EvalRunRecordRowSchema>;
+
+/**
  * One scored cell, as the record persists it.
  * @category Eval
  */
@@ -196,6 +218,8 @@ export const EvalRunRecordCellSchema = z.strictObject({
   review: EvalRunRecordCellReviewSchema.optional(),
   /** Why the cell is unscorable, when it is. */
   reason: z.enum(EVAL_UNSCORABLE_REASONS).optional(),
+  /** The per-row verdicts of a collection leaf, in its alignment's order. */
+  rows: z.array(EvalRunRecordRowSchema).readonly().optional(),
 });
 
 /**

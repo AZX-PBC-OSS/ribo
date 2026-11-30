@@ -37,8 +37,9 @@ export interface ProducedLeaf {
  * @param node - The node to walk from.
  * @param segments - The path's remaining segments.
  * @returns The nodes the path reaches.
+ * @category Eval
  */
-const nodesAt = (node: unknown, segments: readonly string[]): unknown[] => {
+export function nodesAt(node: unknown, segments: readonly string[]): unknown[] {
   if (segments.length === 0) return [node];
   if (Array.isArray(node)) {
     return node.flatMap((element) => nodesAt(element, segments));
@@ -48,7 +49,7 @@ const nodesAt = (node: unknown, segments: readonly string[]): unknown[] => {
   const [head, ...rest] = segments;
   if (head === undefined) return [];
   return nodesAt(record[head], rest);
-};
+}
 
 /**
  * The value one node carries, when it carries one.
@@ -57,8 +58,9 @@ const nodesAt = (node: unknown, segments: readonly string[]): unknown[] => {
  * is the answer itself. A null value is an abstention, not an answer.
  * @param node - The node to read.
  * @returns The value, or undefined when the node carries none.
+ * @category Eval
  */
-const valueOf = (node: unknown): EvalJsonValue | undefined => {
+export function valueOf(node: unknown): EvalJsonValue | undefined {
   if (isExtractedLeaf(node)) {
     const value = node.value;
     if (value === null || value === undefined) return undefined;
@@ -67,7 +69,7 @@ const valueOf = (node: unknown): EvalJsonValue | undefined => {
   if (typeof node === "string" || typeof node === "boolean") return node;
   if (typeof node === "number") return Number.isFinite(node) ? node : undefined;
   return undefined;
-};
+}
 
 /**
  * Read what a run produced for one leaf.

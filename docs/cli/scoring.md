@@ -69,9 +69,38 @@ Two rules decide whether the produced value _is_ the expected one:
 - **The normalisation bridge.** Two strings that differ only in case, whitespace or trailing
   punctuation are the same; two numbers that are numerically equal are the same (a spoken number
   and its digits included). Nothing else is folded — no stemming, no synonyms.
-- **Collections compare whole.** A collection leaf's produced list must be the expected length,
-  every element matching its ordinal's expectation (or an alternative's same ordinal); a run that
-  produced extra instances is `wrong`, not correct.
+- **Collections align by row** — see [Row alignment](#row-alignment) below.
+
+### Row alignment
+
+A collection's leaves are not scored as one all-or-nothing list. Each collection's **rows align
+once**, and every leaf of the collection shares the alignment:
+
+- the **expected rows** are the instance ordinals the collection's leaves mention (`"0"`,
+  `"1"`, … — the union across the collection's leaves, in ordinal order);
+- the **produced rows** are the run's own instances of the collection;
+- the two are **paired to maximise agreeing leaf values** under the normalisation bridge —
+  deterministically, with ties broken by order — so one extra, missing or reordered row does not
+  shift every leaf's answer by one.
+
+Each leaf then takes **one verdict per row**:
+
+- a row with a partner is `correct` or `wrong` by the same rule a scalar leaf follows;
+- an expected row with no partner is `missed`, for each leaf that asserts it;
+- a produced row with no partner is `hallucinated`, for each leaf it fills;
+- an ordinal a leaf's expectation does not mention is judged not at all for that leaf — the
+  corpus's sparse map applies per row as it does per leaf.
+
+Nested collections — a collection inside a collection's row — align level by level: the outer
+rows pair first, and each aligned pair's inner rows align on the inner leaves alone.
+
+The run's totals and rates count these row verdicts, not the cell: a collection with twenty
+expected rows contributes twenty judgements per leaf, so a near-perfect list scores
+near-perfectly instead of failing as one wrong cell. A collection cell's own `verdict`
+summarises its rows — `correct` when every row is correct, otherwise the most severe verdict
+present (`wrong`, then `missed`, then `hallucinated`) — and the record's per-leaf, per-case grid
+still has one cell per leaf, with the cell's `rows` carrying the per-row verdicts
+([ADR 0055](/adr/0055-a-collections-rows-align-once-shared-by-its-leaves)).
 
 ## Judged origins and circularity
 
@@ -137,10 +166,15 @@ path — written only once every arm's record is on disk; a proposal-bearing run
 carries the same `expectations` summary its record does. A multi-arm run also prints a cross-arm
 comparison summary to stderr, rendered by the same code `ribo compare` uses.
 
-The per-cell `review` member and the record-level `expectations` summary are additive at record
+The per-cell `review` member and the record-level `expectations` summary were additive at record
 version 1, on the `planFingerprint` precedent: a run over a corpus that holds no proposal writes
-neither, so every existing record stays byte-identical to the earlier format's output. The schema
-is strict, so an older reader refuses a record carrying them rather than misreading it.
+neither, so every record stayed byte-identical to the earlier format's output. **Record version
+2** carries the row-aligned scoring: a collection cell's `rows` member holds the per-row
+verdicts, and the totals count them row by row, so a record's totals are no longer comparable to
+a v1 record's ([ADR 0055](/adr/0055-a-collections-rows-align-once-shared-by-its-leaves)). The
+schema is strict and versioned, so an older reader refuses a v2 record rather than misreading
+its totals, and a current reader refuses a v1 record rather than reading its whole-list cells as
+row judgements.
 
 ## The per-group arm's inventory anchor
 
@@ -224,7 +258,11 @@ re-scoring — and lines them up:
   refusal: an empty comparison dressed as a result would hide it.
 - **The differences** — per leaf, per case, every cell pair whose verdict changed, with both
   sides' values behind it. Two `correct` cells with different phrasing agree; the verdict is the
-  entry rule.
+  entry rule. A collection cell's verdicts are its rows': the difference line shows the row
+  counts — matched, wrong, extra, missing — beside the verdicts.
+- **The contract gate** — two records written under different record contract versions are
+  refused, naming both versions and the fix: re-run the older arm's `ribo eval` so both records
+  carry the current contract version.
 
 Two records from **different corpora** (the corpus fingerprint covers the cases — each case's
 input and expected answers) are refused unless `--allow-corpus-mismatch` is passed, and the

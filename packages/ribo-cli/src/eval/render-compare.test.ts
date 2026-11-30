@@ -50,3 +50,44 @@ test("a pending proposal's expected value is never printed as a plain answer", (
   expect(out).not.toContain("secret-proposed");
   expect(out).toContain('expected "x"');
 });
+
+// --- Collection row counts (the row-aligned scoring series) -------------------------
+
+const rows = (verdicts: readonly string[]): EvalRunRecordCell["rows"] =>
+  verdicts.map((verdict) => ({
+    verdict: verdict as "correct" | "wrong" | "missed" | "hallucinated",
+    expected: verdict === "hallucinated" ? null : "x",
+    got: verdict === "missed" ? null : "y",
+  }));
+
+test("a collection-cell difference renders matched, extra and missing row counts", () => {
+  const left: EvalRunRecordCell = {
+    verdict: "correct",
+    expected: { "0": "x", "1": "x" },
+    got: ["x", "x"],
+    origin: "explicit",
+    rows: rows(["correct", "correct"]),
+  };
+  const right: EvalRunRecordCell = {
+    verdict: "hallucinated",
+    expected: { "0": "x", "1": "x" },
+    got: ["x", "x", "y"],
+    origin: "explicit",
+    rows: rows(["correct", "correct", "hallucinated", "missed"]),
+  };
+  const out = render(left, right);
+  expect(out).toContain("matched 2");
+  expect(out).toContain("extra 1");
+  expect(out).toContain("missing 1");
+});
+
+test("a scalar-cell difference renders no row counts", () => {
+  const scalar: EvalRunRecordCell = {
+    verdict: "wrong",
+    expected: "x",
+    got: "y",
+    origin: "explicit",
+  };
+  const out = render(scalar, scalar);
+  expect(out).not.toContain("matched");
+});

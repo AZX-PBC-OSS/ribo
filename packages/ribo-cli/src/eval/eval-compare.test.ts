@@ -7,11 +7,13 @@ import { afterEach, expect, test } from "vitest";
 import { compareEvalRunRecords } from "./compare.js";
 import type { EvalCompareAxis, EvalCompareReport } from "./compare-report.js";
 import { EvalCompareReportSchema } from "./compare-report.js";
+import { EvalError } from "./error.js";
 import type { EvalRunRecordDraft } from "./record-schema.js";
 import { EvalRunRecordSchema } from "./record-schema.js";
 import { readEvalRunRecords, writeEvalRunRecord } from "./record-store.js";
 import {
   FIXTURE_CORPUS,
+  FIXTURE_PER_ROW_CORPUS,
   copiedCorpus,
   corpusWithoutDocuments,
   editJson,
@@ -339,4 +341,37 @@ test("the committed compare fixtures parse as run records and tell the settings-
   expect(axisNames(report)).toEqual(["settings"]);
   expect(report.differences.length).toBeGreaterThan(0);
   expect(EvalCompareReportSchema.safeParse(report).success).toBe(true);
+});
+
+// --- Collection row verdicts (the row-aligned scoring series) -----------------------
+
+test("a difference in a collection leaf's row verdicts is a difference, and agreement in them is not", async () => {
+  const matching = await recordOverCorpus(FIXTURE_PER_ROW_CORPUS, settings, {
+    stub: { values: { "site.name": "the bungalow", "systems.name": "furnace" } },
+  });
+  const disagreeing = await recordOverCorpus(FIXTURE_PER_ROW_CORPUS, settings, {
+    stub: { values: { "site.name": "the bungalow", "systems.name": "radiator" } },
+  });
+
+  const report = compareEvalRunRecords(matching.record, disagreeing.record);
+  const differingLeaves = report.differences.map((entry) => entry.leafPath);
+  expect(differingLeaves).toContain("systems.name");
+  // A scalar leaf the two runs answered identically is no difference.
+  expect(differingLeaves).not.toContain("site.name");
+  const difference = report.differences.find((entry) => entry.leafPath === "systems.name");
+  expect(difference).toBeDefined();
+  expect(difference!.left.rows).toBeDefined();
+  expect(difference!.right.rows).toBeDefined();
+});
+
+test("two records of different contract versions are refused, naming the re-run fix", async () => {
+  const run = await recordOverCorpus(corpusWithoutDocuments(), settings);
+  const older = {
+    ...run.record,
+    contractVersion: run.record.contractVersion - 1,
+  } as EvalRunRecordDraft;
+
+  expect(() => compareEvalRunRecords(older, run.record)).toThrow(EvalError);
+  expect(() => compareEvalRunRecords(older, run.record)).toThrow(/re-run/);
+  expect(() => compareEvalRunRecords(run.record, older)).toThrow(/re-run/);
 });

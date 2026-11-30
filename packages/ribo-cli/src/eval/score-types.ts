@@ -31,6 +31,36 @@ export const EVAL_VERDICTS = ["correct", "wrong", "missed", "hallucinated", "uns
 export type EvalVerdict = (typeof EVAL_VERDICTS)[number];
 
 /**
+ * The verdicts one row of a collection leaf can carry. A row is never
+ * unscorable: unscorability is a property of the leaf's expectation, which
+ * the cell already carries.
+ * @category Eval
+ */
+export const EVAL_ROW_VERDICTS = ["correct", "wrong", "missed", "hallucinated"] as const;
+
+/**
+ * One row verdict.
+ * @category Eval
+ */
+export type EvalRowVerdict = (typeof EVAL_ROW_VERDICTS)[number];
+
+/**
+ * One row's verdict for one collection leaf: the expected value the leaf
+ * asserts at that row's ordinal (null for an extra row, one the corpus never
+ * mentioned) beside the value the row produced for the leaf (null when the
+ * row abstains or the row is missed outright).
+ * @category Eval
+ */
+export interface EvalRowJudgement {
+  /** The row's verdict. */
+  readonly verdict: EvalRowVerdict;
+  /** The leaf's expected value at this row, or null for an extra row. */
+  readonly expected: EvalJsonValue | null;
+  /** The value the row produced for the leaf, or null when it abstains. */
+  readonly got: EvalJsonValue | null;
+}
+
+/**
  * The reasons a cell is unscorable.
  *
  * `unmentioned` is the design's own word for a leaf the corpus says nothing
@@ -106,6 +136,31 @@ export interface EvalCell {
   readonly review?: EvalCellReview;
   /** Why the cell is unscorable. Present exactly when the verdict is `unscorable`. */
   readonly reason?: EvalUnscorableReason;
+  /**
+   * The per-row verdicts, present exactly when the leaf lives under a
+   * collection and the cell is judged. Rows are the leaf's share of its
+   * collection's one shared alignment: expected rows in the collection's
+   * ordinal order (only the ordinals this leaf's expectation mentions), then
+   * extra produced rows in produced order. The totals count the rows, not
+   * the cell, so an empty `rows` never stands in for the cell.
+   */
+  readonly rows?: readonly EvalRowJudgement[];
+}
+
+/**
+ * The verdicts a cell contributes to the totals: its per-row judgements when
+ * it carries them, the cell itself otherwise. A cell whose `rows` is present
+ * but empty contributes its aggregate verdict alone — the totals never read
+ * an empty list as zero.
+ * @param cell - The scored cell.
+ * @returns One verdict holder per row, or the cell itself.
+ * @category Eval
+ */
+export function evalCellJudgements(
+  cell: EvalCell,
+): readonly { readonly verdict: EvalVerdict; readonly got: EvalJsonValue | null }[] {
+  if (cell.rows !== undefined && cell.rows.length > 0) return cell.rows;
+  return [{ verdict: cell.verdict, got: cell.got }];
 }
 
 /**

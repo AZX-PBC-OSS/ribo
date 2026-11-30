@@ -22,6 +22,7 @@ import {
   type EvalCompareReport,
 } from "./compare-report.js";
 import type { EvalRunRecordCell, EvalRunRecordDraft } from "./record-schema.js";
+import { EVAL_RUN_RECORD_CONTRACT_VERSION } from "./record-schema.js";
 
 /**
  * What a comparison is computed with.
@@ -106,6 +107,15 @@ export function compareEvalRunRecords(
   right: EvalRunRecordDraft,
   options: EvalCompareOptions = {},
 ): EvalCompareReport {
+  if (left.contractVersion !== right.contractVersion) {
+    throw new EvalError(
+      `eval: the two records were written under different record contract versions ` +
+        `(${String(left.contractVersion)} and ${String(right.contractVersion)}) — their cells do not share a ` +
+        "shape, so a comparison would line up verdicts it cannot prove are the same kind " +
+        `(fix: re-run the older arm's \`ribo eval\` so both records carry contract version ` +
+        `${EVAL_RUN_RECORD_CONTRACT_VERSION})`,
+    );
+  }
   if (
     left.corpus.fingerprint !== right.corpus.fingerprint &&
     options.allowCorpusMismatch !== true
@@ -202,10 +212,21 @@ export function compareEvalRunRecords(
  *
  * The verdict is the scorer's own judgement vocabulary — two `correct` cells
  * with different phrasing agree — so the verdict is the entry rule, and each
- * side's full cell travels with the difference for the values behind it.
+ * side's full cell travels with the difference for the values behind it. A
+ * collection cell's verdicts are its rows': the sequences are compared row by
+ * row, in each alignment's own order.
  * @param left - The left cell.
  * @param right - The right cell.
  * @returns Whether the verdicts differ.
  */
-const verdictsDiffer = (left: EvalRunRecordCell, right: EvalRunRecordCell): boolean =>
-  left.verdict !== right.verdict;
+const verdictsDiffer = (left: EvalRunRecordCell, right: EvalRunRecordCell): boolean => {
+  if (left.rows !== undefined || right.rows !== undefined) {
+    const leftRows = left.rows ?? [];
+    const rightRows = right.rows ?? [];
+    return (
+      leftRows.length !== rightRows.length ||
+      leftRows.some((row, index) => row.verdict !== rightRows[index]?.verdict)
+    );
+  }
+  return left.verdict !== right.verdict;
+};

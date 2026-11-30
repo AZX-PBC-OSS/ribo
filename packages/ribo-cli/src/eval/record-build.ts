@@ -23,6 +23,7 @@ import {
   type EvalRunRecordSettings,
 } from "./record-schema.js";
 import type { EvalScore } from "./score-types.js";
+import { evalCellJudgements } from "./score-types.js";
 import type { EvalBackendName } from "./backend.js";
 import type { EvalCaseResult, EvalSettings } from "./types.js";
 
@@ -144,24 +145,29 @@ const expectationsSummary = (
     for (const cell of Object.values(scored.cells)) {
       const review = cell.review;
       sawProposer ||= review?.proposerBackend !== undefined;
-      if (cell.verdict === "unscorable") continue;
-      const reviewClass = review?.class ?? "hand-written";
-      classes.set(reviewClass, (classes.get(reviewClass) ?? 0) + 1);
-      const { proposerBackend, proposerModel } = review ?? {};
-      if (proposerBackend === undefined || proposerModel === undefined) continue;
-      const key = `${proposerBackend}\u0000${proposerModel}`;
-      const known = proposers.get(key);
-      proposers.set(key, {
-        backend: proposerBackend,
-        model: proposerModel,
-        cells: (known?.cells ?? 0) + 1,
-      });
-      if (
-        reviewClass === "accepted-unchanged" &&
-        proposerBackend === backend &&
-        proposerModel === model
-      ) {
-        sameModelAcceptedUnchanged += 1;
+      // A collection cell's rows carry its verdicts, and the summary's class
+      // counts sum to the judged total — so the rows are counted, with the
+      // cell's own provenance, never the aggregate verdict beside them.
+      for (const judgement of evalCellJudgements(cell)) {
+        if (judgement.verdict === "unscorable") continue;
+        const reviewClass = review?.class ?? "hand-written";
+        classes.set(reviewClass, (classes.get(reviewClass) ?? 0) + 1);
+        const { proposerBackend, proposerModel } = review ?? {};
+        if (proposerBackend === undefined || proposerModel === undefined) continue;
+        const key = `${proposerBackend}\u0000${proposerModel}`;
+        const known = proposers.get(key);
+        proposers.set(key, {
+          backend: proposerBackend,
+          model: proposerModel,
+          cells: (known?.cells ?? 0) + 1,
+        });
+        if (
+          reviewClass === "accepted-unchanged" &&
+          proposerBackend === backend &&
+          proposerModel === model
+        ) {
+          sameModelAcceptedUnchanged += 1;
+        }
       }
     }
   }

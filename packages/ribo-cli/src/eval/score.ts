@@ -27,6 +27,8 @@ import { walkFieldInventory } from "../inspect/field-inventory.js";
 import { EvalError } from "./error.js";
 import { judgeLeaf } from "./score-cell.js";
 import { readProducedLeaf } from "./score-fields.js";
+import { collectionStructure, judgeCollectionLeafCells } from "./score-rows.js";
+import type { CollectionStructure } from "./score-rows.js";
 import { computeTotals } from "./score-totals.js";
 import type { EvalCell, EvalScore, ScoredCase } from "./score-types.js";
 import type { EvalCaseResult } from "./types.js";
@@ -117,9 +119,15 @@ const isProposalBearing = (cases: readonly ScoreCase[]): boolean =>
 
 /**
  * Score one case: every leaf of the schema, judged.
+ *
+ * A scalar leaf takes one verdict; a collection leaf takes its share of its
+ * collection's one shared row alignment (`judgeCollectionLeafCells`). The
+ * case's expectations are resolved once, so the alignment and the cells read
+ * the same answer.
  * @param entry - The case to score.
  * @param result - The run's result for that case.
  * @param inventory - The schema's leaf inventory.
+ * @param structure - The schema's collection structure.
  * @param withReview - Whether the corpus is proposal-bearing.
  * @returns The scored case.
  */
@@ -127,21 +135,37 @@ const scoreCase = (
   entry: ScoreCase,
   result: EvalCaseResult,
   inventory: readonly LeafInventoryEntry[],
+  structure: CollectionStructure,
   withReview: boolean,
 ): ScoredCase => {
   const fields = result.status === "failed" ? undefined : result.fields;
+  const caseFailed = result.status === "failed";
+  const expectations = new Map<string, ReturnType<typeof resolveExpectation>>();
+  for (const leaf of inventory) {
+    expectations.set(
+      leaf.path,
+      resolveExpectation({ expected: entry.expected, defaults: entry.defaults }, leaf.path),
+    );
+  }
+  const collectionCells = judgeCollectionLeafCells({
+    fields,
+    leaves: inventory.filter((leaf) => leaf.inArray),
+    expectations,
+    structure,
+    caseFailed,
+    withReview,
+  });
   const cells: Record<string, EvalCell> = {};
   for (const leaf of inventory) {
-    const expectation = resolveExpectation(
-      { expected: entry.expected, defaults: entry.defaults },
-      leaf.path,
-    );
-    const produced = readProducedLeaf(fields, leaf.path, leaf.inArray);
+    if (leaf.inArray) {
+      cells[leaf.path] = collectionCells[leaf.path]!;
+      continue;
+    }
     cells[leaf.path] = judgeLeaf({
       leaf,
-      expectation,
-      produced: produced.values,
-      caseFailed: result.status === "failed",
+      expectation: expectations.get(leaf.path)!,
+      produced: readProducedLeaf(fields, leaf.path, false).values,
+      caseFailed,
       withReview,
     });
   }
@@ -163,6 +187,7 @@ const scoreCase = (
  */
 const scoreWithInventory = (
   inventory: readonly LeafInventoryEntry[],
+  structure: CollectionStructure,
   cases: readonly ScoreCase[],
   results: readonly EvalCaseResult[],
 ): EvalScore => {
@@ -174,7 +199,7 @@ const scoreWithInventory = (
       // `indexResults` refuses a case with no result, so this cannot happen.
       throw new EvalError(`eval: the corpus's case "${entry.id}" has no result in the run`);
     }
-    return scoreCase(entry, result, inventory, withReview);
+    return scoreCase(entry, result, inventory, structure, withReview);
   });
   return {
     leafPaths: inventory.map((entry) => entry.path),
@@ -196,7 +221,12 @@ const scoreWithInventory = (
  * @category Eval
  */
 export function scoreEvalOverSchema(score: EvalSchemaScore): EvalScore {
-  return scoreWithInventory(walkFieldInventory(score.schema), score.cases, score.results);
+  return scoreWithInventory(
+    walkFieldInventory(score.schema),
+    collectionStructure(score.schema),
+    score.cases,
+    score.results,
+  );
 }
 
 /**
@@ -220,6 +250,7 @@ export function scoreEvalOverSchema(score: EvalSchemaScore): EvalScore {
 export function scoreEvalRun(corpus: LoadedCorpus, results: readonly EvalCaseResult[]): EvalScore {
   return scoreWithInventory(
     corpus.leafInventory,
+    collectionStructure(corpus.schema),
     corpus.cases.map((entry) => ({
       id: entry.id,
       expected: entry.expected,

@@ -516,8 +516,8 @@ test("init draft, corpus scaffold, plan, update, corpus text, planned and unplan
   const plannedRecord = EvalRunRecordDocumentSchema.parse(
     JSON.parse(readFileSync(planned!.record, "utf8")) as unknown,
   );
-  expect(ordinaryRecord.contractVersion).toBe(1);
-  expect(plannedRecord.contractVersion).toBe(1);
+  expect(ordinaryRecord.contractVersion).toBe(2);
+  expect(plannedRecord.contractVersion).toBe(2);
   expect(ordinaryRecord.settings.planFingerprint).toBeUndefined();
   expect(plannedRecord.settings.planFingerprint).toBe(await planFingerprint(reviewedPlan));
   // Exact coverage: the record's leaf grid is the schema's leaf inventory, and the plan's

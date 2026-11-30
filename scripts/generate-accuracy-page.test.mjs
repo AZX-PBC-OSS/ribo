@@ -135,7 +135,7 @@ const TOTALS = {
 /** A valid new-format record, stamped with the fixture corpus's current keys. */
 function record(overrides = {}) {
   return {
-    contractVersion: 1,
+    contractVersion: 2,
     capturedAt: "2026-11-20T12:00:00.000Z",
     corpus: {
       name: "accuracy-page-fixture",
@@ -246,14 +246,14 @@ test("a current record renders without the stale notice, naming its backend, mod
   expect(text).toMatch(/4 &times;[\s\S]*2 = 8 slots/);
 });
 
-test("base and planned v1 records render with visible plan identity and unchanged staleness", () => {
+test("base and planned v2 records render with visible plan identity and unchanged staleness", () => {
   const identity = "c".repeat(64);
   const base = record();
   const planned = record({
     settings: { strategies: ["planned"], planFingerprint: identity },
   });
-  expect(base.contractVersion).toBe(1);
-  expect(planned.contractVersion).toBe(1);
+  expect(base.contractVersion).toBe(2);
+  expect(planned.contractVersion).toBe(2);
 
   const text = page([base, planned]);
   expect(text).toContain(identity);

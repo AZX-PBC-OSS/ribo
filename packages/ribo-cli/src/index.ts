@@ -155,9 +155,12 @@ export { transcribeDocumentCases } from "./eval/documents.js";
 export type { DocumentTexts, DocumentTranscriptionOptions } from "./eval/documents.js";
 export { scoreEvalRun } from "./eval/score.js";
 export { EVAL_VERDICTS } from "./eval/score-types.js";
+export { EVAL_ROW_VERDICTS } from "./eval/score-types.js";
 export type {
   EvalCell,
   EvalCellReview,
+  EvalRowJudgement,
+  EvalRowVerdict,
   EvalScore,
   EvalScoreTotals,
   EvalVerdict,
@@ -167,6 +170,7 @@ export { RETIRED_VERDICT_TRANSLATION } from "./eval/retired-verdicts.js";
 export { createOpenAiCompatibleChat } from "./eval/backend.js";
 export { EvalError } from "./eval/error.js";
 export { EvalRunRecordSchema } from "./eval/record-schema.js";
+export { EVAL_RUN_RECORD_CONTRACT_VERSION, EvalRunRecordRowSchema } from "./eval/record-schema.js";
 export type {
   EvalRunRecord,
   EvalRunRecordCellReview,
@@ -174,6 +178,7 @@ export type {
   EvalRunRecordExpectations,
   EvalRunRecordHazards,
   EvalRunRecordIdentity,
+  EvalRunRecordRow,
   EvalRunRecordSettings,
 } from "./eval/record-schema.js";
 export {

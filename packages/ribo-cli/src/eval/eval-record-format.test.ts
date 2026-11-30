@@ -19,8 +19,13 @@ import { buildEvalRunRecord } from "./record-build.js";
 import { EvalRunRecordDocumentSchema, EvalRunRecordSchema } from "./record-schema.js";
 import type { EvalRunRecord } from "./record-schema.js";
 import { replyFor } from "./test-support/stub-chat.js";
-import { corpusWithoutDocuments, removeTemporaries } from "./test-support/corpus.js";
+import {
+  corpusWithoutDocuments,
+  FIXTURE_PER_ROW_CORPUS,
+  removeTemporaries,
+} from "./test-support/corpus.js";
 import { recordOverCorpus } from "./test-support/record.js";
+import { EVAL_RUN_RECORD_CONTRACT_VERSION } from "./record-schema.js";
 
 afterEach(() => {
   removeTemporaries();
@@ -60,7 +65,10 @@ test("the schema refuses a record it cannot vouch for", async () => {
   const valid = complete(run.record);
 
   const refusals: readonly (readonly [string, () => unknown])[] = [
-    ["a wrong contract version", () => ({ ...valid, contractVersion: 2 })],
+    [
+      "a wrong contract version",
+      () => ({ ...valid, contractVersion: EVAL_RUN_RECORD_CONTRACT_VERSION + 1 }),
+    ],
     ["a missing required field", () => ({ ...valid, model: undefined })],
     ["an unknown key at the top level", () => ({ ...valid, extra: "no" })],
     [
@@ -125,6 +133,31 @@ test("the schema refuses a record it cannot vouch for", async () => {
   expect(EvalRunRecordSchema.safeParse(valid).success).toBe(true);
 });
 
+test("a record over a collection corpus round-trips the per-row judgements at the current contract version", async () => {
+  const run = await recordOverCorpus(FIXTURE_PER_ROW_CORPUS, settings, {
+    capturedAt: "2026-11-13T10:00:00.000Z",
+  });
+  expect(run.calls).toBeGreaterThan(0);
+
+  // The stub produced rows, so the collection cells carry them.
+  const withRows = run.record.leafPaths.filter((leafPath) =>
+    Object.values(run.record.grid[leafPath] ?? {}).some((cell) => cell.rows !== undefined),
+  );
+  expect(withRows.length).toBeGreaterThan(0);
+
+  const document = JSON.parse(JSON.stringify(complete(run.record))) as unknown;
+  const parsed = EvalRunRecordSchema.parse(document);
+  expect(parsed).toEqual(complete(run.record));
+});
+
+test("the schema refuses the previous contract's records", async () => {
+  const run = await recordOverCorpus(corpusWithoutDocuments(), settings, {
+    capturedAt: "2026-11-13T10:00:00.000Z",
+  });
+  const v1 = { ...complete(run.record), contractVersion: EVAL_RUN_RECORD_CONTRACT_VERSION - 1 };
+  expect(EvalRunRecordSchema.safeParse(v1).success).toBe(false);
+});
+
 test("the document wrapper accepts both v1 settings forms and enforces planned identity", async () => {
   const run = await recordOverCorpus(corpusWithoutDocuments(), settings);
   const valid = complete(run.record);
@@ -168,9 +201,12 @@ test("the base record schema remains a plain strict object with shape and extend
   expect(extended.parse({ ...valid, reviewNote: "checked" }).reviewNote).toBe("checked");
   expect(EvalRunRecordSchema.safeParse({ ...valid, reviewNote: "checked" }).success).toBe(false);
   expect(EvalRunRecordDocumentSchema.safeParse({ ...valid, extra: "no" }).success).toBe(false);
-  expect(EvalRunRecordDocumentSchema.safeParse({ ...valid, contractVersion: 2 }).success).toBe(
-    false,
-  );
+  expect(
+    EvalRunRecordDocumentSchema.safeParse({
+      ...valid,
+      contractVersion: EVAL_RUN_RECORD_CONTRACT_VERSION + 1,
+    }).success,
+  ).toBe(false);
 });
 
 test("the record carries the corpus's identity, the model beside the settings, and a dense grid", async () => {
