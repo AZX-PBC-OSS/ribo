@@ -88,11 +88,14 @@ export const ThresholdRowSchema = z
  * packed-call measurements, core's plan identity, and explicit threshold layouts.
  * v5 pairs every nullable call count with the reason it is null — a null count
  * without its reason fails the parse, and a non-null count carrying one does too.
+ * v6 adds the per-row call count (one whole-schema inventory call plus one call
+ * per split piece) beside its paired reason, and the schema's collection-group
+ * keys, which the per-row guidance names.
  *
  * It lives beside the zod `contractVersion` literal below so the writer, the
  * exported schema and the exported constant cannot drift apart.
  */
-export const CONTRACT_VERSION = 5;
+export const CONTRACT_VERSION = 6;
 
 /**
  * The per-strategy call counts. The refine is the null-count contract v5
@@ -108,6 +111,9 @@ const CallsSchema = z
     perGroup: z.number().nullable(),
     /** Present exactly when `perGroup` is `null` — why it is. */
     perGroupReason: z.string().optional(),
+    perRow: z.number().nullable(),
+    /** Present exactly when `perRow` is `null` — why it is. */
+    perRowReason: z.string().optional(),
     presenceNarrowedAtMost: z.number().nullable(),
     /** Present exactly when `presenceNarrowedAtMost` is `null` — why it is. */
     presenceNarrowedReason: z.string().optional(),
@@ -120,6 +126,7 @@ const CallsSchema = z
     const pairs: readonly (readonly [string, number | null, string | undefined])[] = [
       ["single-shot", calls.singleShot, calls.singleShotReason],
       ["per-group", calls.perGroup, calls.perGroupReason],
+      ["per-row", calls.perRow, calls.perRowReason],
       ["presence-narrowed", calls.presenceNarrowedAtMost, calls.presenceNarrowedReason],
       ["consensus", calls.consensusPerCandidate, calls.consensusReason],
     ];
@@ -146,7 +153,7 @@ const CallsSchema = z
  */
 export const SchemaInspectReportSchema = z.object({
   /** The version of this JSON contract itself — see `CONTRACT_VERSION`. */
-  contractVersion: z.literal(5),
+  contractVersion: z.literal(6),
   /** The `@azx/ribo-cli` version that produced the numbers. */
   cliVersion: z.string(),
   /** The `@azx/ribo-core` version the measures were computed with. */
@@ -183,8 +190,14 @@ export const SchemaInspectReportSchema = z.object({
   groupCount: z.number().optional(),
   /** Top-level loose (non-group) keys — present whenever the derive survived. */
   looseKeyCount: z.number().optional(),
-  /** The top-level keys by kind — the split's own classification. */
+  /** Top-level keys by kind — the split's own classification. */
   keys: z.array(z.object({ key: z.string(), kind: z.enum(["group", "loose"]) })).optional(),
+  /**
+   * The schema's collection groups — its top-level array properties, in
+   * declaration order — the lists the per-row strategy inventories and fills
+   * by row id. Possibly empty; always present.
+   */
+  collectionGroups: z.array(z.string()),
   /** The split path — present whenever the derive stage survived. */
   path: z.enum(["grouped", "flat"]).optional(),
   /** Why the flat path applies — present exactly when `path` is `"flat"`. */
@@ -370,13 +383,14 @@ export interface RefusalReport {
 }
 
 /**
- * The versioned report `inspectSchema` returns (design §7). v5 pairs every
- * nullable call count with its reason and leaves the v4 rows untouched: the
- * rule-based measurements and the planned rows read exactly as they did.
+ * The versioned report `inspectSchema` returns (design §7). v6 adds the
+ * per-row call count beside its paired reason and the schema's collection
+ * groups; v5 paired every nullable call count with its reason and left the
+ * v4 rows untouched.
  */
 export interface SchemaInspectReport {
   /** The version of this JSON contract itself (see `CONTRACT_VERSION`). */
-  contractVersion: 5;
+  contractVersion: 6;
   /** The `@azx/ribo-cli` version that produced the numbers. */
   cliVersion: string;
   /** The `@azx/ribo-core` version the measures were computed with. */
@@ -400,6 +414,12 @@ export interface SchemaInspectReport {
   looseKeyCount?: number;
   /** The top-level keys by kind. */
   keys?: SchemaKey[];
+  /**
+   * The schema's collection groups — its top-level array properties, in
+   * declaration order — the lists the per-row strategy inventories and fills
+   * by row id. Possibly empty; always present.
+   */
+  collectionGroups: string[];
   /** The split path. */
   path?: "grouped" | "flat";
   /** Why the flat path applies. */
@@ -420,6 +440,9 @@ export interface SchemaInspectReport {
     perGroup: number | null;
     /** Present exactly when `perGroup` is `null`. */
     perGroupReason?: string;
+    perRow: number | null;
+    /** Present exactly when `perRow` is `null`. */
+    perRowReason?: string;
     presenceNarrowedAtMost: number | null;
     /** Present exactly when `presenceNarrowedAtMost` is `null`. */
     presenceNarrowedReason?: string;

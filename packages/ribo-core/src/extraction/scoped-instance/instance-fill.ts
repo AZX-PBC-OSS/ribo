@@ -102,8 +102,17 @@ export interface ScopedFillOptions<V extends Record<string, unknown>, P = NoProv
    */
   readonly concurrency?: number;
   /** Max retries per fill call after a transient failure. Defaults to 2. The
-   * inventory phase pins its own zero — the roster pass is one-shot. */
+   * inventory phase pins its own zero — the roster pass is one-shot, unless
+   * {@link retryInventory} opts it into the same budget. */
   readonly maxRetries?: number;
+  /**
+   * Retry the inventory attempt on a malformed or transient reply, under the
+   * fill calls' retry budget ({@link maxRetries}) — the per-group anchor's
+   * rule (ADR 0052): one malformed roster reply must not fail the whole case.
+   * Defaults to false — the roster pass is one-shot, as this preset's callers
+   * have always had.
+   */
+  readonly retryInventory?: boolean;
   /** Wall-clock ceiling for the whole extraction. Defaults to 15 minutes. */
   readonly stepTimeoutMs?: number;
   /** Conservative upper bound on one chat call's duration. Defaults to 2 minutes. */
@@ -559,6 +568,7 @@ export function scopedInstanceExtractor<V extends Record<string, unknown>, P = N
     normalize = (fields) => fields,
     concurrency = 4,
     maxRetries = 2,
+    retryInventory,
     stepTimeoutMs = 900_000,
     perCallCeilingMs = PER_CALL_CEILING_MS,
     delay = defaultDelay,
@@ -637,7 +647,13 @@ export function scopedInstanceExtractor<V extends Record<string, unknown>, P = N
       };
 
       const phases: Phase<V, P>[] = [
-        inventoryPhase<V, P>({ inventory, prepared, instanceCap }),
+        inventoryPhase<V, P>({
+          inventory,
+          prepared,
+          instanceCap,
+          // Opt-in: the default stays one-shot (the option's own doc).
+          ...(retryInventory === true ? { maxRetries } : {}),
+        }),
         fillPhase<V, P>({
           target,
           chat,

@@ -36,6 +36,7 @@ import type { EvalBackendName } from "./backend.js";
 import { caseTextOf } from "./case-text.js";
 import type { DocumentTexts } from "./documents.js";
 import { EvalError } from "./error.js";
+import { EVAL_STRATEGY_IDS } from "./settings.js";
 import { plannedEvalDryRunTargets } from "./plan.js";
 import type { PlannedEvalTarget } from "./plan.js";
 import { measurePromptChars } from "./prompt-size.js";
@@ -189,8 +190,8 @@ const refuseMissingBound = (strategy: EvalStrategyId, reason: string, fix: strin
  * The single-shot rung makes exactly one request per attempt whatever the
  * schema's shape, so its count is one; the report's `singleShot` field is the
  * SCHEMA's classification and is null for a grouped schema, which is not a
- * missing bound but a different shape. The per-group and presence-narrowed
- * rungs read their own fields, and a null there is a refusal.
+ * missing bound but a different shape. The per-group, per-row and
+ * presence-narrowed rungs read their own fields, and a null there is a refusal.
  */
 const rungCalls = (
   strategy: EvalStrategyId,
@@ -216,13 +217,34 @@ const rungCalls = (
       "narrow the schema, or drop per-group from the arm",
     );
   }
-  if (calls.presenceNarrowedAtMost !== null) return calls.presenceNarrowedAtMost;
-  // The report states the reason — the same text the calls row carries —
-  // never a second derivation that could drift from it.
+  if (strategy === "per-row") {
+    if (calls.perRow !== null) return calls.perRow;
+    return refuseMissingBound(
+      strategy,
+      calls.perRowReason === undefined
+        ? "the per-row piece count could not be read over this schema"
+        : `the per-row bound could not be derived: ${calls.perRowReason}`,
+      "narrow the schema, or drop per-row from the arm",
+    );
+  }
+  if (strategy === "presence-narrowed") {
+    if (calls.presenceNarrowedAtMost !== null) return calls.presenceNarrowedAtMost;
+    // The report states the reason — the same text the calls row carries —
+    // never a second derivation that could drift from it.
+    return refuseMissingBound(
+      strategy,
+      calls.presenceNarrowedReason ?? "the calls report stated no reason for the missing bound",
+      "use a schema with groups, or drop presence-narrowed from the arm",
+    );
+  }
+  // Unreachable for every EvalStrategyId — the exhaustive coverage test pins
+  // each id's own arm above — so an unknown id is refused rather than priced
+  // as another strategy.
   return refuseMissingBound(
     strategy,
-    calls.presenceNarrowedReason ?? "the calls report stated no reason for the missing bound",
-    "use a schema with groups, or drop presence-narrowed from the arm",
+    `"${String(strategy)}" is not a strategy the guard prices — the known strategies are: ` +
+      `${EVAL_STRATEGY_IDS.join(", ")}`,
+    "name one of those",
   );
 };
 

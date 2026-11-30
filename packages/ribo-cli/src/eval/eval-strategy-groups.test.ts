@@ -121,3 +121,42 @@ test("single-shot spend and prompt-size estimates cover the stubbed requests", a
   expect(estimate.worstCaseCalls).toBeGreaterThanOrEqual(metered);
   expect(estimate.usd).toBeGreaterThan(0);
 });
+
+test("per-row runs and prices the same corpus without the presence-group walk", async () => {
+  const chat = stubChat();
+
+  const results = await runEval(CORPUS, chat, { strategies: ["per-row"], model: "ribo-test" });
+
+  // The walk is presence-narrowed's alone: per-row's own split handles the
+  // top-level scalars and the plain-leaf collection the walk would refuse.
+  expect(results.length).toBe(CORPUS.cases.length);
+  expect(results.every((entry) => entry.status === "extracted" || entry.status === "failed")).toBe(
+    true,
+  );
+  expect(
+    chat.calls.some((request: ChatRequest) =>
+      request.responseFormat.json_schema.name.endsWith("-presence"),
+    ),
+  ).toBe(false);
+
+  // Building the target for a per-row arm does not walk groups — the walk
+  // would refuse this schema, and per-row runs it.
+  const { groups } = buildEvalTarget(
+    CORPUS.schema,
+    CORPUS.manifest.prompt,
+    CORPUS.manifest.name,
+    {},
+    ["per-row"],
+  );
+  expect(groups).toEqual([]);
+
+  // And the run prices: the bound is stated, never another strategy's.
+  const estimate = estimateSpend({
+    corpus: CORPUS,
+    arms: [{ strategies: ["per-row"], model: "ribo-test" }],
+    backend: "openai-compatible",
+    model: "ribo-test",
+  });
+  expect(estimate.arms[0]?.rungs[0]?.calls).not.toBeNull();
+  expect(estimate.usd).toBeGreaterThan(0);
+});

@@ -176,6 +176,23 @@ test("the schema doc distinguishes unbuildable-plan exit 2 with no report from a
   );
 });
 
+test("the README and CLI strategy, inspect, and spend docs explain per-row behavior, selection, and cost", () => {
+  // The README lists per-row among the strategy ids and says what it does,
+  // when to pick it, and what it costs.
+  expect(README).toContain("`per-row`");
+  expect(README).toMatch(/per-row` inventories every collection's rows first/u);
+  expect(README).toMatch(/one inventory call plus one call per split piece/u);
+  // The scoring doc's per-row section: behavior, selection, cost.
+  expect(SCORING_DOC).toContain("## The per-row arm");
+  expect(SCORING_DOC).toMatch(/must not mix/u);
+  expect(SCORING_DOC).toMatch(/one inventory call plus one call per split/u);
+  // The inspect doc names the per-row count beside the other strategies'.
+  expect(SCHEMA_DOC).toContain("per-group / per-row");
+  expect(SCHEMA_DOC).toMatch(/one whole-schema inventory call plus one call per/u);
+  // The spend doc names the per-row arm's inventory and its retry treatment.
+  expect(SPEND_DOC).toMatch(/per-row arm adds \*\*one inventory call for the whole schema/u);
+});
+
 test("the CLI overview and package README lead with authoring and link all new decision sections", () => {
   // The stale link text is gone: multi-input cases retired the one-input-file rule.
   expect(INDEX_DOC).not.toContain("one-input-file rule");

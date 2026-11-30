@@ -32,6 +32,7 @@
  */
 import {
   batchedFillPhase,
+  buildFillMessages,
   buildGroupMessages,
   buildMessages,
   emptyDraft,
@@ -48,8 +49,10 @@ import type {
   AnchoredGroup,
   ChatClient,
   ChatMessage,
+  ExtractionGroup,
   ExtractionTarget,
   FieldDescriptionsMode,
+  FillScope,
   Group,
   Roster,
   RosterCandidate,
@@ -57,7 +60,8 @@ import type {
 import { z } from "zod";
 
 import { EvalError } from "./error.js";
-import { PER_GROUP_ANCHOR_INSTANCE_CAP } from "./strategy.js";
+import { EVAL_STRATEGY_IDS } from "./settings.js";
+import { PER_GROUP_ANCHOR_INSTANCE_CAP, PER_ROW_INSTANCE_CAP } from "./strategy.js";
 import type { EvalSplitCaps, EvalStrategyId } from "./types.js";
 
 /**
@@ -243,6 +247,58 @@ const syntheticCandidate = (groupKey: string, index: number): RosterCandidate =>
 });
 
 /**
+ * The characters of ONE collection group's batched fills: the phase planned
+ * over a synthetic roster sized at the given instance cap — the exact
+ * messages and wire schemas the run would send, read off the phase rather
+ * than a mirror of it. The roster the cap allows is the largest one the calls
+ * can carry, so its prompts bound the real ones.
+ */
+const batchedFillCharsFor = (
+  input: PromptSizeInput,
+  groupKey: string,
+  pieces: readonly ExtractionGroup[],
+  instanceCap: number,
+): number => {
+  const prepared = prepareGroups(input.target, pieces, {
+    ...(input.fieldDescriptions === undefined
+      ? {}
+      : { fieldDescriptions: input.fieldDescriptions }),
+  });
+  const phase = batchedFillPhase<Record<string, unknown>>({
+    target: input.target,
+    chat: neverAnchorChat(),
+    model: "ribo-eval-prompt-size",
+    prepared,
+    includeGroup: () => true,
+  });
+  const roster: Roster = {
+    [groupKey]: Array.from({ length: instanceCap }, (_, index) =>
+      syntheticCandidate(groupKey, index),
+    ),
+  };
+  const draft = {
+    ...emptyDraft<Record<string, unknown>>(),
+    notes: emptyNotes().set(rosterNoteKey, roster),
+  };
+  // THE CAST: the phase's existential `with` hides the item type, so the
+  // inferred jobs read as `unknown` — but the plan's items are the fill jobs
+  // themselves, whose `messages` and `jsonSchema` are exactly what the run
+  // sends. Only those two members are read, and the phase is the one the
+  // anchor sub-run runs.
+  const jobs = phase.with((def) =>
+    def.plan(draft, {
+      transcript: { text: input.transcript, annotations: {} },
+      target: input.target,
+    }),
+  ) as readonly { messages: ChatMessage[]; jsonSchema: Record<string, unknown> }[];
+  let largest = 0;
+  for (const job of jobs) {
+    largest = Math.max(largest, charsOf(job.messages) + JSON.stringify(job.jsonSchema).length);
+  }
+  return largest;
+};
+
+/**
  * The characters of ONE anchored group's calls: the inventory prompt (the
  * group-scoped roster schema and instructions) and the batched fills' prompts
  * with a row list sized at the instance cap — the roster the cap allows is
@@ -264,47 +320,15 @@ const anchoredGroupChars = (input: PromptSizeInput, anchored: AnchoredGroup): nu
       { role: "user", content: input.transcript },
     ]) + JSON.stringify(z.toJSONSchema(inv.rosterSchema, { target: "draft-2020-12" })).length;
 
-  // The batched fills: the anchor sub-run's own phase, planned over a
-  // synthetic cap-sized roster — the exact messages and wire schemas the run
-  // would send, read off the phase rather than a mirror of it.
-  const pieces = perGroupSplitPieces(input).filter((piece) => piece.key === anchored.key);
-  const prepared = prepareGroups(input.target, pieces, {
-    ...(input.fieldDescriptions === undefined
-      ? {}
-      : { fieldDescriptions: input.fieldDescriptions }),
-  });
-  const phase = batchedFillPhase<Record<string, unknown>>({
-    target: input.target,
-    chat: neverAnchorChat(),
-    model: "ribo-eval-prompt-size",
-    prepared,
-    includeGroup: () => true,
-  });
-  const roster: Roster = {
-    [anchored.key]: Array.from({ length: PER_GROUP_ANCHOR_INSTANCE_CAP }, (_, index) =>
-      syntheticCandidate(anchored.key, index),
+  return Math.max(
+    inventoryChars,
+    batchedFillCharsFor(
+      input,
+      anchored.key,
+      perGroupSplitPieces(input).filter((piece) => piece.key === anchored.key),
+      PER_GROUP_ANCHOR_INSTANCE_CAP,
     ),
-  };
-  const draft = {
-    ...emptyDraft<Record<string, unknown>>(),
-    notes: emptyNotes().set(rosterNoteKey, roster),
-  };
-  // THE CAST: the phase's existential `with` hides the item type, so the
-  // inferred jobs read as `unknown` — but the plan's items are the fill jobs
-  // themselves, whose `messages` and `jsonSchema` are exactly what the run
-  // sends. Only those two members are read, and the phase is the one the
-  // anchor sub-run runs.
-  const jobs = phase.with((def) =>
-    def.plan(draft, {
-      transcript: { text: input.transcript, annotations: {} },
-      target: input.target,
-    }),
-  ) as readonly { messages: ChatMessage[]; jsonSchema: Record<string, unknown> }[];
-  let largest = inventoryChars;
-  for (const job of jobs) {
-    largest = Math.max(largest, charsOf(job.messages) + JSON.stringify(job.jsonSchema).length);
-  }
-  return largest;
+  );
 };
 
 /**
@@ -351,6 +375,84 @@ const anchoredChars = (input: PromptSizeInput): number => {
     largest = Math.max(largest, anchoredGroupChars(input, anchored));
   }
   return largest;
+};
+
+/**
+ * The characters of the per-row arm's calls: the ONE whole-schema inventory
+ * prompt, the batched fills' prompts over every collection group's pieces at
+ * the per-row instance cap, and the singleton and loose-leaf fills' prompts
+ * with a scope block sized at the same cap — the largest roster the cap
+ * allows, so the scope block's sibling and excluded lists are at their
+ * largest too.
+ */
+const perRowChars = (input: PromptSizeInput): number => {
+  // The inventory call: the whole-schema roster schema and instructions —
+  // every collection group's list, in one prompt.
+  const inv = schemaInventory({
+    target: input.target,
+    chat: neverAnchorChat(),
+    model: "ribo-eval-prompt-size",
+  });
+  const inventoryChars =
+    charsOf([
+      { role: "system", content: inv.inventoryInstructions },
+      { role: "user", content: input.transcript },
+    ]) + JSON.stringify(z.toJSONSchema(inv.rosterSchema, { target: "draft-2020-12" })).length;
+
+  const pieces = perGroupSplitPieces(input);
+  let fillChars = 0;
+  for (const key of inv.collectionGroups) {
+    fillChars = Math.max(
+      fillChars,
+      batchedFillCharsFor(
+        input,
+        key,
+        pieces.filter((piece) => piece.key === key),
+        PER_ROW_INSTANCE_CAP,
+      ),
+    );
+  }
+
+  // Singletons and loose leaves stay with the per-instance fill phase: its
+  // messages, over a scope block whose sibling and excluded lists are sized
+  // at the cap — the largest scope the roster can render.
+  const prepared = prepareGroups(input.target, pieces, {
+    ...(input.fieldDescriptions === undefined
+      ? {}
+      : { fieldDescriptions: input.fieldDescriptions }),
+  });
+  for (const piece of prepared) {
+    if (piece.isCollection) continue;
+    const candidate = syntheticCandidate(piece.key, 0);
+    const scope: FillScope = {
+      groupKey: piece.key,
+      positive: candidate,
+      positiveIndex: 0,
+      siblings: Array.from({ length: PER_ROW_INSTANCE_CAP - 1 }, (_, index) =>
+        syntheticCandidate(piece.key, index + 1),
+      ),
+      excluded: Array.from({ length: PER_ROW_INSTANCE_CAP - 1 }, (_, index) => ({
+        ...syntheticCandidate(piece.key, index + 1),
+        eligibility: "not-current",
+        eligibilitySpan: `not a ${piece.key || "row"} row ${index + 1}`,
+      })),
+    };
+    const messages = buildFillMessages(
+      input.target,
+      piece.key,
+      0,
+      scope,
+      input.transcript,
+      inv.buildFillInstructions,
+      piece.leafKeys,
+      piece.schema,
+      input.fieldDescriptions === undefined
+        ? undefined
+        : { fieldDescriptions: input.fieldDescriptions },
+    );
+    fillChars = Math.max(fillChars, charsOf(messages) + JSON.stringify(piece.jsonSchema).length);
+  }
+  return Math.max(inventoryChars, fillChars);
 };
 
 /**
@@ -428,15 +530,31 @@ export function measurePromptChars(
       );
       continue;
     }
+    if (strategy === "per-row") {
+      // The whole-schema inventory and the cap-sized fills are measured off
+      // the phases the run really builds — never guessed from piece prompts.
+      largest = Math.max(largest, perRowChars(input));
+      continue;
+    }
     if (strategy === "planned") {
       largest = Math.max(largest, plannedPromptChars(input));
       continue;
     }
-    // The presence-narrowed arm makes both kinds of call: the presence phase's
-    // own question, and the fill's group-shaped extraction.
-    largest = Math.max(
-      largest,
-      Math.max(presenceMessageChars(input), groupMessageChars(input)) + wireChars(input),
+    if (strategy === "presence-narrowed") {
+      // The presence-narrowed arm makes both kinds of call: the presence
+      // phase's own question, and the fill's group-shaped extraction.
+      largest = Math.max(
+        largest,
+        Math.max(presenceMessageChars(input), groupMessageChars(input)) + wireChars(input),
+      );
+      continue;
+    }
+    // Unreachable for every EvalStrategyId — the exhaustive coverage test
+    // pins each id's own arm above — so an unknown id is refused rather than
+    // measured as another strategy.
+    throw new EvalError(
+      `the "${String(strategy)}" strategy has no prompt measurement — the known strategies ` +
+        `are: ${EVAL_STRATEGY_IDS.join(", ")} (fix: name one of those)`,
     );
   }
   return largest;

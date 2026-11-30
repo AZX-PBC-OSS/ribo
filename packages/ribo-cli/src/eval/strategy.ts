@@ -3,10 +3,12 @@
  * built from.
  *
  * Each executable rung is core's own constructor — `singleShotExtractor`,
- * `perGroupExtractor`, `plannedExtractor`, and the presence-narrowed arm hand-assembled through
- * `phasedExtractor` over `presencePhase` and `presenceFillPhase`, so the
+ * `perGroupExtractor`, `scopedInstanceExtractor` (the per-row arm),
+ * `plannedExtractor`, and the presence-narrowed arm hand-assembled through
+ * `phasedExtractor` over `presencePhase` and `presenceFillPhase` — so the
  * settings' retry budget reaches it. Nothing here re-implements a strategy;
- * the runner only wires the options the settings carry.
+ * the runner only wires the options the settings carry, and every id has its
+ * own branch: an unknown id is refused, never run as another strategy.
  *
  * The group instructions are core's hook: a function of the group key, not a
  * map. The runner adapts the manifest's map onto it, and a group with no
@@ -24,6 +26,7 @@ import {
   presenceFillPhase,
   presencePhase,
   schemaInventory,
+  scopedInstanceExtractor,
   singleShotExtractor,
 } from "@azx/ribo-core";
 import type {
@@ -40,6 +43,7 @@ import type {
 } from "@azx/ribo-core";
 
 import { EvalError } from "./error.js";
+import { EVAL_STRATEGY_IDS } from "./settings.js";
 import type { EvalSettings, EvalStrategyId } from "./types.js";
 
 /**
@@ -48,6 +52,13 @@ import type { EvalSettings, EvalStrategyId } from "./types.js";
  * refused. The refusal is core's own, and names the cap and the row count.
  */
 export const PER_GROUP_ANCHOR_INSTANCE_CAP = 40;
+
+/**
+ * The per-row arm's instance cap: the same hard ceiling, applied to every
+ * collection group the whole-schema inventory may find. The refusal is
+ * core's own (the inventory phase's), and names the cap and the row count.
+ */
+export const PER_ROW_INSTANCE_CAP = 40;
 
 /**
  * What one strategy needs to be built: the target, the walked groups, the
@@ -154,6 +165,39 @@ export function buildStrategy(
     });
   }
 
+  if (id === "per-row") {
+    // One whole-schema inventory pass lists every collection's rows; every
+    // collection group fills batched, keyed by row id, so a list's rows
+    // never mix (ADR 0054). Singletons and loose leaves stay with the fill
+    // phase's own handling of them.
+    const inventory = schemaInventory({
+      target: context.target,
+      chat: context.chat,
+      model: context.model,
+      ...maxTokens,
+    });
+    return scopedInstanceExtractor({
+      target: context.target,
+      chat: context.chat,
+      model: context.model,
+      ...maxTokens,
+      ...(settings.maxRetries === undefined ? {} : { maxRetries: settings.maxRetries }),
+      inventory: inventory.inventory,
+      buildFillInstructions: inventory.buildFillInstructions,
+      instanceCap: PER_ROW_INSTANCE_CAP,
+      fill: "batched",
+      retryInventory: true,
+      ...(settings.splitCaps?.maxNullableUnionsPerGroup === undefined
+        ? {}
+        : { maxNullableUnionsPerGroup: settings.splitCaps.maxNullableUnionsPerGroup }),
+      ...(settings.splitCaps?.maxSerializedCharsPerGroup === undefined
+        ? {}
+        : { maxSerializedCharsPerGroup: settings.splitCaps.maxSerializedCharsPerGroup }),
+      ...guidance,
+      ...(context.delay === undefined ? {} : { delay: context.delay }),
+    });
+  }
+
   if (id === "presence-narrowed") {
     return phasedExtractor({
       target: context.target,
@@ -181,26 +225,36 @@ export function buildStrategy(
     });
   }
 
-  if (context.plan === undefined) {
-    throw new EvalError(
-      'eval: the "planned" strategy requires a parsed schema plan in the strategy context — ' +
-        "the runner supplies it separately from settings (fix: pass the reviewed plan)",
-    );
+  if (id === "planned") {
+    if (context.plan === undefined) {
+      throw new EvalError(
+        'eval: the "planned" strategy requires a parsed schema plan in the strategy context — ' +
+          "the runner supplies it separately from settings (fix: pass the reviewed plan)",
+      );
+    }
+    return plannedExtractor({
+      target: context.target,
+      plan: context.plan,
+      chat: context.chat,
+      model: context.model,
+      ...maxTokens,
+      ...(settings.maxRetries === undefined ? {} : { maxRetries: settings.maxRetries }),
+      ...(settings.splitCaps?.maxNullableUnionsPerGroup === undefined
+        ? {}
+        : { maxNullableUnionsPerGroup: settings.splitCaps.maxNullableUnionsPerGroup }),
+      ...(settings.splitCaps?.maxSerializedCharsPerGroup === undefined
+        ? {}
+        : { maxSerializedCharsPerGroup: settings.splitCaps.maxSerializedCharsPerGroup }),
+      ...guidance,
+      ...(context.delay === undefined ? {} : { delay: context.delay }),
+    });
   }
-  return plannedExtractor({
-    target: context.target,
-    plan: context.plan,
-    chat: context.chat,
-    model: context.model,
-    ...maxTokens,
-    ...(settings.maxRetries === undefined ? {} : { maxRetries: settings.maxRetries }),
-    ...(settings.splitCaps?.maxNullableUnionsPerGroup === undefined
-      ? {}
-      : { maxNullableUnionsPerGroup: settings.splitCaps.maxNullableUnionsPerGroup }),
-    ...(settings.splitCaps?.maxSerializedCharsPerGroup === undefined
-      ? {}
-      : { maxSerializedCharsPerGroup: settings.splitCaps.maxSerializedCharsPerGroup }),
-    ...guidance,
-    ...(context.delay === undefined ? {} : { delay: context.delay }),
-  });
+
+  // Unreachable for every EvalStrategyId — the exhaustive coverage test pins
+  // each id's own arm above — so an id that reaches here runs as no other
+  // strategy, and cannot silently price or execute as one.
+  throw new EvalError(
+    `eval: "${String(id)}" is not a strategy the runner builds — the known strategies are: ` +
+      `${EVAL_STRATEGY_IDS.join(", ")} (fix: name one of those)`,
+  );
 }

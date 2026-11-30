@@ -278,7 +278,18 @@ function validateFlags(flags: SchemaInitFlags, cwd: string): SchemaInitCorpusMet
   return { name: flags.corpusName, provenance: flags.corpusProvenance };
 }
 
-function handoffText(flags: SchemaInitFlags): string {
+/**
+ * Does the drafted OpenAPI document declare collection groups — top-level
+ * array properties? That is the shape the per-row strategy exists for, so
+ * the eval handoff names it exactly when the draft has it.
+ */
+const draftsCollectionGroups = (document: unknown): boolean => {
+  const properties =
+    (document as { properties?: Record<string, { type?: string }> | undefined })?.properties ?? {};
+  return Object.values(properties).some((property) => property?.type === "array");
+};
+
+function handoffText(flags: SchemaInitFlags, hasCollectionGroups: boolean): string {
   const schema = flags.out === undefined ? "<saved-schema.json>" : flags.out;
   const corpus = flags.corpus ?? "<corpus-dir>";
   const lines = [
@@ -294,7 +305,14 @@ function handoffText(flags: SchemaInitFlags): string {
       `is not the model you will score — then review every pending proposal with ribo corpus review ${corpus}.`,
     "prompt-instructions handoff: prompt instructions are empty and are the author's to write, in " +
       "the manifest; the expected-answers handoff does not write them.",
-    `eval handoff: once every proposal is reviewed, run ribo eval --corpus ${corpus} --backend <name> --model <id> --strategy single-shot — eval judges confirmed expectations only.`,
+    // The strategy the handoff names follows the draft's own shape: a draft
+    // with collection groups is the per-row shape — the rows of several lists
+    // must not mix — and a flat draft needs no inventory.
+    `eval handoff: once every proposal is reviewed, run ribo eval --corpus ${corpus} --backend <name> --model <id> --strategy ${
+      hasCollectionGroups
+        ? "per-row — per-row inventories every list's rows first, then fills each list batched"
+        : "single-shot"
+    } — eval judges confirmed expectations only.`,
   ];
   return `${lines.map((line) => `${COMMAND}: ${line}`).join("\n")}\n`;
 }
@@ -477,7 +495,7 @@ export async function runSchemaInitCommand(
         kind: "create",
         artifact,
         ...(flags.out === undefined ? {} : { out: flags.out }),
-        review: handoffText(flags),
+        review: handoffText(flags, draftsCollectionGroups(draft.document)),
       },
       {
         cwd,

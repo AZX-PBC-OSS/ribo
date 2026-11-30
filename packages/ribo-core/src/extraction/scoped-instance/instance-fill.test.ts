@@ -1316,6 +1316,51 @@ describe("scopedInstanceExtractor — Wave 5 regression pins", () => {
     expect(inventoryCalls).toBe(1);
   });
 
+  test("retryInventory retries a malformed or transient inventory under the fill budget while the default remains one-shot", async () => {
+    // Transient: the pass throws once, then answers — the retry the option
+    // exists for. Without the option the first throw fails the run (pinned
+    // by the test above).
+    let inventoryCalls = 0;
+    const transient = obsChat();
+    const transientResult = await scopedInstanceExtractor({
+      target: obsTarget,
+      chat: transient.chat,
+      model: "m",
+      inventory: async () => {
+        inventoryCalls += 1;
+        if (inventoryCalls === 1) throw new Error("inventory blip");
+        return twoCandidateRoster;
+      },
+      buildFillInstructions,
+      retryInventory: true,
+    }).extract({ text: "transcript", annotations: {} });
+    expect(inventoryCalls).toBe(2);
+    expect(transientResult.fields.widgets).toHaveLength(2);
+
+    // Malformed: the pass resolves with a roster missing the collection's
+    // key — the inventory phase's merge interprets it (seeds the group empty)
+    // rather than failing, so the retryable shape is the throw above. A
+    // budget-starved option still fails: retryInventory with maxRetries 0
+    // is one attempt, and the throw fails the run.
+    let budgetedCalls = 0;
+    const budgeted = obsChat();
+    await expect(
+      scopedInstanceExtractor({
+        target: obsTarget,
+        chat: budgeted.chat,
+        model: "m",
+        inventory: async () => {
+          budgetedCalls += 1;
+          throw new Error("inventory blip");
+        },
+        buildFillInstructions,
+        maxRetries: 0,
+        retryInventory: true,
+      }).extract({ text: "transcript", annotations: {} }),
+    ).rejects.toThrow("inventory blip");
+    expect(budgetedCalls).toBe(1);
+  });
+
   test("a fill failing once transiently then succeeding reports usage.calls of the SUCCESSFUL items, not attempts", async () => {
     // Category 6 — usage.calls semantic change: today every attempt incremented
     // the tally before the call (inventory + 2 + 1 = 4); the engine sums usage

@@ -64,6 +64,11 @@ let direct: string;
 let stubDirectory: string;
 let stubLog: string;
 let bin: string;
+/**
+ * The draft reply the HTTP stub serves — swappable per test, so a suite can
+ * draft a schema with (or without) collection groups.
+ */
+let servedProposal: unknown = proposal;
 
 beforeAll(async () => {
   bin = buildCliOnce();
@@ -79,7 +84,8 @@ beforeAll(async () => {
           choices: [
             {
               message: {
-                content: body.model === "invalid-model" ? "not JSON" : JSON.stringify(proposal),
+                content:
+                  body.model === "invalid-model" ? "not JSON" : JSON.stringify(servedProposal),
               },
               finish_reason: "stop",
             },
@@ -451,6 +457,67 @@ test("a corpus scaffold has byte-identical schema output, one empty case per sam
   const evalLine = result.stderr.split("\n").find((line) => line.includes("eval handoff"));
   expect(evalLine).toBeDefined();
   expect(evalLine).toMatch(/review/iu);
+});
+
+test("the eval handoff recommends per-row exactly when the draft has collection groups", async () => {
+  // A draft with a collection: the handoff names per-row, the strategy that
+  // inventories every list's rows first.
+  const collectionDraft = {
+    root: {
+      kind: "object",
+      description: "A drafted home audit.",
+      properties: [
+        {
+          name: "systems",
+          node: {
+            kind: "collection",
+            description: "The mechanical systems.",
+            items: {
+              kind: "object",
+              description: "One system.",
+              properties: [
+                {
+                  name: "name",
+                  node: {
+                    kind: "string",
+                    description: "The system's name.",
+                    evidence: { source: "field-notes", quote: "1 Main Street" },
+                    optional: null,
+                    enum: null,
+                  },
+                },
+              ],
+            },
+          },
+        },
+      ],
+    },
+  };
+  servedProposal = collectionDraft;
+  try {
+    const withCollection = await runInit([
+      direct,
+      ...requiredFlags,
+      "--out",
+      join(directory, "draft.json"),
+    ]);
+    expect(withCollection.status).toBe(0);
+    const perRowLine = withCollection.stderr
+      .split("\n")
+      .find((line) => line.includes("eval handoff"));
+    expect(perRowLine).toContain("--strategy per-row");
+    expect(perRowLine).not.toContain("--strategy single-shot");
+
+    // And a draft with no collection still names single-shot.
+    servedProposal = proposal;
+    const flat = await runInit([direct, ...requiredFlags, "--out", join(directory, "flat.json")]);
+    expect(flat.status).toBe(0);
+    const singleShotLine = flat.stderr.split("\n").find((line) => line.includes("eval handoff"));
+    expect(singleShotLine).toContain("--strategy single-shot");
+    expect(singleShotLine).not.toContain("--strategy per-row");
+  } finally {
+    servedProposal = proposal;
+  }
 });
 
 test("existing --out and --corpus destinations are refused before any request and never overwritten", async () => {

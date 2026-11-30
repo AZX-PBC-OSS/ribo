@@ -139,6 +139,55 @@ const presenceReply = (schema: SchemaNode, options: StubChatOptions): unknown =>
 };
 
 /**
+ * The inventory (roster) pass's reply: one current candidate per collection
+ * group the roster schema names. The roster is keyed by exactly the
+ * schema's collection groups, each a union of the candidate form and the
+ * stated-empty form — the candidate branch is what a run can act on.
+ */
+const inventoryReply = (schema: SchemaNode): unknown => {
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(propertiesOf(schema))) {
+    out[key] = [
+      {
+        mentionSpan: `the ${key} row`,
+        discriminator: `${key} row 1`,
+        distinguishedBy: "",
+        eligibility: "current",
+        eligibilitySpan: null,
+      },
+    ];
+  }
+  return out;
+};
+
+/**
+ * A batched fill's reply: one element per id the `instanceId` enum lists,
+ * each carrying its id — the exactly-once set the batched fill's merge
+ * checks after the parse.
+ */
+const batchedReply = (schema: SchemaNode): unknown => {
+  const out: Record<string, unknown> = {};
+  for (const [key, property] of Object.entries(propertiesOf(schema))) {
+    if (!isNode(property) || property["type"] !== "array") continue;
+    const items = property["items"];
+    const itemNode = isNode(items) ? items : undefined;
+    const ids = itemNode
+      ? ((propertiesOf(itemNode)["instanceId"] as { enum?: string[] } | undefined)?.enum ?? [])
+      : [];
+    out[key] = ids.map((id) => {
+      const element: Record<string, unknown> = {};
+      for (const [name, leaf] of Object.entries(
+        itemNode === undefined ? {} : propertiesOf(itemNode),
+      )) {
+        element[name] = name === "instanceId" ? id : conform(leaf, name, {});
+      }
+      return element;
+    });
+  }
+  return out;
+};
+
+/**
  * Build the stub chat: every request answered with a value conforming to the
  * request's own schema.
  * @param options - How the stub answers.
@@ -185,5 +234,7 @@ export function replyForSchema(
   if (name.endsWith("-presence")) {
     return JSON.stringify(presenceReply(schema, options));
   }
+  if (name.endsWith("-inventory")) return JSON.stringify(inventoryReply(schema));
+  if (name.endsWith("-batched")) return JSON.stringify(batchedReply(schema));
   return JSON.stringify(conform(schema, "", options));
 }

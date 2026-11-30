@@ -41,6 +41,11 @@ export const FIXTURE_SCALARS_CORPUS = fileURLToPath(
   new URL("../../fixtures/corpus-scalars", import.meta.url),
 );
 
+/** The committed per-row fixture corpus — two collection groups and a singleton. */
+export const FIXTURE_PER_ROW_CORPUS = fileURLToPath(
+  new URL("../../fixtures/corpus-per-row", import.meta.url),
+);
+
 /** The temp directories this suite created, so each test cleans up after itself. */
 const temporaries: string[] = [];
 

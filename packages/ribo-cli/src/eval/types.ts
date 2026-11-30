@@ -26,7 +26,8 @@ export type EvalJsonValue =
  * and the design doc spell them.
  * @category Eval
  */
-export type EvalStrategyId = "single-shot" | "per-group" | "presence-narrowed" | "planned";
+export type EvalStrategyId =
+  "single-shot" | "per-group" | "per-row" | "presence-narrowed" | "planned";
 
 /**
  * The consensus policies the runner can arbitrate with.

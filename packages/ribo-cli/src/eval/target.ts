@@ -20,6 +20,7 @@ import { z } from "zod";
 import type { CorpusPromptInputs } from "../corpus.js";
 import { walkFieldInventory } from "../inspect/field-inventory.js";
 import { EvalError } from "./error.js";
+import { EVAL_STRATEGY_IDS } from "./settings.js";
 import { translateExample } from "./example.js";
 import type { EvalSplitCaps, EvalStrategyId } from "./types.js";
 
@@ -76,9 +77,34 @@ const walkGroups = (extractionSchema: z.ZodType, manifestName: string): readonly
   }
 };
 
-/** The one strategy that runs the walked groups. */
+/**
+ * The one strategy that runs the walked groups — decided per id, never by a
+ * fall-through, so a future strategy id cannot silently inherit the walk (and
+ * its refusal of schemas every other strategy can drive). The per-row arm is
+ * deliberately false: scoped-instance's own split handles singletons and
+ * loose leaves, and the presence walk would refuse the very schemas per-row
+ * exists to fill.
+ * @param strategies - The strategies the run's arms select.
+ * @returns Whether any selected arm needs the walked groups.
+ */
 const needsGroups = (strategies: readonly EvalStrategyId[]): boolean =>
-  strategies.includes("presence-narrowed");
+  strategies.some((strategy) => {
+    switch (strategy) {
+      case "presence-narrowed":
+        return true;
+      case "per-row":
+        return false;
+      case "single-shot":
+      case "per-group":
+      case "planned":
+        return false;
+      default:
+        throw new EvalError(
+          `eval: "${String(strategy)}" is not a strategy the runner decides the group walk for — ` +
+            `the known strategies are: ${EVAL_STRATEGY_IDS.join(", ")} (fix: name one of those)`,
+        );
+    }
+  });
 
 /**
  * Build the extraction target from the corpus's schema and the manifest's

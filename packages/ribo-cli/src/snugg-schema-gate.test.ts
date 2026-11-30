@@ -320,7 +320,7 @@ test("stub bins refuse v3 or malformed layouts and accept a required-layout v5 r
 
   const fullReport = (overrides: Record<string, unknown>): string =>
     JSON.stringify({
-      contractVersion: 5,
+      contractVersion: 6,
       cliVersion: "0.0.0",
       coreVersion: "0.0.0",
       schemaFingerprint: "a".repeat(64),
