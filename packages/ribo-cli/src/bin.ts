@@ -777,8 +777,18 @@ async function runEvalCommand(flags: EvalFlags): Promise<void> {
     }
     // The arm's totals, to stderr while they are fresh: the same numbers the
     // stdout report and record carry, so a reader of the run log never has to
-    // dig them out of the JSON.
+    // dig them out of the JSON. Beside them, when the corpus holds pending
+    // proposals, the provisional figure — labelled provisional, never
+    // replacing the reviewed rates above it (ADR 0056).
     writeEvalErr(renderArmTotals(arms.length + 1, effectiveSettings, totals));
+    if (draft.provisional !== undefined) {
+      const provisional = draft.provisional.accuracyOverAll;
+      writeEvalErr(
+        `provisional accuracy over all, every pending proposal counted as accepted: ` +
+          `${provisional === null ? "null" : provisional.toFixed(3)} — provisional only; the ` +
+          "reviewed rates above stand, and pending cells are excluded from them",
+      );
+    }
     // R8: circularity is made visible, not forbidden. The count is the
     // record's own — computed from the scored cells — and the sentence says
     // plainly what those cells measure.
@@ -897,7 +907,10 @@ const evalHelp = [
   "  presence-narrowed asks which fields are discussed before filling them; planned executes a",
   "  reviewed schema plan. Each arm prints one totals line to stderr as it finishes — the judged and",
   "  answered cell counts, the verdict counts and the three rates, matching the arm's totals in",
-  "  the stdout report. A run with more than one arm also prints a cross-arm comparison summary",
+  "  the stdout report. When the corpus holds pending proposals, the arm also prints a provisional",
+  "  accuracy over all that counts every pending proposal as accepted — labelled provisional,",
+  "  never replacing the reviewed rates, which cover the reviewed cells only. A run with more than",
+  "  one arm also prints a cross-arm comparison summary",
   "  to stderr, the first arm against each later arm; the stdout report is unchanged.",
   "  --plan <path> supplies the reviewed schema plan every planned arm shares. It is required with",
   "  the planned strategy and forbidden without it. Stale or unbuildable plans are refused before",

@@ -149,6 +149,14 @@ ladder, carrying the judged and answered cell counts, every verdict counter, and
 rates — matching that arm's totals in the stdout report and its record, so a run log never has
 to be dug out of the JSON to read the scores.
 
+When the corpus holds pending proposals, the arm also prints one **provisional accuracy over
+all** — the rate that would read if every pending proposal were accepted (ADR 0056). It is the
+same scorer over the same results with every pending entry confirmed, recorded on the record
+beside the reviewed totals, and always labelled provisional: pending proposals are unreviewed
+model answers, so the figure says what the run would measure if the reviewer accepted
+everything, never what it did measure. The reviewed three rates above it remain the
+measurement.
+
 ## The run record
 
 Each arm of a run persists one record — the source of truth every view renders. It is written
@@ -174,7 +182,10 @@ verdicts, and the totals count them row by row, so a record's totals are no long
 a v1 record's ([ADR 0055](/adr/0055-a-collections-rows-align-once-shared-by-its-leaves)). The
 schema is strict and versioned, so an older reader refuses a v2 record rather than misreading
 its totals, and a current reader refuses a v1 record rather than reading its whole-list cells as
-row judgements.
+row judgements. **Record version 3** adds the optional `provisional` figure — the blanket-
+acceptance accuracy over all described above ([ADR 0056](/adr/0056-a-no-match-text-search-confirms-a-proposed-absence))
+— written only when the corpus holds pending proposals, so a fully reviewed corpus's records
+stay byte-identical to a v2 record's output bar the version itself.
 
 ## The per-group arm's inventory anchor
 

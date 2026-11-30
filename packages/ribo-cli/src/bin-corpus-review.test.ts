@@ -10,7 +10,7 @@
  * from the committed fixture corpus into temp directories.
  */
 import { spawn } from "node:child_process";
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { appendFileSync, cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import type { Server } from "node:http";
 import { tmpdir } from "node:os";
@@ -184,7 +184,7 @@ test("the --json sheet carries the versioned contract, the values and the absenc
       absences: { path: string }[];
     }[];
   };
-  expect(sheet.contractVersion).toBe(1);
+  expect(sheet.contractVersion).toBe(2);
   expect(sheet.corpus).toBe("workshop-bicycles");
   expect(sheet.cases).toHaveLength(1);
   expect(sheet.cases[0]!.caseId).toBe("spoken-note");
@@ -235,7 +235,7 @@ test("a confirmed corpus then scores those cells as judged under a stub-backed e
     decided: readonly string[];
     leftPending: unknown[];
   };
-  expect(report.contractVersion).toBe(1);
+  expect(report.contractVersion).toBe(2);
   expect(report.action).toBe("confirm");
   expect(report.decided).toEqual(["frame.serial"]);
   expect(report.leftPending).toEqual([]);
@@ -423,6 +423,66 @@ test("the built review CLI accepts repeated leaves for mark-absent and reject, a
   expect(refused.stderr).toContain("frame.material");
   expect(refused.stderr).toContain("no pending proposal");
   expect(readFileSync(join(refusalDir, "spoken-note", "case.json"), "utf8")).toBe(refusalBefore);
+});
+
+test("a whole-case confirm confirms a no-mention absence and lists a contradicted one with its lines", async () => {
+  // The spoken-note input mentions none of the date leaf's words: the fixed
+  // search's no-match rule confirms the absence, and nothing is left.
+  const confirmedDir = pendingCorpus();
+  const confirmed = await runBin([
+    "corpus",
+    "review",
+    confirmedDir,
+    "spoken-note",
+    "--confirm",
+    "--json",
+  ]);
+  expect(confirmed.status).toBe(0);
+  const confirmedReport = JSON.parse(confirmed.stdout) as {
+    contractVersion: number;
+    decided: readonly string[];
+    leftPending: readonly unknown[];
+  };
+  expect(confirmedReport.contractVersion).toBe(2);
+  expect(confirmedReport.decided).toEqual(["frame.serial", "service.date"]);
+  expect(confirmedReport.leftPending).toEqual([]);
+  rmSync(confirmedDir, { recursive: true, force: true });
+
+  // The contradicted case: the text mentions the leaf's words, so the
+  // absence stays pending, listed with its proposal and best-matching
+  // lines — the reviewer judges them with --mark-absent, --reject or
+  // --confirm --leaf.
+  const contradictedDir = pendingCorpus();
+  appendFileSync(
+    join(contradictedDir, "spoken-note", "input.txt"),
+    "\nService scheduled for the next day.\n",
+  );
+  const contradicted = await runBin([
+    "corpus",
+    "review",
+    contradictedDir,
+    "spoken-note",
+    "--confirm",
+    "--json",
+  ]);
+  expect(contradicted.status).toBe(0);
+  const report = JSON.parse(contradicted.stdout) as {
+    decided: readonly string[];
+    leftPending: {
+      path: string;
+      proposal?: string;
+      lines?: readonly { input: string; text: string }[];
+    }[];
+  };
+  expect(report.decided).toEqual(["frame.serial"]);
+  const absence = report.leftPending.find((entry) => entry.path === "service.date");
+  if (absence === undefined) throw new Error("the confirm left no absence pending");
+  expect(absence.proposal).toBe("proposed absent");
+  expect(absence.lines?.[0]).toMatchObject({
+    input: "input.txt",
+    text: "Service scheduled for the next day.",
+  });
+  rmSync(contradictedDir, { recursive: true, force: true });
 });
 
 test("the review command's sheet is free: it writes nothing and reads no credential-bearing option", async () => {

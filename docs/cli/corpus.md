@@ -241,10 +241,19 @@ exit code is 2:
 
 - **Confirm — `--confirm`, optionally narrowed by repeatable `--leaf <path>`.** A whole-case
   confirm deliberately confirms only entries whose every value is literal in a still-grounded
-  quote: proposed absences and non-literal values stay pending, and the command prints what it
-  left pending and why. The friction is the point — the trial's failure was exactly a false
-  "absent", and silence is the one claim the sheet cannot show evidence for. Name those entries
-  with `--leaf` once you have judged them yourself.
+  quote: non-literal values stay pending, and the command prints what it left pending and why.
+  A proposed absence is confirmed too — but only when a fixed mechanical search of the case's
+  texts finds no line mentioning the leaf. The search is not a model call: it looks for the
+  leaf's path segments and the distinctive words of its schema description, whole-word and
+  case-insensitive, in every input's lines (a transcribed document's page markers attribute
+  each line to its page). Any matching line keeps the absence pending, because silence claimed
+  over text that speaks is exactly the false absence the trial caught. The search cannot catch
+  a synonym, a misspelling, or a value written without its field's name — that residue is the
+  reviewer's, and the command hands it over readably: every entry still pending after the
+  confirm is printed with its proposal and up to a few best-matching lines from the case's
+  texts, each with its capture and page, so a bulk pass can `--mark-absent`, `--reject` or
+  `--confirm --leaf` the rest without re-reading whole inputs. Narrow it with repeatable
+  `--leaf <path>` to confirm named entries whatever they are.
 - **Correct, then confirm.** A correction is an edit to the entry's `value` in `case.json` — a
   JSON value on a command line is unwritable — followed by `--confirm --leaf <path>`. Code then
   classifies the entry as **corrected** rather than accepted-unchanged, and the run record says
@@ -268,6 +277,16 @@ The `proposal` block is never modified by any decision — it is the record of w
 proposed, which is what lets a reader of a run record tell accepted-unchanged from corrected.
 Removing it by hand defeats the record's honesty; the honest path is cheaper than the dishonest
 one.
+
+Working through what a bulk confirm leaves: run the confirm, read each listed entry's lines —
+the absence's claim of silence against text that mentions the leaf, or a value that is not
+literal in its own quote — and decide per leaf. Agreeing with a claimed absence is
+`--mark-absent --leaf <path>`; disagreeing with one is `--reject --leaf <path>`; a value that
+needs fixing is an edit to `case.json` then `--confirm --leaf <path>`. `--leaf` is repeatable,
+so a whole backlog can go in one invocation per decision. The search rule is fixed and
+mechanical on purpose — an agent reviewer can run the same confirm and read the same listed
+lines, and ADR 0056 records why a no-match search is enough to confirm an absence and what it
+cannot catch.
 
 Every write goes through the same guarded writer propose uses: only the case's `expected` map
 changes, every other member and key order survives, and publication is a temp file then a rename,

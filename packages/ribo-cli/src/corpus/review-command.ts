@@ -232,7 +232,7 @@ export async function runCorpusReviewCommand(
       : action === "mark-absent"
         ? { action: "mark-absent" as const, leaves: flags.leaf ?? [] }
         : { action: "reject" as const, leaves: flags.leaf ?? [] };
-  const outcome = applyReviewDecision(target, inputs, decision, {
+  const outcome = applyReviewDecision(target, inputs, corpus.schema, decision, {
     ...(dependencies.writeFs === undefined ? {} : { writeFs: dependencies.writeFs }),
   });
   // The backlog, after the decision: reload through the same injected loader
@@ -277,6 +277,17 @@ export async function runCorpusReviewCommand(
     stdout.write("left pending:\n");
     for (const entry of outcome.leftPending) {
       stdout.write(`  ${entry.path} — ${entry.reason}\n`);
+      if (entry.proposal !== undefined) stdout.write(`    proposal: ${entry.proposal}\n`);
+      if (entry.lines === undefined) continue;
+      if (entry.lines.length === 0) {
+        stdout.write("    the case text mentions none of the leaf's words\n");
+        continue;
+      }
+      stdout.write("    best-matching lines from the case text:\n");
+      for (const line of entry.lines) {
+        const where = line.page === undefined ? line.input : `${line.input} page ${line.page}`;
+        stdout.write(`      ${where}: ${JSON.stringify(line.text)}\n`);
+      }
     }
   }
   return report;
@@ -301,9 +312,19 @@ const help = [
   "",
   "The decisions (each needs a case id and exactly one action):",
   "  --confirm              confirm the case's pending entries — but only those whose every",
-  "                         value is literal in a still-grounded quote; proposed absences and",
-  "                         non-literal values stay pending, and the command prints them and",
-  "                         why. Narrow it with repeatable --leaf <path> to confirm named",
+  "                         value is literal in a still-grounded quote; non-literal values stay",
+  "                         pending, and the command prints them and why. A proposed absence is",
+  "                         confirmed too when a fixed mechanical search finds no line of the",
+  "                         case's texts mentioning the leaf — its path segments and the",
+  "                         distinctive words of its schema description, whole-word and",
+  "                         case-insensitive; a search that finds lines keeps the absence",
+  "                         pending, because silence claimed over text that speaks is exactly",
+  "                         the false absence the rule cannot see past. What the search cannot",
+  "                         catch — a synonym, a misspelling, a value written without its field's",
+  "                         name — is the reviewer's to catch: every entry still pending is",
+  "                         printed with its proposal and the best-matching lines, so a bulk",
+  "                         pass can --mark-absent, --reject or --confirm --leaf the rest. Narrow",
+  "                         the whole thing with repeatable --leaf <path> to confirm named",
   "                         entries whatever they are.",
   "  --mark-absent --leaf   set the named entries declared-absent and confirm them — the",
   "                         reviewer's own claim of silence. --leaf is repeatable: one",

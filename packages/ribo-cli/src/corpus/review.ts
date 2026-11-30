@@ -20,7 +20,10 @@
 import type { z } from "zod";
 
 import type { CaseInputText } from "../eval/case-text.js";
+import { walkFieldInventory } from "../inspect/field-inventory.js";
 import { matchingQuoteInputs, normalizeSchemaInitDocumentText } from "../schema-init/validate.js";
+import { searchLeafInInputs } from "./absence-search.js";
+import type { LeafEvidenceLine } from "./absence-search.js";
 import type { ExpectationEntry, ExpectationValue, ProposalEvidence } from "./case.js";
 import { writeCaseExpected } from "./case-write.js";
 import type { CaseWriteFs } from "./case-write.js";
@@ -33,8 +36,13 @@ import type { LoadedCase } from "./loader.js";
  * and the decision report: a `contractVersion` literal the CLI owns, bumped
  * when a field's name or meaning changes — the discipline `ribo corpus text`'s
  * contract sets.
+ *
+ * Version 2 adds the whole-case confirm's absence search and the left-pending
+ * entries' evidence: a left-pending entry carries its proposal and the
+ * best-matching case-text lines the fixed search found (ADR 0056). The sheet's
+ * own shapes are unchanged.
  */
-export const CORPUS_REVIEW_CONTRACT_VERSION = 1;
+export const CORPUS_REVIEW_CONTRACT_VERSION = 2;
 
 /** One value's evidence, as the sheet reports it: the proposal's quote and input, re-verified. */
 export interface ReviewEvidenceCell {
@@ -261,6 +269,18 @@ export type ReviewDecision =
   | { readonly action: "mark-absent"; readonly leaves: readonly string[] }
   | { readonly action: "reject"; readonly leaves: readonly string[] };
 
+/** One entry a whole-case confirm left pending: the leaf, why, and the evidence to judge it by. */
+export interface ReviewLeftPendingEntry {
+  /** The leaf's dotted path. */
+  readonly path: string;
+  /** Why the confirm refused the entry. */
+  readonly reason: string;
+  /** The pending proposal, as the reviewer needs to see it. */
+  readonly proposal?: string;
+  /** The best-matching case-text lines the fixed search found, best first. */
+  readonly lines?: readonly LeafEvidenceLine[];
+}
+
 /** What one decision did, as the command reports it. */
 export interface ReviewDecisionOutcome {
   /** The action applied. */
@@ -269,16 +289,18 @@ export interface ReviewDecisionOutcome {
   readonly decided: readonly string[];
   /**
    * A whole-case confirm only: the pending leaves it deliberately left
-   * pending, each with the reason — a proposed absence, a non-literal value,
-   * or a quote that no longer grounds.
+   * pending, each with the reason — a proposed absence whose words appear in
+   * the case text, a non-literal value, or a quote that no longer grounds —
+   * the proposal, and the search's best-matching lines.
    */
-  readonly leftPending: readonly { readonly path: string; readonly reason: string }[];
+  readonly leftPending: readonly ReviewLeftPendingEntry[];
 }
 
-/** Why a whole-case confirm refuses an entry: the reasons, stated once. */
+/** Why a whole-case confirm refuses a proposed absence: the reasons, stated once. */
 const ABSENCE_REASON =
-  "a proposed absence is never confirmed by a whole-case confirm — a claim of silence has no " +
-  "evidence to show (fix: name it with --leaf)";
+  "a proposed absence stays pending when the case text mentions the leaf's words — read the " +
+  "lines before agreeing with the model (fix: --mark-absent --leaf <path> to agree with it, " +
+  "--reject --leaf <path> to disagree)";
 const nonLiteralReason = (grounded: boolean): string =>
   grounded
     ? "its value is not literal in its quote (fix: check the quote, correct the entry's value " +
@@ -321,6 +343,14 @@ const confirmable = (
   return { ok: true };
 };
 
+/** The pending proposal, as the reviewer needs to see it, from the entry's own block. */
+const proposalSummary = (entry: Extract<ExpectationEntry, { status: "asserted" }>): string => {
+  const evidence = entry.proposal?.status === "asserted" ? entry.proposal.evidence : undefined;
+  const value = JSON.stringify(entry.value);
+  if (evidence === undefined || !isScalarEvidence(evidence)) return `proposed ${value}`;
+  return `proposed ${value} quoting ${JSON.stringify(evidence.quote)}`;
+};
+
 /**
  * Apply one reviewer decision to one case, through the guarded writer.
  *
@@ -332,9 +362,16 @@ const confirmable = (
  * writes an explicit unmentioned entry. The named leaves are prevalidated
  * before anything is written: one invalid leaf refuses the whole decision
  * with every invalid leaf named.
+ *
+ * A whole-case confirm also confirms a proposed absence whose leaf's words
+ * appear nowhere in the case's texts, under the fixed search of
+ * `absence-search.ts` (ADR 0056); an absence the search finds lines for stays
+ * pending, listed with those lines.
  * @param selected - The loaded case whose pending proposals are decided.
  * @param inputs - The case's per-input texts, documents transcribed through
  *   the shared path — the same texts the sheet's re-verification read.
+ * @param schema - The corpus's converted zod schema, walked for the leaves'
+ *   descriptions — the same inventory the sheet reads.
  * @param decision - The decision: one action, with its leaf or leaves.
  * @param dependencies - The injected write filesystem, for tests.
  * @returns What the decision did.
@@ -345,6 +382,7 @@ const confirmable = (
 export function applyReviewDecision(
   selected: LoadedCase,
   inputs: readonly CaseInputText[],
+  schema: z.ZodObject,
   decision: ReviewDecision,
   dependencies: { readonly writeFs?: CaseWriteFs } = {},
 ): ReviewDecisionOutcome {
@@ -368,19 +406,37 @@ export function applyReviewDecision(
       return { action: "confirm", decided: [...leaves], leftPending: [] };
     }
     // Whole-case: confirm only entries whose every value is literal in a
-    // still-grounded quote. Proposed absences and non-literals stay pending,
-    // named with their reason.
+    // still-grounded quote — plus a proposed absence whose words appear
+    // nowhere in the case's texts, the fixed search's no-match rule (ADR
+    // 0056). Everything else stays pending, named with its reason, its
+    // proposal and the search's best lines.
+    const descriptions = new Map(
+      walkFieldInventory(schema).map((leaf) => [leaf.path, leaf.description]),
+    );
     const decided: string[] = [];
-    const leftPending: { path: string; reason: string }[] = [];
+    const leftPending: ReviewLeftPendingEntry[] = [];
     for (const [path, entry] of Object.entries(selected.expected)) {
       if (!isPendingProposal(entry)) continue;
+      const lines = searchLeafInInputs(path, descriptions.get(path), inputs);
       if (entry.status === "declared-absent") {
-        leftPending.push({ path, reason: ABSENCE_REASON });
+        // No line mentions the leaf: the case text agrees with the model's
+        // claim of silence, so the confirm accepts it.
+        if (lines.length === 0) {
+          decided.push(path);
+          continue;
+        }
+        leftPending.push({ path, reason: ABSENCE_REASON, proposal: "proposed absent", lines });
         continue;
       }
       const verdict = confirmable(entry, inputs);
       if (verdict.ok) decided.push(path);
-      else leftPending.push({ path, reason: verdict.reason ?? "it cannot be confirmed" });
+      else
+        leftPending.push({
+          path,
+          reason: verdict.reason ?? "it cannot be confirmed",
+          proposal: proposalSummary(entry),
+          lines,
+        });
     }
     if (decided.length > 0) {
       writeCaseExpected(
