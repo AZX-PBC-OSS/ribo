@@ -30,7 +30,7 @@ import {
  * it is independent of the run record's version — a change to one does not
  * bump the other.
  */
-export const EVAL_COMPARE_CONTRACT_VERSION = 1;
+export const EVAL_COMPARE_CONTRACT_VERSION = 2;
 
 /** A SHA-256 digest, as 64 lowercase hex characters with no prefix. */
 const fingerprintSchema = z.string().regex(/^[0-9a-f]{64}$/u);

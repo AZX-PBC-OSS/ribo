@@ -119,7 +119,8 @@ neither right nor wrong. The sparse map is the point — a case states what it k
 silent about the rest.
 
 A **collection** leaf's value is an ordinal-keyed object: `{ "0": ..., "1": ... }` — one key per
-expected instance, in order. A run that produces extra instances is wrong, not almost right.
+expected instance, in order. Scoring is row-aligned: the produced instances pair with the
+mentioned ordinals by agreement, not by position — see [Row alignment](/cli/scoring#row-alignment).
 
 ### Proposals and review state
 

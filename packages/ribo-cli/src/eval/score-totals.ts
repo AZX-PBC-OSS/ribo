@@ -14,7 +14,8 @@
  *
  * A rate is null when its denominator is zero. Never NaN, never absent.
  */
-import type { EvalCell, EvalScoreTotals, ScoredCase } from "./score-types.js";
+import type { EvalScoreTotals, ScoredCase } from "./score-types.js";
+import { evalCellJudgements } from "./score-types.js";
 
 /**
  * A rate, or null when its denominator is zero.
@@ -26,17 +27,11 @@ const rate = (numerator: number, denominator: number): number | null =>
   denominator === 0 ? null : numerator / denominator;
 
 /**
- * Does the cell count as answered — did the run produce a value for it?
- *
- * A correct cell on a declared-absent leaf is correct and unanswered: the
- * case said nothing happened, and nothing did.
- * @param cell - The cell.
- * @returns Whether the run produced a value.
- */
-const isAnswered = (cell: EvalCell): boolean => cell.got !== null;
-
-/**
  * Count the run's cells and compute its rates.
+ *
+ * A collection leaf's cell carries one verdict per row, and the totals count
+ * the rows — a near-perfect list must score near-perfectly, not as one wrong
+ * cell. Every other cell counts itself.
  * @param cases - The scored cases.
  * @returns The run's totals.
  * @category Eval
@@ -51,17 +46,19 @@ export function computeTotals(cases: readonly ScoredCase[]): EvalScoreTotals {
   let correctAnswered = 0;
   for (const entry of cases) {
     for (const cell of Object.values(entry.cells)) {
-      if (cell.verdict === "correct") correct += 1;
-      else if (cell.verdict === "wrong") wrong += 1;
-      else if (cell.verdict === "missed") missed += 1;
-      else if (cell.verdict === "hallucinated") hallucinated += 1;
-      else unscorable += 1;
-      if (cell.verdict === "unscorable" || !isAnswered(cell)) continue;
-      answered += 1;
-      // The accuracy over what was said counts the correct cells AMONG the
-      // answered ones: a correct cell that abstained (a declared-absent leaf
-      // the run left alone) is correct, but it was never said.
-      if (cell.verdict === "correct") correctAnswered += 1;
+      for (const judgement of evalCellJudgements(cell)) {
+        if (judgement.verdict === "correct") correct += 1;
+        else if (judgement.verdict === "wrong") wrong += 1;
+        else if (judgement.verdict === "missed") missed += 1;
+        else if (judgement.verdict === "hallucinated") hallucinated += 1;
+        else unscorable += 1;
+        if (judgement.verdict === "unscorable" || judgement.got === null) continue;
+        answered += 1;
+        // The accuracy over what was said counts the correct cells AMONG the
+        // answered ones: a correct cell that abstained (a declared-absent leaf
+        // the run left alone) is correct, but it was never said.
+        if (judgement.verdict === "correct") correctAnswered += 1;
+      }
     }
   }
   const judged = correct + wrong + missed + hallucinated;

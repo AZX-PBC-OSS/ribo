@@ -28,7 +28,28 @@ const cellText = (cell: EvalRunRecordCell): string => {
     cell.reason === "unreviewed-proposal"
       ? "(proposed, unreviewed)"
       : JSON.stringify(cell.expected);
-  return `${cell.verdict} — expected ${expected}, ` + `got ${JSON.stringify(cell.got)}${reason}`;
+  return (
+    `${cell.verdict}${rowCountsText(cell)} — expected ${expected}, ` +
+    `got ${JSON.stringify(cell.got)}${reason}`
+  );
+};
+
+/**
+ * A collection cell's row counts, as its difference line renders them: the
+ * rows that found a partner (correct and wrong alike), how many of those
+ * were wrong, and the extra and missing rows. Absent for a scalar cell.
+ * @param cell - The cell to render.
+ * @returns The counts' text, empty when the cell carries no rows.
+ */
+const rowCountsText = (cell: EvalRunRecordCell): string => {
+  const rows = cell.rows;
+  if (rows === undefined || rows.length === 0) return "";
+  const count = (verdict: string): number => rows.filter((row) => row.verdict === verdict).length;
+  const matched = count("correct") + count("wrong");
+  return (
+    ` — rows matched ${matched}, wrong ${count("wrong")}, extra ${count("hallucinated")}, ` +
+    `missing ${count("missed")}`
+  );
 };
 
 /**

@@ -1,6 +1,6 @@
 /**
- * @file One cell's verdict: what the corpus expected, what the run produced,
- * and the verdicts that follow.
+ * @file One scalar cell's verdict: what the corpus expected, what the run
+ * produced, and the verdicts that follow.
  *
  * The rules are the design's own:
  *
@@ -17,6 +17,9 @@
  * - a pending proposal — unscorable with the reason, whatever the run
  *   produced: an unreviewed answer is never a measurement (R5, ADR 0049).
  *
+ * A leaf under a collection is judged per row instead — `score-rows.ts` — so
+ * this module judges scalar leaves only.
+ *
  * A cell's expectation comes from the corpus's own precedence rule
  * (`resolveExpectation`), never from a second implementation of it, and an
  * enum's members come from the schema's own inventory entry, never from a
@@ -30,18 +33,11 @@ import type { EvalCell, EvalCellReview } from "./score-types.js";
 import type { EvalJsonValue } from "./types.js";
 
 /**
- * A plain object — the shape a collection leaf's expectation is spelled in.
- * @param value - The value to test.
- * @returns Whether the value is a plain object.
- */
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-/**
  * A value as JSON: the corpus's own values, which the loader parsed from a
  * JSON file, carried through without inventing members.
  * @param value - The value to convert.
  * @returns The value as JSON.
+ * @category Eval
  */
 export const toJsonValue = (value: unknown): EvalJsonValue => {
   if (value === null || value === undefined) return null;
@@ -59,75 +55,6 @@ export const toJsonValue = (value: unknown): EvalJsonValue => {
 };
 
 /**
- * The values a collection expectation spells, in ordinal order.
- *
- * The corpus addresses a collection leaf once, at its element-relative path,
- * so a list-valued expectation is an object whose keys are the instance
- * ordinals. Ordinal keys are read in numeric order; keys that are not
- * ordinals keep the order the file wrote them in.
- * @param expectation - The expectation's value.
- * @returns The expected values, in order.
- */
-const ordinalValues = (expectation: unknown): EvalJsonValue[] => {
-  if (!isPlainObject(expectation)) return [toJsonValue(expectation)];
-  const keys = Object.keys(expectation);
-  const ordinals = keys.every((key) => /^\d+$/u.test(key));
-  const ordered = ordinals ? [...keys].sort((left, right) => Number(left) - Number(right)) : keys;
-  return ordered.map((key) => toJsonValue(expectation[key]));
-};
-
-/**
- * Does one produced element match the expected one, under the bridge?
- *
- * The leaf's alternatives apply to the element: an alternative that is a
- * plain object contributes its own ordinal's value, and an alternative that
- * is a plain value applies to the element itself.
- * @param produced - The produced element.
- * @param expected - The expected element.
- * @param alternatives - The leaf's alternatives.
- * @param index - The element's ordinal.
- * @returns Whether the element matches.
- */
-const elementMatches = (
-  produced: EvalJsonValue,
-  expected: EvalJsonValue,
-  alternatives: readonly unknown[],
-  index: number,
-): boolean => {
-  if (sameAnswer(produced, expected)) return true;
-  for (const alternative of alternatives) {
-    if (isPlainObject(alternative)) {
-      const values = ordinalValues(alternative);
-      const candidate = values[index];
-      if (candidate !== undefined && sameAnswer(produced, candidate)) return true;
-      continue;
-    }
-    if (sameAnswer(produced, alternative)) return true;
-  }
-  return false;
-};
-
-/**
- * Does the produced list match the expectation's list?
- *
- * The lists must be the same length — a run that produced extra instances is
- * wrong, not correct — and every element must match under the bridge.
- * @param produced - The produced values, in order.
- * @param expectation - The expectation.
- * @returns Whether the list matches.
- */
-const listMatches = (
-  produced: readonly EvalJsonValue[],
-  expectation: { readonly value: unknown; readonly alternatives: readonly unknown[] },
-): boolean => {
-  const expected = ordinalValues(expectation.value);
-  if (produced.length !== expected.length) return false;
-  return expected.every((element, index) =>
-    elementMatches(produced[index]!, element, expectation.alternatives, index),
-  );
-};
-
-/**
  * Can this expectation be compared to what the schema allows?
  *
  * An enum's or a literal's members come from the schema, so an expectation
@@ -136,8 +63,9 @@ const listMatches = (
  * @param leaf - The leaf's inventory entry.
  * @param expectation - The expectation.
  * @returns Whether the expectation is comparable.
+ * @category Eval
  */
-const isComparable = (
+export const isComparable = (
   leaf: LeafInventoryEntry,
   expectation: { readonly value: unknown; readonly alternatives: readonly unknown[] },
 ): boolean => {
@@ -153,9 +81,11 @@ const isComparable = (
  * none, so a default-resolved cell carries no empty shell.
  * @param review - The review provenance, if any.
  * @returns The member's spread, empty when there is none.
+ * @category Eval
  */
-const reviewMember = (review: EvalCellReview | undefined): { readonly review?: EvalCellReview } =>
-  review === undefined ? {} : { review };
+export const reviewMember = (
+  review: EvalCellReview | undefined,
+): { readonly review?: EvalCellReview } => (review === undefined ? {} : { review });
 
 /**
  * The cell's review provenance, when it carries one: an explicit entry's
@@ -164,8 +94,9 @@ const reviewMember = (review: EvalCellReview | undefined): { readonly review?: E
  * a summary needs one.
  * @param expectation - The resolved expectation.
  * @returns The review provenance, or undefined when the cell carries none.
+ * @category Eval
  */
-const reviewOf = (expectation: ResolvedExpectation): EvalCellReview | undefined => {
+export const reviewOf = (expectation: ResolvedExpectation): EvalCellReview | undefined => {
   // The `in` narrow, not an `origin` comparison: the unmentioned variant's
   // `origin` includes "explicit", so only the presence of the class itself
   // picks the variants that carry one.
@@ -182,7 +113,7 @@ const reviewOf = (expectation: ResolvedExpectation): EvalCellReview | undefined 
 };
 
 /**
- * Judge one cell.
+ * Judge one scalar cell.
  * @param params - The leaf, the resolved expectation, what the run produced,
  * and whether the case failed.
  * @returns The cell.
@@ -207,15 +138,10 @@ export function judgeLeaf(params: {
   readonly withReview?: boolean;
 }): EvalCell {
   const { leaf, expectation } = params;
-  const values = leaf.inArray ? params.produced : params.produced.slice(0, 1);
-  const got: EvalJsonValue | null = leaf.inArray
-    ? values.length === 0
-      ? null
-      : [...values]
-    : (values[0] ?? null);
+  const value = params.produced[0];
   const base = {
     expected: expectation.status === "asserted" ? toJsonValue(expectation.value) : null,
-    got,
+    got: value ?? null,
     origin: expectation.origin,
     ...(expectation.status === "unmentioned" || expectation.sourceSpan === undefined
       ? {}
@@ -232,7 +158,7 @@ export function judgeLeaf(params: {
     return { ...base, verdict: "unscorable", reason: "unreviewed-proposal" };
   }
   if (expectation.status === "declared-absent") {
-    if (values.length > 0) return { ...base, verdict: "hallucinated" };
+    if (value !== undefined) return { ...base, verdict: "hallucinated" };
     // A failed case never chose silence: its absent leaves are missed, not
     // correct, so a run that produced nothing earns nothing.
     return { ...base, verdict: params.caseFailed === true ? "missed" : "correct" };
@@ -240,10 +166,9 @@ export function judgeLeaf(params: {
   if (!isComparable(leaf, expectation)) {
     return { ...base, verdict: "unscorable", reason: "incomparable-expectation" };
   }
-  if (values.length === 0) return { ...base, verdict: "missed" };
-  const matched = leaf.inArray
-    ? listMatches(values, expectation)
-    : sameAnswer(values[0], expectation.value) ||
-      expectation.alternatives.some((alternative) => sameAnswer(values[0], alternative));
+  if (value === undefined) return { ...base, verdict: "missed" };
+  const matched =
+    sameAnswer(value, expectation.value) ||
+    expectation.alternatives.some((alternative) => sameAnswer(value, alternative));
   return { ...base, verdict: matched ? "correct" : "wrong" };
 }

@@ -340,7 +340,7 @@ test("fingerprint-only drift emits one note and the run persists core's plan ide
   const persisted = EvalRunRecordDocumentSchema.parse(
     JSON.parse(readFileSync(arm.record, "utf8")) as unknown,
   );
-  expect(persisted.contractVersion).toBe(1);
+  expect(persisted.contractVersion).toBe(2);
   expect(persisted.settings.planFingerprint).toBe(expectedIdentity);
   expect(persisted.fingerprint).toBe(arm.fingerprint);
 });

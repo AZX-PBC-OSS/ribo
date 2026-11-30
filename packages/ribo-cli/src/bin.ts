@@ -80,7 +80,10 @@ import { buildEvalRunRecord } from "./eval/record-build.js";
 import { compareEvalRunRecords } from "./eval/compare.js";
 import { renderCompareReport } from "./eval/render-compare.js";
 import type { EvalRunRecord, EvalRunRecordDraft } from "./eval/record-schema.js";
-import { EvalRunRecordDocumentSchema } from "./eval/record-schema.js";
+import {
+  EvalRunRecordDocumentSchema,
+  EVAL_RUN_RECORD_CONTRACT_VERSION,
+} from "./eval/record-schema.js";
 import { EVAL_RUN_RECORDS_DEFAULT_DIR, writeEvalRunRecord } from "./eval/record-store.js";
 import { enforceSpendCeiling } from "./eval/spend-ceiling.js";
 import { formatSpendEstimate } from "./eval/spend-display.js";
@@ -1118,6 +1121,18 @@ function readRecord(file: string): EvalRunRecord {
     );
   }
   const parsed = EvalRunRecordDocumentSchema.safeParse(document);
+  // An older contract's record fails the schema with an issue per field, which
+  // reads as corruption. The version on the document names the real fault: the
+  // record was written by an older eval, and the fix is to re-run that arm.
+  const version = (document as { contractVersion?: unknown } | null)?.contractVersion;
+  if (typeof version === "number" && version !== EVAL_RUN_RECORD_CONTRACT_VERSION) {
+    failCompare(
+      `the run record "${file}" was written by record contract version ${version}, but this ` +
+        `build reads version ${EVAL_RUN_RECORD_CONTRACT_VERSION} — the two record shapes cannot ` +
+        "be lined up (fix: re-run the older arm's `ribo eval` so the record is written at the " +
+        "current contract version, then compare the two new records)",
+    );
+  }
   if (!parsed.success) {
     failCompare(
       `the run record "${file}" is not a valid run record: ${parsed.error.issues
