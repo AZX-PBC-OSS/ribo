@@ -315,7 +315,7 @@ const countingFs = (): { readonly fs: CaseWriteFs; readonly publishes: () => num
 };
 
 const asSheet = (report: unknown): SheetShape => {
-  expect(report).toMatchObject({ contractVersion: 1 });
+  expect(report).toMatchObject({ contractVersion: 2 });
   return report as SheetShape;
 };
 
@@ -406,8 +406,19 @@ test("grounded goes false after the input file is edited", async () => {
   expect(cellOf(sheet, "service.quotedTotal")).toMatchObject({ grounded: false });
 });
 
-test("a whole-case confirm leaves exactly the absences and the non-literals pending, and prints why", async () => {
-  const dir = makeCorpus();
+test("a whole-case confirm leaves exactly the absences the text contradicts and the non-literals pending, and prints why", async () => {
+  // The case text mentions the date leaf's words, so its absence stays
+  // pending — silence claimed over text that speaks is refused.
+  const dir = makeCorpus({
+    inputsText: [
+      "Dropped off a steel frame, serial number BW-4471.",
+      "Attic insulation top-up quoted at $1,800 in March.",
+      "Air sealing quoted at 400 the same visit.",
+      "===== PAGE 2 =====",
+      "Service scheduled for the next day.",
+      "",
+    ].join("\n"),
+  });
   const before = caseFileOf(dir);
 
   const result = mustOk(await run(dir, { confirm: true }, "visit-one"));
@@ -416,6 +427,11 @@ test("a whole-case confirm leaves exactly the absences and the non-literals pend
   expect(result.stdout).toContain("not literal");
   expect(result.stdout).toContain("service.date");
   expect(result.stdout).toContain("absence");
+  // Every left-pending entry prints the evidence: the proposal and the
+  // best-matching lines, with the capture and page each came from.
+  expect(result.stdout).toContain("proposal:");
+  expect(result.stdout).toContain('"Service scheduled for the next day."');
+  expect(result.stdout).toContain("input.txt page 2");
 
   const after = caseFileOf(dir);
   // Confirmed: every entry whose every value is literal in a still-grounded
@@ -430,7 +446,7 @@ test("a whole-case confirm leaves exactly the absences and the non-literals pend
     expect(after.expected[path]).toMatchObject({ review: "confirmed" });
     expect(explicitOf(dir, path).reviewClass).toBe("accepted-unchanged");
   }
-  // Left pending: the non-literal value and the proposed absence.
+  // Left pending: the non-literal value and the contradicted absence.
   expect(after.expected["service.warranty"]).toMatchObject({ review: "pending" });
   expect(after.expected["service.date"]).toMatchObject({ review: "pending" });
   // The proposal block is never modified.
@@ -439,6 +455,65 @@ test("a whole-case confirm leaves exactly the absences and the non-literals pend
       JSON.stringify(before.expected[path]?.proposal),
     );
   }
+});
+
+test("a whole-case confirm confirms a proposed absence whose words appear nowhere in the case text", async () => {
+  // The default input mentions none of the date leaf's words — the fixed
+  // search's no-match rule confirms the absence, not the reviewer by hand.
+  const dir = makeCorpus();
+
+  const result = mustOk(await run(dir, { confirm: true }, "visit-one"));
+  expect(result.stdout).toContain("service.date");
+  expect(result.stdout).not.toContain("left pending:\n  service.date");
+
+  const after = caseFileOf(dir);
+  expect(after.expected["service.date"]).toMatchObject({
+    status: "declared-absent",
+    review: "confirmed",
+  });
+  // The absence rides through the sheet's own classification: accepted
+  // unchanged, proposed by the trial proposer.
+  expect(explicitOf(dir, "service.date").reviewClass).toBe("accepted-unchanged");
+  // The non-literal boolean is still the confirm's refuse, and its
+  // left-pending row carries the proposal and the nearest lines even when
+  // the search finds none here.
+  expect(after.expected["service.warranty"]).toMatchObject({ review: "pending" });
+  expect(result.stdout).toContain("service.warranty");
+});
+
+test("a left-pending entry's lines rank by distinct terms matched and cap at a few", async () => {
+  const dir = makeCorpus({
+    inputsText: [
+      "===== PAGE 1 =====",
+      "service",
+      "The date and the day of the service.",
+      "service",
+      "service",
+      "service",
+      "",
+    ].join("\n"),
+  });
+
+  const result = mustOk(await run(dir, { confirm: true, json: true }, "visit-one"));
+  const report = result.report as {
+    leftPending: {
+      path: string;
+      proposal?: string;
+      lines?: { input: string; page?: number; text: string; matchedTerms: string[] }[];
+    }[];
+  };
+  const absence = report.leftPending.find((entry) => entry.path === "service.date");
+  if (absence === undefined) throw new Error("the confirm left no absence pending");
+  const lines = absence.lines ?? [];
+  // Best first: the line matching the most distinct terms, then the rest in
+  // text order — and no more than the cap carries.
+  expect(lines).toHaveLength(3);
+  expect(lines[0]!.text).toContain("The date and the day");
+  expect(lines[0]!.matchedTerms).toHaveLength(3);
+  expect(lines[0]).toMatchObject({ input: "input.txt", page: 1 });
+  for (const line of lines.slice(1)) expect(line.matchedTerms).toHaveLength(1);
+  // The proposal rides beside the lines.
+  expect(absence.proposal).toBe("proposed absent");
 });
 
 test("--leaf confirms the named pending entries whatever they are", async () => {
@@ -667,18 +742,19 @@ test("after any decision the command reports the pending backlog for the case an
 test("a whole-case confirm that leaves entries pending prints the next commands, and a fully decided case prints none", async () => {
   const dir = makeCorpus({ secondCaseExpected: SECOND_CASE_EXPECTED });
 
+  // The default input mentions none of the date leaf's words, so the only
+  // entry the confirm refuses is the non-literal boolean.
   const first = mustOk(await run(dir, { confirm: true }, "visit-one"));
   expect(first.stdout).toContain("left pending");
-  expect(first.stderr).toContain("2 pending cells remain in visit-one");
+  expect(first.stderr).toContain("1 pending cell remains in visit-one");
+  expect(first.stderr).toContain("3 pending across the corpus");
   expect(first.stderr).toContain("--mark-absent --leaf <path>");
   expect(first.stderr).toContain("--reject --leaf <path>");
   expect(first.stderr).toContain("--confirm --leaf <path>");
   expect(first.stderr).toContain("pending cells are excluded from every eval rate");
 
-  // Judge the stragglers by name, and the follow-up line is gone.
-  const second = mustOk(
-    await run(dir, { confirm: true, leaf: ["service.warranty", "service.date"] }, "visit-one"),
-  );
+  // Judge the straggler by name, and the follow-up line is gone.
+  const second = mustOk(await run(dir, { confirm: true, leaf: ["service.warranty"] }, "visit-one"));
   expect(second.stderr).toContain("0 pending cells remain in visit-one");
   expect(second.stderr).not.toContain("excluded from every eval rate");
 });

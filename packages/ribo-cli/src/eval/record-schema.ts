@@ -32,11 +32,16 @@ import type { EvalJsonValue, EvalSettings } from "./types.js";
  *
  * It is owned by the CLI and bumped when a field's name or meaning changes;
  * a record written under an older version is refused by the schema rather
- * than read as the current one. Version 2 carries the row-aligned scoring's
+ * than read as the current one. Version 2 carried the row-aligned scoring's
  * per-row judgements on collection cells, whose verdicts the totals now count
- * row by row (ADR 0055).
+ * row by row (ADR 0055). Version 3 adds the optional `provisional` figure —
+ * the accuracy over all a blanket acceptance of every pending proposal would
+ * give, labelled provisional and never replacing the reviewed rates
+ * (ADR 0056). It is written only when the corpus holds pending proposals, so
+ * a fully reviewed corpus's records stay byte-identical to version 2's
+ * output bar the version itself.
  */
-export const EVAL_RUN_RECORD_CONTRACT_VERSION = 2;
+export const EVAL_RUN_RECORD_CONTRACT_VERSION = 3;
 
 /** A SHA-256 digest, as 64 lowercase hex characters with no prefix. */
 const fingerprintSchema = z.string().regex(/^[0-9a-f]{64}$/u);
@@ -334,6 +339,13 @@ export const EvalRunRecordSchema = z.strictObject({
   settings: EvalRunRecordSettingsSchema,
   /** The run's totals. */
   totals: EvalRunRecordTotalsSchema,
+  /**
+   * The provisional accuracy over all — the rate a blanket acceptance of
+   * every pending proposal would give (ADR 0056). Written only when the
+   * corpus holds pending proposals; never a replacement for the reviewed
+   * rates in `totals`.
+   */
+  provisional: z.strictObject({ accuracyOverAll: z.number().nullable() }).optional(),
   /** The leaf paths the grid is keyed on, in the field inventory's order. */
   leafPaths: z.array(z.string()),
   /** The dense grid, keyed leaf-major: `grid[leafPath][caseId]`. */

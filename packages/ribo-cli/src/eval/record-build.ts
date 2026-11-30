@@ -14,6 +14,7 @@ import type { LoadedCorpus } from "../corpus.js";
 import { EXPECTATION_REVIEW_CLASSES } from "../corpus/expectations.js";
 import { EvalError } from "./error.js";
 import { corpusFingerprint, runFingerprint } from "./record-fingerprint.js";
+import { provisionalAccuracyOverAll } from "./provisional.js";
 import {
   EVAL_RUN_RECORD_CONTRACT_VERSION,
   type EvalRunRecord,
@@ -193,8 +194,8 @@ const expectationsSummary = (
  * The record carries the corpus's identity — its name, its fingerprint and
  * its declared provenance — the run fingerprint over the schema and the
  * prompt, the backend, the model as its own field, the arm's settings, the
- * scorer's totals, the leaf set and the dense grid, and optionally the
- * hazard counts.
+ * scorer's totals, the leaf set and the dense grid, the optional provisional
+ * figure over pending proposals, and optionally the hazard counts.
  *
  * The lineage is left to the store: this builder produces the record
  * WITHOUT it, because a lineage is a fact of the directory the record is
@@ -207,6 +208,9 @@ const expectationsSummary = (
 export function buildEvalRunRecord(input: EvalRunRecordInput): EvalRunRecordDraft {
   checkScoreMatchesResults(input.results, input.score);
   const expectations = expectationsSummary(input.score, input.backend, input.settings.model);
+  // The provisional figure exists only where pending proposals make the
+  // reviewed rates provisional; a fully reviewed corpus records none.
+  const provisionalAccuracy = provisionalAccuracyOverAll(input.corpus, input.results);
   return {
     contractVersion: EVAL_RUN_RECORD_CONTRACT_VERSION,
     capturedAt: input.capturedAt ?? new Date().toISOString(),
@@ -220,6 +224,9 @@ export function buildEvalRunRecord(input: EvalRunRecordInput): EvalRunRecordDraf
     model: input.settings.model,
     settings: persistedSettings(input.settings),
     totals: input.score.totals,
+    ...(provisionalAccuracy === undefined
+      ? {}
+      : { provisional: { accuracyOverAll: provisionalAccuracy } }),
     leafPaths: [...input.score.leafPaths],
     grid: leafMajorGrid(input.score),
     ...(expectations === undefined ? {} : { expectations }),

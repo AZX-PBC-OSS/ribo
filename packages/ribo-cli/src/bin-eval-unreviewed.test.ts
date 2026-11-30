@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 
 import { buildCliOnce } from "./test-support/build-once.js";
 
+import { readEvalRunRecords } from "./index.js";
 import { loadCorpus } from "./corpus/loader.js";
 import { reviewCoverage } from "./eval/judgeable.js";
 import { replyForSchema } from "./eval/test-support/stub-chat.js";
@@ -288,4 +289,55 @@ test("a partly reviewed corpus runs, and its stderr counts what stays unjudged",
   expect(result.stderr).toContain("not a measurement of the pending ones");
   expect(result.stderr).toContain("ribo corpus review");
   expect(received.length).toBeGreaterThan(0);
+});
+
+/** An `--out` directory for a run's records, outside the assertions' way. */
+const recordsDir = (name: string): string => {
+  const dir = mkdtempSync(join(tmpdir(), `ribo-eval-${name}-`));
+  return dir;
+};
+
+test("eval prints and records the provisional accuracy beside the unchanged reviewed rates", async () => {
+  // Two copies of the same mixed corpus: one as reviewed, one with every
+  // pending entry flipped to confirmed — the blanket acceptance the
+  // provisional figure models, written the way a reviewer's own would be.
+  const pending = mixedCorpus();
+  const accepted = mixedCorpus();
+  for (const entry of readdirSync(accepted, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    editJson(join(accepted, entry.name, "case.json"), (document) => {
+      const expected = document["expected"] as Record<string, Record<string, unknown>>;
+      for (const [path, leaf] of Object.entries(expected)) {
+        if (leaf["review"] === "pending") expected[path] = { ...leaf, review: "confirmed" };
+      }
+    });
+  }
+  const pendingOut = recordsDir("provisional-pending");
+  const acceptedOut = recordsDir("provisional-accepted");
+
+  const pendingRun = await run([...baseArgs(pending), "--out", pendingOut]);
+  expect(pendingRun.status).toBe(0);
+  // The provisional line is printed beside the reviewed totals line, and it
+  // says it is provisional and does not replace the reviewed rates.
+  expect(pendingRun.stderr).toContain("provisional accuracy over all");
+  expect(pendingRun.stderr).toContain("counted as accepted");
+  expect(pendingRun.stderr).toContain("the reviewed rates above stand");
+
+  const acceptedRun = await run([...baseArgs(accepted), "--out", acceptedOut]);
+  expect(acceptedRun.status).toBe(0);
+
+  const pendingRecords = readEvalRunRecords(pendingOut);
+  const acceptedRecords = readEvalRunRecords(acceptedOut);
+  const pendingRecord = pendingRecords[0]!;
+  const acceptedRecord = acceptedRecords[0]!;
+  // The recorded provisional figure IS the rate with the pending cells
+  // counted as accepted — the same results, rescored over the flipped corpus.
+  expect(pendingRecord.provisional).toBeDefined();
+  expect(pendingRecord.provisional!.accuracyOverAll).toBe(acceptedRecord.totals.accuracyOverAll);
+  // The reviewed totals answer the reviewed question only — the pending cells
+  // are excluded, so they judge fewer cells than the blanket acceptance.
+  expect(pendingRecord.totals.judged).toBeLessThan(acceptedRecord.totals.judged);
+
+  rmSync(pendingOut, { recursive: true, force: true });
+  rmSync(acceptedOut, { recursive: true, force: true });
 });
