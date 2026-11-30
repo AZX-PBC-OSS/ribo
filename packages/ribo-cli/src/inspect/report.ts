@@ -1,4 +1,9 @@
-import { describeExtraction, MAX_NULLABLE_UNIONS_PER_CALL, schemaInventory } from "@azx/ribo-core";
+import {
+  describeExtraction,
+  MAX_NULLABLE_UNIONS_PER_CALL,
+  schemaInventory,
+  walkCollectionRows,
+} from "@azx/ribo-core";
 import type { ChatRequest, ExtractionPieceDescription, ExtractionTarget } from "@azx/ribo-core";
 import type { z } from "zod";
 
@@ -113,6 +118,10 @@ export function assembleReport(
     coreVersion,
     schemaFingerprint: schemaFingerprint(document),
     collectionGroups: [...collectionGroupsOf(schema)],
+    collections: walkCollectionRows(schema).map((row) => ({
+      path: row.path,
+      rowDescription: row.description ?? null,
+    })),
     leafCount: entries.length,
     splitCaps: {
       maxSerializedCharsPerGroup: splitCaps.maxSerializedCharsPerGroup ?? null,

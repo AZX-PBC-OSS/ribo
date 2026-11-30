@@ -90,12 +90,14 @@ export const ThresholdRowSchema = z
  * without its reason fails the parse, and a non-null count carrying one does too.
  * v6 adds the per-row call count (one whole-schema inventory call plus one call
  * per split piece) beside its paired reason, and the schema's collection-group
- * keys, which the per-row guidance names.
+ * keys, which the per-row guidance names. v7 adds the `collections` list — every
+ * collection with its row description, or a `null` where the items description
+ * is missing, which is the machine-readable flag a schema author fixes.
  *
  * It lives beside the zod `contractVersion` literal below so the writer, the
  * exported schema and the exported constant cannot drift apart.
  */
-export const CONTRACT_VERSION = 6;
+export const CONTRACT_VERSION = 7;
 
 /**
  * The per-strategy call counts. The refine is the null-count contract v5
@@ -153,7 +155,7 @@ const CallsSchema = z
  */
 export const SchemaInspectReportSchema = z.object({
   /** The version of this JSON contract itself — see `CONTRACT_VERSION`. */
-  contractVersion: z.literal(6),
+  contractVersion: z.literal(7),
   /** The `@azx/ribo-cli` version that produced the numbers. */
   cliVersion: z.string(),
   /** The `@azx/ribo-core` version the measures were computed with. */
@@ -198,6 +200,13 @@ export const SchemaInspectReportSchema = z.object({
    * by row id. Possibly empty; always present.
    */
   collectionGroups: z.array(z.string()),
+  /**
+   * Every collection — array of objects, nested included — with the row rule
+   * its items description states; `null` flags a collection whose items have
+   * no description, which is a missing row definition the schema author
+   * should write.
+   */
+  collections: z.array(z.object({ path: z.string(), rowDescription: z.string().nullable() })),
   /** The split path — present whenever the derive stage survived. */
   path: z.enum(["grouped", "flat"]).optional(),
   /** Why the flat path applies — present exactly when `path` is `"flat"`. */
@@ -334,6 +343,13 @@ export interface GranularityViolation {
   granularity: "row" | "none";
 }
 
+/** One collection's row description, as the report carries it. */
+export interface CollectionRowReport {
+  path: string;
+  /** The items description; `null` when the collection's items have none. */
+  rowDescription: string | null;
+}
+
 /** One construct class the input cannot carry. */
 export interface NotVisibleConstruct {
   construct: string;
@@ -383,14 +399,15 @@ export interface RefusalReport {
 }
 
 /**
- * The versioned report `inspectSchema` returns (design §7). v6 adds the
- * per-row call count beside its paired reason and the schema's collection
- * groups; v5 paired every nullable call count with its reason and left the
- * v4 rows untouched.
+ * The versioned report `inspectSchema` returns (design §7). v7 adds the
+ * `collections` list — every collection with its row description, or `null`
+ * where the items description is missing; v6 added the per-row call count
+ * beside its paired reason and the schema's collection groups; v5 paired
+ * every nullable call count with its reason and left the v4 rows untouched.
  */
 export interface SchemaInspectReport {
   /** The version of this JSON contract itself (see `CONTRACT_VERSION`). */
-  contractVersion: 6;
+  contractVersion: 7;
   /** The `@azx/ribo-cli` version that produced the numbers. */
   cliVersion: string;
   /** The `@azx/ribo-core` version the measures were computed with. */
@@ -420,6 +437,11 @@ export interface SchemaInspectReport {
    * by row id. Possibly empty; always present.
    */
   collectionGroups: string[];
+  /**
+   * Every collection with the row rule its items description states; `null`
+   * flags a collection whose items have no description.
+   */
+  collections: CollectionRowReport[];
   /** The split path. */
   path?: "grouped" | "flat";
   /** Why the flat path applies. */

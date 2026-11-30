@@ -37,6 +37,7 @@ import { mergeGroupPieces } from "../extraction/merge-group-pieces.js";
 import { partitionLabelLine } from "../extraction/schema/split-schema.js";
 import { toJsonSchemaForWire } from "../extraction/schema/wire-schema.js";
 import { withFieldGuidance } from "../extraction/field-guidance.js";
+import { fillGuidanceSchema } from "../extraction/scoped-instance/instance-fill.js";
 import { addUsage } from "../extraction/extraction-common.js";
 import { assertStopFinishReason, completeOrClassify, parseJsonContent } from "./chat-parse.js";
 import { parseWithSchema } from "../extraction/parse-with-schema.js";
@@ -209,7 +210,10 @@ const batchedResponseSchema = (group: PreparedGroup, ids: readonly string[]): z.
     instanceId: z.enum(ids as [string, ...string[]]),
     ...element.shape,
   });
-  return z.strictObject({ [group.key]: z.array(elementWithId) });
+  // The element's description — the row rule — survives the id's prepending.
+  const describedElement =
+    element.description === undefined ? elementWithId : elementWithId.describe(element.description);
+  return z.strictObject({ [group.key]: z.array(describedElement) });
 };
 
 /**
@@ -313,7 +317,7 @@ export function batchedFillPhase<V extends Record<string, unknown>, P = NoProven
             : `${base}\n\n${partitionLabelLine(group.key, group.label, group.elsewhere)}`;
         const instructions =
           group.fieldDescriptions === "prompt"
-            ? withFieldGuidance(withLabel, group.schema)
+            ? withFieldGuidance(withLabel, fillGuidanceSchema(group))
             : withLabel;
         const messages: ChatMessage[] = [
           { role: "system", content: instructions },

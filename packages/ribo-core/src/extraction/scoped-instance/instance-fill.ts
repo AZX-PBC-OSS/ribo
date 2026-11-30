@@ -528,6 +528,21 @@ export function prepareGroups<V extends Record<string, unknown>, P = NoProvenanc
 }
 
 /**
+ * The schema the field-guidance walk sees for a prepared group. A collection's
+ * fill schema is one unwrapped element (`{ [key]: element }`), which hides the
+ * collection from the row-guidance walk — the array is restored here, so a
+ * prompt-mode fill carries the row rule the schema states on the items.
+ * @category Extraction
+ */
+export function fillGuidanceSchema(group: PreparedGroup): z.ZodType {
+  if (!group.isCollection) return group.schema;
+  const shape = (group.schema as z.ZodObject).shape as Record<string, z.ZodType>;
+  const element = shape[group.key];
+  if (!(element instanceof z.ZodObject)) return group.schema;
+  return z.strictObject({ [group.key]: z.array(element) });
+}
+
+/**
  * Build a scoped per-instance {@link Extractor} for a target.
  *
  * A {@link phasedExtractor} preset of two phases. On each `extract`:

@@ -274,6 +274,6 @@ test("the inspect calls table's per-row count pairs with its reason, and the rep
   expect(report.calls?.perRow).toBe(1 + pieces.length);
   expect(report.calls?.perRowReason).toBeUndefined();
   expect(SchemaInspectReportSchema.parse(JSON.parse(JSON.stringify(report))).contractVersion).toBe(
-    6,
+    7,
   );
 });

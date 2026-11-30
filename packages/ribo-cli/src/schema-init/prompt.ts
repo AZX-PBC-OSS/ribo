@@ -14,7 +14,10 @@ const request = (model: string, instructions: string): ChatRequest => ({
         "JSON object. This is a reviewable starting point and not a completeness claim: propose " +
         "only fields directly supported by the samples, without claiming to discover every " +
         "possible field. Use only object nodes, collection nodes with object items, and string, " +
-        "number or boolean leaves. Every node has a description. Objects have an ordered " +
+        "number or boolean leaves. Every node has a description. Every collection's items " +
+        "description states what one row is: what counts as a separate row, and what is " +
+        "excluded — totals, subtotals, summary lines, and components that belong to another " +
+        "row. Objects have an ordered " +
         "properties array of {name, node} entries. Every leaf has evidence {source, quote}; " +
         "optional is for leaves only. String leaves may have a conservative enum only when the " +
         "evidence supports a useful closed vocabulary; otherwise omit it. Every enum member " +

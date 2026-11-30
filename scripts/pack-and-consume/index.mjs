@@ -339,7 +339,7 @@ function assertInspectReport(run, label) {
     readFileSync(join(REPO_ROOT, "packages", "ribo-core", "package.json"), "utf8"),
   ).version;
   const checks = [
-    ["contractVersion === 6", report.contractVersion === 6],
+    ["contractVersion === 7", report.contractVersion === 7],
     [`cliVersion === ${expectedCliVersion}`, report.cliVersion === expectedCliVersion],
     [`coreVersion === ${expectedCoreVersion}`, report.coreVersion === expectedCoreVersion],
     [
@@ -416,7 +416,7 @@ function assertCliDocsInTarball(cliDir) {
 /**
  * T18: the shipped example ships a finished plan, so the installed bin must read it. Runs
  * `schema inspect --json --plan` against the extracted tarball's committed example schema and
- * plan via the scratch app's installed `node_modules/.bin/ribo`, and asserts the v6 report's
+ * plan via the scratch app's installed `node_modules/.bin/ribo`, and asserts the v7 report's
  * semantic/packed layout, exact leaf coverage and the `planFingerprint` core derives from the
  * shipped plan itself.
  */
@@ -449,7 +449,7 @@ async function assertInstalledPlannedInspect(installedBin, isolated, packageDir)
   const expectedPieces = ["Home identity", "Heating system", "Recommended upgrades"];
   const packedPaths = (report.planned?.packedCalls ?? []).flatMap((call) => call.paths);
   const checks = [
-    ["contractVersion === 6", report.contractVersion === 6],
+    ["contractVersion === 7", report.contractVersion === 7],
     [
       "planFingerprint is core's over the shipped plan",
       report.planFingerprint === expectedFingerprint,

@@ -87,6 +87,7 @@ import { z } from "zod";
 
 import { isExtractedSchema } from "../../provenance/provenance.js";
 import type { ShapePartitions } from "../shape/derived-shape.js";
+import { describeLike } from "../shape/shape-tree.js";
 
 /**
  * Narrowed accessors for the zod internals this file walks.
@@ -480,8 +481,10 @@ function partitionGroup(
     start += sizes[part]!;
     const pieceShape: Record<string, z.ZodType> = {};
     for (const leafKey of pieceKeys) pieceShape[leafKey] = fieldAt(candidate.shape, leafKey);
-    const pieceCandidate = z.strictObject(pieceShape);
-    const pieceValue = isArray ? z.array(pieceCandidate) : pieceCandidate;
+    const pieceCandidate = describeLike(z.strictObject(pieceShape), candidate.description);
+    const pieceValue = isArray
+      ? describeLike(z.array(pieceCandidate), value.description)
+      : pieceCandidate;
     pieces.push({
       key,
       schema: z.strictObject({ [key]: pieceValue }),
@@ -540,8 +543,10 @@ function partitionGroupTwoCaps(
   const pieceSchema = (keys: readonly string[]): z.ZodObject => {
     const pieceShape: Record<string, z.ZodType> = {};
     for (const leafKey of keys) pieceShape[leafKey] = fieldAt(candidate.shape, leafKey);
-    const pieceCandidate = z.strictObject(pieceShape);
-    return z.strictObject({ [key]: isArray ? z.array(pieceCandidate) : pieceCandidate });
+    const pieceCandidate = describeLike(z.strictObject(pieceShape), candidate.description);
+    return z.strictObject({
+      [key]: isArray ? describeLike(z.array(pieceCandidate), value.description) : pieceCandidate,
+    });
   };
   const unionWeight = (keys: readonly string[]): number =>
     keys.reduce((sum, k) => sum + nullableUnions(fieldAt(candidate.shape, k)), 0);
@@ -646,7 +651,7 @@ function cutAlongParts(
     for (const field of propertyKeys) {
       if (fieldSet.has(field)) partShape[field] = fieldAt(shape, field);
     }
-    const partCandidate = z.strictObject(partShape);
+    const partCandidate = describeLike(z.strictObject(partShape), candidate.description);
     for (const piece of pack(partCandidate)) pieces.push({ ...piece, label });
   }
   return pieces.map((piece, part) => {
@@ -1004,7 +1009,10 @@ export function splitExtractionSchema(
               {
                 key,
                 schema: z.strictObject({
-                  [key]: value instanceof z.ZodArray ? z.array(partCandidate) : partCandidate,
+                  [key]:
+                    value instanceof z.ZodArray
+                      ? describeLike(z.array(partCandidate), value.description)
+                      : partCandidate,
                 }),
               },
             ];
@@ -1022,7 +1030,9 @@ export function splitExtractionSchema(
             const pack = (partCandidate: z.ZodObject): readonly ExtractionGroup[] =>
               partitionGroup(
                 key,
-                value instanceof z.ZodArray ? z.array(partCandidate) : partCandidate,
+                value instanceof z.ZodArray
+                  ? describeLike(z.array(partCandidate), value.description)
+                  : partCandidate,
                 partCandidate,
                 maxNullableUnionsPerGroup,
               );

@@ -162,7 +162,12 @@ const envelopeField = (
     // zod 4's `ZodArray.element` is typed as the core `$ZodType`; every schema in this codebase is
     // built through the classic API, so the cast to `z.ZodType` is a narrowing that reflects the
     // actual runtime value, not a loss of checking.
-    return z.array(envelopeField(stripped.element as z.ZodType, path, granularity, true));
+    //
+    // Both descriptions survive: the array's own, and the element's — whose text is the row rule
+    // every reader of the list (proposer, extractor, judge) must share.
+    const element = envelopeField(stripped.element as z.ZodType, path, granularity, true);
+    const array = z.array(element);
+    return stripped.description === undefined ? array : array.describe(stripped.description);
   }
 
   if (isSupportedLeaf(stripped)) {
@@ -222,7 +227,10 @@ const envelopeObject = (
     }
     enveloped[ROW_SOURCE_SPAN_KEY] = z.string().nullable();
   }
-  return z.strictObject(enveloped);
+  // The object's own description survives the rebuild — a collection element's
+  // description is the row rule the whole pipeline shares.
+  const rebuilt = z.strictObject(enveloped);
+  return obj.description === undefined ? rebuilt : rebuilt.describe(obj.description);
 };
 
 /**

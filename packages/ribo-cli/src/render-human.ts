@@ -196,6 +196,16 @@ export function renderHumanReport(
       `${coverage.described} of ${coverage.total} fields described (${pct}%)`,
     ),
   );
+  // Every collection with its row rule — or the missing-description flag, the
+  // thing an operator can actually fix in the schema.
+  out.push(line("collection row descriptions", `${report.collections.length}`));
+  for (const collection of report.collections) {
+    out.push(
+      collection.rowDescription === null
+        ? `    ${collection.path}: no items description — write what one row is, and what is excluded\n`
+        : `    ${collection.path}: "${collection.rowDescription}"\n`,
+    );
+  }
 
   out.push(line("reformat findings", `${report.reformatFindings.length}`));
   for (const finding of report.reformatFindings) {

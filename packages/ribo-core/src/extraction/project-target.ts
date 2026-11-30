@@ -19,6 +19,7 @@ import type { ExtractionTarget } from "./extractor.js";
 import type { ToolAdapterExample } from "../write/adapter.js";
 
 import { narrowToLeaves, projectExample, projectSingletonExample } from "./extraction-common.js";
+import { describeLike } from "./shape/shape-tree.js";
 
 /**
  * Narrow a group value (a group object or a `z.array` of them) to a subset of
@@ -51,8 +52,10 @@ function narrowGroupValueToLeaves(value: z.ZodType, leafKeys: readonly string[])
     narrowedShape[leafKey] = shape[leafKey]!;
   }
 
-  const narrowedCandidate = z.strictObject(narrowedShape);
-  return value instanceof z.ZodArray ? z.array(narrowedCandidate) : narrowedCandidate;
+  const narrowedCandidate = describeLike(z.strictObject(narrowedShape), candidate.description);
+  return value instanceof z.ZodArray
+    ? describeLike(z.array(narrowedCandidate), value.description)
+    : narrowedCandidate;
 }
 
 /**

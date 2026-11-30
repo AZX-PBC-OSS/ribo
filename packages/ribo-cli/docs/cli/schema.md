@@ -64,6 +64,35 @@ addresses a collection's leaf once, at its element-relative path: `upgrades.meas
 `upgrades[0].measure`. An array of scalars is not a supported shape; the walk refuses it, naming
 the path.
 
+### Writing a row description
+
+The description on the array's **element object** is the row definition — the one text the
+proposer, every extraction strategy and the reviewer all read for what one row is. State three
+things in it: what one row is, what makes a second row separate, and what is excluded. A good
+one:
+
+```json
+{
+  "upgrades": {
+    "type": "array",
+    "description": "The measures the scope of work covers.",
+    "items": {
+      "type": "object",
+      "description": "One installed measure included in the scope of work. A separate row per measure the scope names; a measure is separate when it has its own location or its own cost. Totals, subtotals, summary lines, and components that belong to a measure already listed (a unit and its matching air handler) are not rows.",
+      "properties": {
+        "measure": { "type": "string", "description": "The measure named in the scope." }
+      },
+      "required": ["measure"]
+    }
+  }
+}
+```
+
+A collection whose items carry no description is a schema defect `schema inspect` flags: the
+extraction strategies each decide what a row is, and the score measures that decision instead of
+the document. The report's `collections` list (report contract version 7) names every collection
+with its row description, or `null` where the items description is missing.
+
 ## Enums
 
 `"enum": [...]` constrains a leaf to a closed set. The scorer matches an enum answer against the
@@ -133,6 +162,9 @@ out.
   run a schema with top-level scalars or looser granularity as-is.
 - **guidance coverage** — described fields over walked fields. Anything short of full coverage is
   fields the model reads unguided.
+- **collection row descriptions** — every collection with the row rule its items description
+  states; a collection with no items description is flagged, because it leaves the row undefined
+  to every reader (see [Writing a row description](#writing-a-row-description) above).
 - **reformat findings** — one per field whose description asks for reformatting (see above).
 - **granularity violations** — groups not derived at leaf provenance granularity, with the
   granularity each appears derived at. What that means and when to act on it:

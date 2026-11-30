@@ -41,6 +41,21 @@ samples, with the same shape this page documents (see
   override.
 - `description` — free text for a human reader. Nothing reads it.
 
+## What the proposer reads — and what it does not
+
+The prompt inputs above (`prompt.instructions`, `prompt.examples`,
+`prompt.groupInstructions`) are instructions for **extraction** — every eval strategy reads them
+into its prompts. The **corpus proposer does not**: `ribo corpus propose` sends the model the
+schema document, the leaf list and the case text, never the manifest's operator prose. A rule
+written only in the manifest's prompt therefore shapes the extracted answers and the expected
+answers differently — the classic failure is a list whose row is defined one way for extraction
+and another for scoring, which measures the disagreement instead of the document.
+
+The shared place for a rule both sides read is the schema. For a list, that is the **items
+description** — the description on the array's element object. State there what one row is, what
+makes a second row separate, and what is excluded (totals, subtotals, summary lines, and
+components that belong to another row). See [Writing a row description](/cli/schema#writing-a-row-description) on the schema page.
+
 ## The schema
 
 The example's schema — one group per subject, one collection, one enum, nullable leaves, every

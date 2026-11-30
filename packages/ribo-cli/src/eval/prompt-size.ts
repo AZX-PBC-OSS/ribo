@@ -97,18 +97,27 @@ export interface PromptSizeInput {
  * The wording is copied verbatim, so the measurement matches the prompt the
  * phase really sends; the file header names the source of truth.
  */
-const buildPresenceMessages = (group: Group, transcript: string): ChatMessage[] => [
-  {
-    role: "system",
-    content:
-      `For the ${group.key} group, determine which of the following fields are discussed in the auditor's spoken field notes.\n\n` +
-      `Return a single JSON object with exactly these keys: ${group.leaves.map((leaf) => leaf.key).join(", ")}. ` +
-      `Each value must be a boolean: true if the transcript explicitly discusses the field, ` +
-      `false if it is not mentioned, only implied, or unrelated. ` +
-      `A field merely implied is false. No extra keys, no commentary, no markdown fences.`,
-  },
-  { role: "user", content: transcript },
-];
+const buildPresenceMessages = (group: Group, transcript: string): ChatMessage[] => {
+  // Mirrored from core's `buildPresenceMessages` — the row line included, so
+  // the estimate prices the prompt the phase really sends when the schema
+  // states a row rule.
+  const rowLine =
+    group.rowDescription === undefined
+      ? ""
+      : `\n\nOne row of "${group.key}" is, as the schema states it: ${group.rowDescription}`;
+  return [
+    {
+      role: "system",
+      content:
+        `For the ${group.key} group, determine which of the following fields are discussed in the auditor's spoken field notes.\n\n` +
+        `Return a single JSON object with exactly these keys: ${group.leaves.map((leaf) => leaf.key).join(", ")}. ` +
+        `Each value must be a boolean: true if the transcript explicitly discusses the field, ` +
+        `false if it is not mentioned, only implied, or unrelated. ` +
+        `A field merely implied is false. No extra keys, no commentary, no markdown fences.${rowLine}`,
+    },
+    { role: "user", content: transcript },
+  ];
+};
 
 /**
  * The characters a message list carries.

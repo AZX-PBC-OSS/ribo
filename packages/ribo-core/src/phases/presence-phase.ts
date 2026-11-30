@@ -80,6 +80,12 @@ export interface Group {
    * group key. See {@link wrapGroupEntry} and `extractGroups` for the walk.
    */
   readonly isArray: boolean;
+  /**
+   * The collection's items description — what one row is. Read off the same
+   * walk so the synthetic presence prompt states the schema's row rule, not
+   * the walk's own paraphrase of it.
+   */
+  readonly rowDescription?: string;
 }
 
 /**
@@ -174,6 +180,10 @@ export function extractGroups(schema: JsonSchema): Group[] {
     if (!isSchemaNode(leafContainer)) continue;
     const leafProperties = leafContainer["properties"];
     if (!isSchemaNode(leafProperties)) continue;
+    const rowDescription =
+      isArray && typeof leafContainer["description"] === "string"
+        ? leafContainer["description"]
+        : undefined;
 
     const leaves: Leaf[] = [];
     for (const [leafKey, leafEnvelopeValue] of Object.entries(leafProperties)) {
@@ -209,7 +219,12 @@ export function extractGroups(schema: JsonSchema): Group[] {
         valueSchema: valueSchemaValue,
       });
     }
-    groups.push({ key: groupKey, leaves, isArray });
+    groups.push({
+      key: groupKey,
+      leaves,
+      isArray,
+      ...(rowDescription === undefined ? {} : { rowDescription }),
+    });
   }
   return groups;
 }
@@ -367,6 +382,12 @@ function buildPresenceSchema(group: Group): JsonSchema {
 }
 
 function buildPresenceMessages(group: Group, transcript: string): ChatMessage[] {
+  // The row rule rides the prompt only when the schema states one: a group
+  // without an items description keeps its prompt byte-identical.
+  const rowLine =
+    group.rowDescription === undefined
+      ? ""
+      : `\n\nOne row of "${group.key}" is, as the schema states it: ${group.rowDescription}`;
   return [
     {
       role: "system",
@@ -375,7 +396,7 @@ function buildPresenceMessages(group: Group, transcript: string): ChatMessage[] 
         `Return a single JSON object with exactly these keys: ${group.leaves.map((leaf) => leaf.key).join(", ")}. ` +
         `Each value must be a boolean: true if the transcript explicitly discusses the field, ` +
         `false if it is not mentioned, only implied, or unrelated. ` +
-        `A field merely implied is false. No extra keys, no commentary, no markdown fences.`,
+        `A field merely implied is false. No extra keys, no commentary, no markdown fences.${rowLine}`,
     },
     { role: "user", content: transcript },
   ];

@@ -31,11 +31,15 @@ export interface ObjectNode {
   readonly kind: "object";
   readonly children: Map<string, ShapeNode>;
   readonly strictness: Strictness;
+  /** The object's own zod description, when it declared one — a collection's row rule. */
+  readonly description?: string;
 }
 
 interface ArrayNode {
   readonly kind: "array";
   readonly element: ObjectNode;
+  /** The array's own zod description, when it declared one. */
+  readonly description?: string;
 }
 
 /** @category Extraction */
@@ -72,7 +76,10 @@ export const buildObjectNode = (obj: z.ZodObject, path: string): ObjectNode => {
   for (const key of Object.keys(obj.shape)) {
     children.set(key, buildFieldNode(fieldAt(obj.shape, key), childPath(path, key)));
   }
-  return { kind: "object", children, strictness: strictnessOf(obj) };
+  // The description is prompt material — a collection element's is the row
+  // rule every reader of the list must share — so the tree carries it and
+  // `treeToZod` re-applies it instead of letting the rebuild drop it.
+  return { kind: "object", children, strictness: strictnessOf(obj), description: obj.description };
 };
 
 /**
@@ -91,7 +98,11 @@ const buildFieldNode = (field: z.ZodType, path: string): ShapeNode => {
           "review refuses it outright. Model the element as an object.",
       );
     }
-    return { kind: "array", element: buildObjectNode(element, path) };
+    return {
+      kind: "array",
+      element: buildObjectNode(element, path),
+      description: stripped.description,
+    };
   }
   if (isSupportedLeaf(stripped)) return { kind: "leaf", leaf: patchLeaf(stripped) };
   throw new Error(
@@ -105,7 +116,8 @@ const buildFieldNode = (field: z.ZodType, path: string): ShapeNode => {
 /** Deep-copy the tree structure; leaf zod schemas are immutable and shared. */
 const cloneNode = (node: ShapeNode): ShapeNode => {
   if (node.kind === "leaf") return node;
-  if (node.kind === "array") return { kind: "array", element: cloneObjectNode(node.element) };
+  if (node.kind === "array")
+    return { kind: "array", element: cloneObjectNode(node.element), description: node.description };
   return cloneObjectNode(node);
 };
 
@@ -113,6 +125,7 @@ const cloneNode = (node: ShapeNode): ShapeNode => {
 export const cloneObjectNode = (node: ObjectNode): ObjectNode => ({
   kind: "object",
   strictness: node.strictness,
+  description: node.description,
   children: new Map([...node.children].map(([key, child]) => [key, cloneNode(child)])),
 });
 
@@ -226,18 +239,29 @@ export const treeToZod = (node: ObjectNode, isRoot = true): z.ZodObject => {
       child.kind === "leaf"
         ? child.leaf
         : child.kind === "array"
-          ? z.array(treeToZod(child.element, false))
+          ? describeLike(z.array(treeToZod(child.element, false)), child.description)
           : treeToZod(child, false);
     // Top-level keys stay optional — a group whose every leaf was rejected is
     // absent from the reviewed patch, and the patch must parse without it.
     shape[key] = isRoot ? built.optional() : built;
   }
-  return node.strictness === "strict"
-    ? z.strictObject(shape)
-    : node.strictness === "loose"
-      ? z.looseObject(shape)
-      : z.object(shape);
+  const rebuilt =
+    node.strictness === "strict"
+      ? z.strictObject(shape)
+      : node.strictness === "loose"
+        ? z.looseObject(shape)
+        : z.object(shape);
+  return describeLike(rebuilt, node.description);
 };
+
+/**
+ * Re-apply a description the rebuild would otherwise drop. Every zod rebuild
+ * (strictObject, array-of) loses the source's `.description`; the callers
+ * hand the source's text back here so a row rule stated on an array or its
+ * element survives every reshuffle.
+ */
+export const describeLike = <T extends z.ZodType>(schema: T, description: string | undefined): T =>
+  description === undefined ? schema : schema.describe(description);
 
 /**
  * Every leaf path of the tree, arrays transparent (element-relative).

@@ -1,0 +1,24 @@
+{
+  "id": "walkthrough",
+  "inputs": [
+    {
+      "file": "input.txt",
+      "kind": "transcript"
+    }
+  ],
+  "expected": {
+    "site.name": {
+      "status": "asserted",
+      "value": "the bungalow",
+      "sourceSpan": "the bungalow"
+    },
+    "upgrades.measure": {
+      "status": "asserted",
+      "value": {
+        "0": "loft insulation",
+        "1": "heat pump"
+      },
+      "sourceSpan": "loft insulation"
+    }
+  }
+}
