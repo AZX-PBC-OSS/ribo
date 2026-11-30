@@ -95,3 +95,4 @@ receives.
 | [0051](./0051-core-owns-a-schema-driven-inventory-and-fill-instructions.md)             | Core owns a schema-driven inventory and fill instructions                                      | Accepted |
 | [0052](./0052-per-group-anchors-a-partitioned-collection-on-an-inventory.md)            | Per-group anchors a partitioned collection on an inventory                                     | Accepted |
 | [0053](./0053-eval-per-group-always-anchors-on-group-scoped-inventories.md)             | Eval's per-group arm always anchors on group-scoped inventories                                | Accepted |
+| [0054](./0054-eval-gains-a-per-row-strategy-that-inventories-every-list-first.md)       | Eval gains a per-row strategy that inventories every list first                                | Accepted |

@@ -1,4 +1,9 @@
-import { perGroupCallCount, perGroupPlan } from "@azx/ribo-core";
+import {
+  MAX_NULLABLE_UNIONS_PER_CALL,
+  perGroupCallCount,
+  perGroupPlan,
+  splitExtractionSchema,
+} from "@azx/ribo-core";
 import type {
   ChatClient,
   ChatRequest,
@@ -50,6 +55,21 @@ export interface CallsReport {
    * derivation refusal that stood in its way.
    */
   perGroupReason?: string;
+  /**
+   * The calls per attempt the per-row arm makes: ONE whole-schema inventory
+   * call plus one call per split piece — every collection group's piece
+   * fills its list batched (one call per piece covering every row), and the
+   * singletons and loose leaves fill one call per piece as the fill phase
+   * always handled them. `null` when the split could not be derived — with
+   * the refusal carried in {@link perRowReason}.
+   */
+  perRow: number | null;
+  /**
+   * Why the per-row count is unavailable, present exactly when
+   * {@link perRow} is `null`: the derivation refused, so no split exists to
+   * count pieces from.
+   */
+  perRowReason?: string;
   /**
    * Upper bound, worded as one everywhere: the presence phase plans one item
    * per group, always, and the fill phase makes at most one call per piece of
@@ -165,7 +185,8 @@ const singleShotReasonOf = (exclusions: readonly SingleShotExclusion[]): string 
  * built with a never-called stub chat and a fixed wire-safe placeholder name,
  * the presence-narrowed upper bound from the presence phase's one-item-per-group
  * plan plus the fill phase's per-piece cap partition (the split's own grouped
- * pieces, all-present worst case), and the consensus
+ * pieces, all-present worst case), the per-row count from the split's own
+ * piece count plus the one whole-schema inventory call, and the consensus
  * per-candidate count from the call-shape selection.
  */
 export function describeCalls(
@@ -252,7 +273,6 @@ export function describeCalls(
       : description.callShape === "single-shot"
         ? groupCount
         : (description.pieces ?? []).filter((piece) => piece.key !== "").length;
-
   const presenceNarrowedAtMost =
     groupCount > 0 && fillPieceCount !== null ? groupCount + fillPieceCount : null;
   // The reason pairs: present exactly when their count is null — the report
@@ -265,6 +285,34 @@ export function describeCalls(
           ? "the schema declares no groups, so the presence phase has nothing to ask about"
           : (perGroupReason ?? "the fill's split could not be derived over this schema")
       : undefined;
+  // The per-row bound: ONE whole-schema inventory call plus one call per
+  // piece of the split the scoped-instance preset itself makes —
+  // `splitExtractionSchema` under the same caps, never the single-shot
+  // selection's pieces (which are one row whenever the schema fits whole).
+  // Every collection group's piece fills its list batched (one call per
+  // piece covering every current row), and singletons and loose leaves make
+  // one call per piece — so the split's own piece count is the per-piece
+  // share, read off the function the extractor calls.
+  let perRow: number | null = null;
+  let perRowReason: string | undefined;
+  if (extractionSchema !== undefined) {
+    try {
+      perRow =
+        1 +
+        splitExtractionSchema(extractionSchema, {
+          maxNullableUnionsPerGroup:
+            splitCaps.maxNullableUnionsPerGroup ?? MAX_NULLABLE_UNIONS_PER_CALL,
+          ...(splitCaps.maxSerializedCharsPerGroup === undefined
+            ? {}
+            : { maxSerializedCharsPerGroup: splitCaps.maxSerializedCharsPerGroup }),
+        }).length;
+    } catch (error) {
+      perRowReason = error instanceof Error ? error.message : String(error);
+    }
+  } else {
+    perRowReason = "the derivation refused the schema, so the per-row split could not be built";
+  }
+
   const consensusPerCandidate = description.callShape === "single-shot" ? 1 : perGroup;
   const consensusReason =
     consensusPerCandidate === null
@@ -276,6 +324,8 @@ export function describeCalls(
     ...(singleShotReason === undefined ? {} : { singleShotReason }),
     perGroup,
     ...(perGroupReason === undefined ? {} : { perGroupReason }),
+    perRow,
+    ...(perRowReason === undefined ? {} : { perRowReason }),
     presenceNarrowedAtMost,
     ...(presenceNarrowedReason === undefined ? {} : { presenceNarrowedReason }),
     consensusPerCandidate,

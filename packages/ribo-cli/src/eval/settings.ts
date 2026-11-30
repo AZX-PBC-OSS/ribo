@@ -19,6 +19,7 @@ import type {
 export const EVAL_STRATEGY_IDS: readonly EvalStrategyId[] = [
   "single-shot",
   "per-group",
+  "per-row",
   "presence-narrowed",
   "planned",
 ];

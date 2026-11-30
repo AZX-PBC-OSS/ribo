@@ -1,0 +1,59 @@
+{
+  "type": "object",
+  "description": "A home walkthrough noting its systems and priced materials.",
+  "properties": {
+    "systems": {
+      "type": "array",
+      "description": "The mechanical systems the home has.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The system's name, as the note spells it.",
+            "nullable": true
+          },
+          "fuel": {
+            "type": "string",
+            "description": "The system's fuel, as the note spells it.",
+            "nullable": true
+          }
+        },
+        "required": ["name", "fuel"]
+      }
+    },
+    "materials": {
+      "type": "array",
+      "description": "The priced materials the walkthrough covers.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "The material's kind, as the note spells it.",
+            "nullable": true
+          },
+          "cost": {
+            "type": "number",
+            "description": "The material's price, as the note states it.",
+            "nullable": true
+          }
+        },
+        "required": ["kind", "cost"]
+      }
+    },
+    "site": {
+      "type": "object",
+      "description": "The site the walkthrough happened at.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The site's own name, as the note spells it.",
+          "nullable": true
+        }
+      },
+      "required": ["name"]
+    }
+  },
+  "required": ["systems", "materials", "site"]
+}

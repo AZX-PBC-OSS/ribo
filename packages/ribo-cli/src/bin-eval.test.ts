@@ -18,12 +18,14 @@ import {
   EvalRunRecordSchema,
   isRecordCurrent,
   readEvalRunRecords,
+  recordIdentity,
   runFingerprint,
 } from "./index.js";
 import type { EvalScoreTotals } from "./index.js";
 import { replyForSchema } from "./eval/test-support/stub-chat.js";
 import {
   FIXTURE_CORPUS,
+  FIXTURE_PER_ROW_CORPUS,
   FIXTURE_SPLIT_CORPUS,
   copiedCorpus,
   corpusWithNoTextLayerDocument,
@@ -318,6 +320,51 @@ test("a comma-separated --strategy is one arm's fallback ladder", async () => {
   const firstRungCount = received.length;
   expect(firstRungCount).toBeGreaterThan(0);
   expect(ladderCount).toBe(firstRungCount);
+});
+
+// --- The per-row strategy over the built bin ----------------------------------------
+
+test("per-row runs against the local stub server, scores, and writes its distinct record", async () => {
+  const out = join(mkdtempSync(join(tmpdir(), "ribo-eval-perrow-")), "runs");
+  const result = await run([
+    ...baseArgs(FIXTURE_PER_ROW_CORPUS),
+    "--strategy",
+    "per-row",
+    "--out",
+    out,
+  ]);
+
+  expect(result.status).toBe(0);
+  const report = JSON.parse(result.stdout) as EvalReport;
+  expect(report.arms).toHaveLength(1);
+  expect(report.arms[0]?.settings["strategies"]).toEqual(["per-row"]);
+  expect(report.arms[0]?.totals["cases"]).toBeGreaterThan(0);
+
+  // The stub server saw the inventory call and the batched fills — the
+  // per-row shape, not another strategy's requests.
+  const names = received.map((body) => body.response_format.json_schema.name);
+  expect(names.some((name) => name.endsWith("-inventory"))).toBe(true);
+  expect(names.some((name) => name.endsWith("-batched"))).toBe(true);
+
+  // The record parses, and carries the per-row arm's own identity.
+  const records = readEvalRunRecords(out);
+  expect(records).toHaveLength(1);
+  expect(EvalRunRecordSchema.safeParse(records[0]).success).toBe(true);
+  expect(records[0]?.settings.strategies).toEqual(["per-row"]);
+
+  // A per-group arm over the same corpus is a DIFFERENT identity: the two
+  // records coexist in one directory, each under its own key.
+  const perGroup = await run([
+    ...baseArgs(FIXTURE_PER_ROW_CORPUS),
+    "--strategy",
+    "per-group",
+    "--out",
+    out,
+  ]);
+  expect(perGroup.status).toBe(0);
+  const both = readEvalRunRecords(out);
+  expect(both).toHaveLength(2);
+  expect(new Set(both.map((entry) => recordIdentity(entry))).size).toBe(2);
 });
 
 // --- The run records (criteria 5, 12, 14, 15, 16, 18, 19) ---------------------------
@@ -724,6 +771,18 @@ test("a usage error exits 2 with an empty stdout", async () => {
     expect(fault.stdout).toBe("");
     expect(fault.stderr).not.toBe("");
   }
+});
+
+test("an unrecognised --strategy id is refused before any request, naming the known strategies", async () => {
+  const corpus = corpusWithoutDocuments();
+  const fault = await run([...baseArgs(corpus), "--strategy", "per-column"]);
+
+  expect(fault.status).toBe(2);
+  expect(fault.stdout).toBe("");
+  expect(fault.stderr).toContain("per-column");
+  expect(fault.stderr).toContain("per-row");
+  // Refused at settings validation: no model call was made.
+  expect(received).toHaveLength(0);
 });
 
 test("an unrecognised --backend names every accepted backend", async () => {

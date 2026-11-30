@@ -278,7 +278,7 @@ test("a threshold over a refused split measures null and does not breach", () =>
 
 test("the serialized report parses against its own zod shape and names the core version", () => {
   const report = inspectSchema(grouped, { maxDepth: 12, maxPieceChars: 4096 });
-  expect(report.contractVersion).toBe(5);
+  expect(report.contractVersion).toBe(6);
   expect(report.planFingerprint).toBeUndefined();
   expect(report.planned).toBeUndefined();
   const round = SchemaInspectReportSchema.parse(JSON.parse(JSON.stringify(report)));
@@ -499,7 +499,7 @@ test("real reports judge rule-based-only, planned-only, both and neither piece b
 test("the existing no-plan inspectSchema call remains synchronous", () => {
   const report = inspectSchema(grouped, { maxDepth: 50 });
   expect(report).not.toBeInstanceOf(Promise);
-  expect(report.contractVersion).toBe(5);
+  expect(report.contractVersion).toBe(6);
   expect(report.thresholds).toEqual([
     {
       measure: "depth",
@@ -522,10 +522,11 @@ test("activated v4 round-trips its exact planned document shape and core plan id
   const asReport: typeof round = report;
   const fromRound: typeof report = round;
   expect(asReport).toEqual(fromRound);
-  expect(report.contractVersion).toBe(5);
+  expect(report.contractVersion).toBe(6);
   expect(report.planFingerprint).toBe(await planFingerprint(planned));
   expect(Object.keys(report).sort()).toEqual(
     [
+      "collectionGroups",
       "contractVersion",
       "cliVersion",
       "coreVersion",

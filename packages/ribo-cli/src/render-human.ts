@@ -55,6 +55,10 @@ const callsText = (calls: NonNullable<SchemaInspectReport["calls"]>): [string, s
       : `${calls.perGroup} call(s) per attempt`,
   ],
   [
+    "per-row",
+    calls.perRow === null ? unavailable(calls.perRowReason) : `${calls.perRow} call(s) per attempt`,
+  ],
+  [
     "presence-narrowed",
     calls.presenceNarrowedAtMost === null
       ? unavailable(calls.presenceNarrowedReason)
@@ -169,6 +173,20 @@ export function renderHumanReport(
   }
   if (report.calls !== undefined) {
     for (const [name, value] of callsText(report.calls)) out.push(line(name, value));
+  }
+  // The per-row pointer only earns its line when there are lists to
+  // inventory — a schema without collection groups has no rows to keep
+  // apart, and the strategy has nothing to do for it.
+  if (report.collectionGroups.length > 0) {
+    out.push(
+      line(
+        "per-row strategy",
+        `the schema has collection groups (${report.collectionGroups.join(", ")}) — ` +
+          `\`ribo eval --strategy per-row\` inventories every list's rows first, then fills each ` +
+          `list batched, every element keyed by its row id — see ` +
+          `node_modules/@azx/ribo-cli/docs/cli/scoring.md#the-per-row-arm`,
+      ),
+    );
   }
   const coverage = report.guidanceCoverage;
   const pct = Math.round(coverage.ratio * 100);

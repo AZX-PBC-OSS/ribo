@@ -1,0 +1,9 @@
+{
+  "name": "walkthrough",
+  "schema": "schema.json",
+  "provenance": "synthetic",
+  "prompt": {
+    "instructions": "Read the walkthrough note and extract the mechanical systems, the priced materials and the site's details."
+  },
+  "description": "A synthetic corpus with two collection groups and a singleton, for the per-row strategy's tests."
+}

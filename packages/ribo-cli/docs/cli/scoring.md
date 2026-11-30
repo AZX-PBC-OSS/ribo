@@ -157,6 +157,31 @@ than the instance cap allows refuses that case with the cap and the count named,
 truncating the list; the cap exists so a runaway inventory fails loudly. A schema with no list
 too wide for one call runs exactly as it did before the anchor existed — same calls, same counts.
 
+## The per-row arm
+
+The per-row arm (`--strategy per-row`) inventories **every** collection's rows first, then fills
+each collection group batched — one call per split piece covering every row, every reply element
+keyed by its row id (ADR 0054). Where the per-group anchor exists to keep one list's pieces from
+disagreeing on the row count, per-row exists for a corpus whose lists must not mix at all:
+several systems **and** several priced line items, each list's rows kept apart by construction
+rather than by partitioning. The inventory is one whole-schema call — every collection's roster
+in one pass — and its reply is the only place a row count is ever decided.
+
+Pick per-row when the schema has collection groups whose rows must not leak into each other, or
+when a per-group run has failed on a merge and you want the row count decided once for every
+list, not only for the partitioned one. Pick per-group when lists are few and the schema fits —
+per-row pays for its inventory even when a list would have fit one call.
+
+The cost is bounded and stated before the run: **one inventory call plus one call per split
+piece** (the same split `ribo schema inspect` reports), multiplied by the retries like any call.
+The instance cap is the same ceiling the per-group anchor enforces — an inventory that finds more
+rows than the cap allows refuses the case with the cap and the count named — and the inventory
+call itself retries under the run's retry budget, so one malformed roster does not fail the case.
+Singletons and loose top-level leaves make one call per piece, exactly as the per-instance fill
+has always handled them. Ladders work like any other arm's — `--strategy per-row,per-group` runs
+per-group only when per-row fails terminally — and a per-row arm's record carries its own
+identity key, distinct from every other strategy's.
+
 ## Planned arms and record identity
 
 A `planned` arm executes a reviewed semantic plan ([Planning and authoring](/cli/planning)) and is

@@ -1,5 +1,5 @@
-import { describeExtraction, MAX_NULLABLE_UNIONS_PER_CALL } from "@azx/ribo-core";
-import type { ExtractionPieceDescription } from "@azx/ribo-core";
+import { describeExtraction, MAX_NULLABLE_UNIONS_PER_CALL, schemaInventory } from "@azx/ribo-core";
+import type { ChatRequest, ExtractionPieceDescription, ExtractionTarget } from "@azx/ribo-core";
 import type { z } from "zod";
 
 import { cliVersion, coreVersion } from "../versions.js";
@@ -35,6 +35,31 @@ const worstPieceOf = (
   }
   return worst;
 };
+
+/**
+ * The schema's collection groups — its top-level array properties, read off
+ * core's own inventory builder, whose `collectionGroups` is the same list the
+ * per-row strategy inventories. Construction dials nothing; the chat's throw
+ * is the same never-called guard the per-group plan's stub carries.
+ */
+const collectionGroupsOf = (schema: z.ZodObject): readonly string[] =>
+  schemaInventory({
+    target: {
+      name: "ribo-inspect",
+      extractionSchema: schema,
+      instructions: "",
+      examples: [],
+    } as ExtractionTarget<Record<string, unknown>>,
+    chat: {
+      complete: (request: ChatRequest) => {
+        throw new Error(
+          `schema inspect's collection-group walk made a chat call it must never make ` +
+            `(schema name "${request.responseFormat.json_schema.name}")`,
+        );
+      },
+    },
+    model: "ribo-inspect",
+  }).collectionGroups;
 
 /** Planned measurements and the identity computed by core for the same parsed plan. */
 export interface PlannedReportInput {
@@ -87,6 +112,7 @@ export function assembleReport(
     cliVersion,
     coreVersion,
     schemaFingerprint: schemaFingerprint(document),
+    collectionGroups: [...collectionGroupsOf(schema)],
     leafCount: entries.length,
     splitCaps: {
       maxSerializedCharsPerGroup: splitCaps.maxSerializedCharsPerGroup ?? null,

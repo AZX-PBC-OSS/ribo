@@ -170,10 +170,14 @@ lands on stdout only once every arm's record is on disk.
   subscription, preflighted with `<binary> --version` before the run starts, and need no key.
 - **`--model`** is required for every backend; it is the id every call carries, and it is what the
   spend estimate prices.
-- **Strategies and ladders.** `--strategy` names one arm: `single-shot`, `per-group`,
+- **Strategies and ladders.** `--strategy` names one arm: `single-shot`, `per-group`, `per-row`,
   `presence-narrowed` or `planned`. A comma-separated value is that arm's ordered fallback ladder —
   `--strategy single-shot,per-group` runs per-group only when single-shot fails terminally. Repeat
   the flag to measure more arms; a multi-arm run prints a cross-arm comparison summary to stderr.
+  `per-row` inventories every collection's rows first — one whole-schema call — then fills each
+  list batched, every reply element keyed by its row id; pick it when several lists' rows must not
+  mix, and expect one inventory call plus one call per split piece (the same counts `ribo schema
+inspect` reports), with the same instance cap the per-group anchor enforces.
 - **The planned strategy.** `--strategy planned --plan <path>` executes a reviewed schema plan's
   pieces as the call layout. Two refusal directions, both before any work: **planned without `--plan`**
   is refused — the strategy has nothing to execute — and **`--plan` without a planned rung** is
