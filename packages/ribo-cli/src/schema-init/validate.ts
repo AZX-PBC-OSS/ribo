@@ -157,6 +157,12 @@ function validateLeaf(
   problems: string[],
 ): void {
   validateEvidence(leaf.evidence, `${path}.evidence`, samples, problems);
+  if (leaf.format !== undefined && leaf.kind !== "string") {
+    problems.push(`${path}.format: the date format is supported only on string leaves`);
+  }
+  if (leaf.freeText === true && leaf.kind !== "string") {
+    problems.push(`${path}.freeText: free text is supported only on string leaves`);
+  }
   if (leaf.enum === undefined) return;
   if (leaf.kind !== "string") {
     problems.push(`${path}.enum: enums are supported only on string leaves`);

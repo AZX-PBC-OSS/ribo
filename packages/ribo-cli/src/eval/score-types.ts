@@ -22,7 +22,14 @@ import type { EvalJsonValue } from "./types.js";
  * to what the schema allows, are neither right nor wrong.
  * @category Eval
  */
-export const EVAL_VERDICTS = ["correct", "wrong", "missed", "hallucinated", "unscorable"] as const;
+export const EVAL_VERDICTS = [
+  "correct",
+  "wrong",
+  "missed",
+  "hallucinated",
+  "answered",
+  "unscorable",
+] as const;
 
 /**
  * One verdict.
@@ -33,10 +40,17 @@ export type EvalVerdict = (typeof EVAL_VERDICTS)[number];
 /**
  * The verdicts one row of a collection leaf can carry. A row is never
  * unscorable: unscorability is a property of the leaf's expectation, which
- * the cell already carries.
+ * the cell already carries. `answered` is the free-text presence verdict —
+ * the row produced a value where one was expected, wording aside.
  * @category Eval
  */
-export const EVAL_ROW_VERDICTS = ["correct", "wrong", "missed", "hallucinated"] as const;
+export const EVAL_ROW_VERDICTS = [
+  "correct",
+  "wrong",
+  "missed",
+  "hallucinated",
+  "answered",
+] as const;
 
 /**
  * One row verdict.
@@ -145,6 +159,14 @@ export interface EvalCell {
    * the cell, so an empty `rows` never stands in for the cell.
    */
   readonly rows?: readonly EvalRowJudgement[];
+  /**
+   * True when the leaf is a manifest-declared free-text leaf: its cell is
+   * judged on presence only — `answered` where one is expected, never
+   * `wrong` — and counts in its own total, never in accuracy. Written only
+   * for such leaves, so a corpus with no free-text declarations writes no
+   * member and its cells stay byte-identical.
+   */
+  readonly freeText?: true;
 }
 
 /**
@@ -207,6 +229,8 @@ export interface EvalScoreTotals {
   readonly judged: number;
   /** The judged cells where the run produced a value. */
   readonly answered: number;
+  /** The judged free-text judgements — presence-only, counted here and never in accuracy. */
+  readonly freeText: number;
   /** Coverage: answered over judged. Null when nothing was judged. */
   readonly answerRate: number | null;
   /** Quality of what was said: correct over answered. Null when nothing was answered. */
@@ -214,6 +238,39 @@ export interface EvalScoreTotals {
   /** Quality of the whole run: correct over judged. Null when nothing was judged. */
   readonly accuracyOverAll: number | null;
 }
+
+/**
+ * The scoring rules a corpus declares: how its leaves are judged, beyond the
+ * schema. Both members default — `dateOrder` to `"month-first"`, `freeText`
+ * to empty — so a corpus with no manifest block scores under the default
+ * rules.
+ * @category Eval
+ */
+export interface EvalScoringRules {
+  /** The order numeric slash dates read in on a `format: "date"` leaf. */
+  readonly dateOrder: "month-first" | "day-first";
+  /** The leaf paths judged on presence only. */
+  readonly freeText: readonly string[];
+}
+
+/** The default rules: month-first dates and no free-text leaves. */
+export const DEFAULT_SCORING_RULES: EvalScoringRules = {
+  dateOrder: "month-first",
+  freeText: [],
+};
+
+/** The scoring rules a corpus's manifest declares, defaults filled in. */
+export const scoringRulesOf = (
+  scoring:
+    | {
+        readonly dateOrder?: "month-first" | "day-first";
+        readonly freeText?: readonly string[];
+      }
+    | undefined,
+): EvalScoringRules => ({
+  dateOrder: scoring?.dateOrder ?? DEFAULT_SCORING_RULES.dateOrder,
+  freeText: scoring?.freeText ?? DEFAULT_SCORING_RULES.freeText,
+});
 
 /**
  * A scored run: the leaf set, one scored case per corpus case, and the

@@ -838,6 +838,7 @@ function renderArmTotals(arm: number, settings: EvalSettings, totals: EvalScoreT
     `${totals.judged === 1 ? "cell" : "cells"} (answered ${totals.answered}): ` +
     `correct ${totals.correct}, wrong ${totals.wrong}, missed ${totals.missed}, ` +
     `hallucinated ${totals.hallucinated}, unscorable ${totals.unscorable}; ` +
+    `free text (presence only) ${totals.freeText}; ` +
     `answer rate ${rate(totals.answerRate)}, accuracy over answered ${rate(totals.accuracyOverAnswered)}, ` +
     `accuracy over all ${rate(totals.accuracyOverAll)}`
   );

@@ -43,6 +43,8 @@ const proposal = {
           evidence: { source: "field-notes", quote: "Address: 1 Main Street" },
           // The strict wire form lists every member; an absent optional one arrives as null.
           optional: null,
+          format: null,
+          freeText: null,
           enum: null,
         },
       },
@@ -483,6 +485,8 @@ test("the eval handoff recommends per-row exactly when the draft has collection 
                     description: "The system's name.",
                     evidence: { source: "field-notes", quote: "1 Main Street" },
                     optional: null,
+                    format: null,
+                    freeText: null,
                     enum: null,
                   },
                 },

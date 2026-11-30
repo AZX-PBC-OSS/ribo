@@ -79,6 +79,8 @@ const VERDICT_BUCKET = {
   wrong: "fault",
   hallucinated: "fault",
   unscorable: "excused",
+  // A free-text presence answer found its value — wording aside, it is there.
+  answered: "captured",
 };
 
 const BUCKET_ORDER = ["absent", "captured", "excused", "short", "fault"];
@@ -535,7 +537,13 @@ ${claims.join("\n")}
         : ""
     }
     <dt>Corpus</dt>
-    <dd><code>${safe(run.corpus.name)}</code> &middot; ${nCases} captures &middot; ${nFields} fields &middot; ${t.judged} slots</dd>
+    <dd><code>${safe(run.corpus.name)}</code> &middot; ${nCases} captures &middot; ${nFields} fields &middot; ${t.judged} slots</dd>${
+      t.freeText > 0
+        ? `
+    <dt>Free text</dt>
+    <dd>${t.freeText} presence-only slots &mdash; in the answer rate, never in an accuracy</dd>`
+        : ""
+    }
   </dl>
 </section>`;
 }
@@ -899,12 +907,25 @@ function method(run) {
     <dd>${t.answered} &divide; ${t.judged}. The ${t.judged} is every slot the corpus judged — one per field
       per capture. The ${t.answered} are those where the run produced a value; a declared absence the
       run left blank is judged, and judged right, but it is not an answer.</dd>
+    <dt>Free text (presence only)</dt>
+    <dd>${t.freeText} slots judged on presence alone. They count toward the answer rate and in
+      their own total, and enter neither accuracy &mdash; wording is not judged.</dd>
     <dt>Accuracy over answered</dt>
-    <dd>${t.correct} &divide; ${t.answered}: answered slots where the model picked the right value. The
-      strong evidence — the model committed, and committed correctly.</dd>
+    <dd>${
+      t.freeText > 0
+        ? `The record's rate over the answered slots that count for accuracy &mdash; the
+      free-text presence judgements (${t.freeText}) are excluded from both sides.`
+        : `${t.correct} &divide; ${t.answered}: answered slots where the model picked the right value. The
+      strong evidence &mdash; the model committed, and committed correctly.`
+    }</dd>
     <dt>Accuracy over all</dt>
-    <dd>${t.correct} &divide; ${t.judged}: every judged slot, correct blanks included. Weaker evidence per
-      slot than accuracy over answered, because a blank is the easy answer.</dd>
+    <dd>${
+      t.freeText > 0
+        ? `The record's rate over the judged slots that count for accuracy &mdash; the
+      free-text presence judgements (${t.freeText}) are excluded from both sides.`
+        : `${t.correct} &divide; ${t.judged}: every judged slot, correct blanks included. Weaker evidence per
+      slot than accuracy over answered, because a blank is the easy answer.`
+    }</dd>
     <dt>What this does not tell you</dt>
     <dd>${nCases} captures, all from one corpus. These are measurements of this corpus. They are a
       floor observed under these conditions &mdash; not a bound, not a forecast, and not a

@@ -44,24 +44,42 @@ export function computeTotals(cases: readonly ScoredCase[]): EvalScoreTotals {
   let unscorable = 0;
   let answered = 0;
   let correctAnswered = 0;
+  let freeText = 0;
+  let accuracyJudged = 0;
+  let accuracyAnswered = 0;
   for (const entry of cases) {
     for (const cell of Object.values(entry.cells)) {
+      // A free-text cell's judgements count once, in their own total: they
+      // keep the judged/answered/answer-rate denominators company but never
+      // enter an accuracy numerator or denominator — presence is not wording.
+      const presenceOnly = cell.freeText === true;
       for (const judgement of evalCellJudgements(cell)) {
-        if (judgement.verdict === "correct") correct += 1;
-        else if (judgement.verdict === "wrong") wrong += 1;
-        else if (judgement.verdict === "missed") missed += 1;
-        else if (judgement.verdict === "hallucinated") hallucinated += 1;
-        else unscorable += 1;
-        if (judgement.verdict === "unscorable" || judgement.got === null) continue;
+        if (judgement.verdict === "unscorable") {
+          unscorable += 1;
+          continue;
+        }
+        if (presenceOnly) {
+          freeText += 1;
+        } else {
+          accuracyJudged += 1;
+          if (judgement.verdict === "correct") {
+            correct += 1;
+            // The accuracy over what was said counts the correct cells AMONG
+            // the answered ones: a correct cell that abstained (a
+            // declared-absent leaf the run left alone) is correct, but it was
+            // never said.
+            if (judgement.got !== null) correctAnswered += 1;
+          } else if (judgement.verdict === "wrong") wrong += 1;
+          else if (judgement.verdict === "missed") missed += 1;
+          else hallucinated += 1;
+        }
+        if (judgement.got === null) continue;
         answered += 1;
-        // The accuracy over what was said counts the correct cells AMONG the
-        // answered ones: a correct cell that abstained (a declared-absent leaf
-        // the run left alone) is correct, but it was never said.
-        if (judgement.verdict === "correct") correctAnswered += 1;
+        if (!presenceOnly) accuracyAnswered += 1;
       }
     }
   }
-  const judged = correct + wrong + missed + hallucinated;
+  const judged = correct + wrong + missed + hallucinated + freeText;
   return {
     cases: cases.length,
     correct,
@@ -71,8 +89,9 @@ export function computeTotals(cases: readonly ScoredCase[]): EvalScoreTotals {
     unscorable,
     judged,
     answered,
+    freeText,
     answerRate: rate(answered, judged),
-    accuracyOverAnswered: rate(correctAnswered, answered),
-    accuracyOverAll: rate(correct, judged),
+    accuracyOverAnswered: rate(correctAnswered, accuracyAnswered),
+    accuracyOverAll: rate(correct, accuracyJudged),
   };
 }

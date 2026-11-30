@@ -91,3 +91,28 @@ test("a scalar-cell difference renders no row counts", () => {
   const out = render(scalar, scalar);
   expect(out).not.toContain("matched");
 });
+
+test("an answered free-text row counts as matched, not extra or missing", () => {
+  const left: EvalRunRecordCell = {
+    verdict: "answered",
+    expected: "The homeowner pays.",
+    got: ["Differently worded."],
+    origin: "explicit",
+    freeText: true,
+    rows: rows(["answered"]),
+  };
+  const right: EvalRunRecordCell = {
+    verdict: "missed",
+    expected: "The homeowner pays.",
+    got: null,
+    origin: "explicit",
+    freeText: true,
+    rows: rows(["missed"]),
+  };
+  const out = render(left, right);
+  expect(out).toContain("matched 1");
+  expect(out).toContain("wrong 0");
+  expect(out).toContain("extra 0");
+  expect(out).toContain("missing 1");
+  expect(out).toContain("left:  answered");
+});

@@ -16,6 +16,7 @@ import type {
   OperatorDirectoryOutputResult,
   WriteOperatorDirectoryOutputOptions,
 } from "../operator/output.js";
+import type { SchemaInitNodeDeclaration, SchemaInitProposal } from "./proposal.js";
 import type { SchemaInitOpenApiObject } from "./render.js";
 import type { SchemaInitSample } from "./samples.js";
 import { indexSchemaInitSamples } from "./validate.js";
@@ -105,21 +106,51 @@ function caseEntries(sample: SchemaInitSample): readonly OperatorDirectoryEntry[
   ];
 }
 
+/**
+ * The leaf paths the draft marked free text, in declaration order. Only the
+ * marks the model actually made are collected; nothing is inferred.
+ * @param proposal - The validated draft proposal.
+ * @returns The free-text leaf paths, in declaration order.
+ */
+export function freeTextLeafPaths(proposal: SchemaInitProposal): readonly string[] {
+  const out: string[] = [];
+  const walk = (node: SchemaInitNodeDeclaration, path: string): void => {
+    if (node.kind === "object") {
+      for (const property of node.properties) {
+        walk(property.node, path.length === 0 ? property.name : `${path}.${property.name}`);
+      }
+      return;
+    }
+    if (node.kind === "collection") {
+      for (const property of node.items.properties) {
+        walk(property.node, `${path}.${property.name}`);
+      }
+      return;
+    }
+    if (node.freeText === true) out.push(path);
+  };
+  walk(proposal.root, "");
+  return out;
+}
+
 /** Build the complete staged tree from explicit metadata and loaded source records. */
 export function schemaInitCorpusEntries(
   artifact: string,
   samples: readonly SchemaInitSample[],
   metadata: SchemaInitCorpusMetadata,
+  proposal?: SchemaInitProposal,
 ): readonly OperatorDirectoryEntry[] {
   indexSchemaInitSamples(samples);
   if (metadata.name.trim().length === 0) {
     throw new OperatorError("the corpus name must not be empty (fix: pass --corpus-name)");
   }
+  const freeText = proposal === undefined ? [] : freeTextLeafPaths(proposal);
   const manifest = CorpusManifestSchema.parse({
     name: metadata.name,
     schema: "schema.json",
     provenance: metadata.provenance,
     prompt: { instructions: "" },
+    ...(freeText.length === 0 ? {} : { scoring: { freeText: [...freeText] } }),
   });
   const ordered = [...samples].sort((left, right) =>
     left.name < right.name ? -1 : left.name > right.name ? 1 : 0,
@@ -156,11 +187,12 @@ export async function writeSchemaInitCorpus(
   samples: readonly SchemaInitSample[],
   metadata: SchemaInitCorpusMetadata,
   options: WriteSchemaInitCorpusOptions = {},
+  proposal?: SchemaInitProposal,
 ): Promise<OperatorDirectoryOutputResult> {
   return writeOperatorDirectoryOutput(
     {
       out,
-      entries: schemaInitCorpusEntries(artifact, samples, metadata),
+      entries: schemaInitCorpusEntries(artifact, samples, metadata, proposal),
       ...(options.review === undefined ? {} : { review: options.review }),
     },
     options,

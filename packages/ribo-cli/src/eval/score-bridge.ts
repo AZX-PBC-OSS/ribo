@@ -14,11 +14,17 @@
  *   writes the other lists the second as an alternative;
  * - the numeric fold — two values that both parse to the same finite number;
  * - the boolean fold — booleans by strict equality, and the string that
- *   spells one.
+ *   spells one;
+ * - the date fold — opt-in, only on a string leaf whose schema declares
+ *   `format: "date"`: two values that parse under the documented date forms
+ *   and name the same calendar date (`score-dates.ts`).
  *
  * The enum rule is not a fold: an enum's members come from the schema, and
  * the scorer reads them from the one field inventory.
  */
+import type { LeafInventoryEntry } from "@azx/ribo-core";
+
+import { sameCalendarDate } from "./score-dates.js";
 import { parseNumberish } from "./score-numbers.js";
 
 /** The trailing punctuation the string fold strips. */
@@ -85,6 +91,41 @@ export function sameAnswer(left: unknown, right: unknown): boolean {
     return sameObject(left, right);
   }
   return false;
+}
+
+/**
+ * Are two values the same answer, under the leaf's own declaration and the
+ * corpus's scoring rules?
+ *
+ * The date fold is opt-in and leaf-scoped: only a string leaf whose schema
+ * declares `format: "date"` compares as calendar dates, and only when both
+ * sides parse under the documented forms. Either side failing to parse falls
+ * through to the existing numeric/string/boolean folds — an unparseable date
+ * is compared as the string it is, never silently equal. A leaf with no date
+ * format never date-folds: plain strings compare by the string fold alone.
+ * @param left - The first value.
+ * @param right - The second value.
+ * @param leaf - The leaf's inventory entry, when one is at hand.
+ * @param dateOrder - The order numeric slash dates read in.
+ * @returns Whether the two are the same answer.
+ * @category Eval
+ */
+export function sameAnswerUnderRules(
+  left: unknown,
+  right: unknown,
+  leaf: LeafInventoryEntry | undefined,
+  dateOrder: "month-first" | "day-first",
+): boolean {
+  if (
+    leaf?.kind === "string" &&
+    leaf.format === "date" &&
+    typeof left === "string" &&
+    typeof right === "string"
+  ) {
+    const dates = sameCalendarDate(left, right, dateOrder);
+    if (dates !== undefined) return dates;
+  }
+  return sameAnswer(left, right);
 }
 
 /**

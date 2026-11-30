@@ -60,6 +60,12 @@ export interface LeafInventoryEntry {
   readonly values?: readonly LeafValue[];
   /** True iff the leaf lives below one or more `ZodArray` collections. */
   readonly inArray: boolean;
+  /**
+   * The JSON Schema `format` the leaf declares, as zod's own string-format
+   * property reports it — `"date"` for a calendar-date string. Present only
+   * when the schema declares one; a plain string carries none.
+   */
+  readonly format?: string;
 }
 
 /**
@@ -121,12 +127,20 @@ const walkField = (
         `${element.constructor.name} element — model the element as an object.`,
     );
   }
+  const kind = readLeafKind(stripped);
+  // zod exposes the declared string format as a public property (null when
+  // none); only the ZodString narrowing carries it, so read it there.
+  const format =
+    kind === "string" && stripped instanceof z.ZodString && typeof stripped.format === "string"
+      ? stripped.format
+      : undefined;
   out.push({
     path,
-    kind: readLeafKind(stripped),
+    kind,
     description: stripped.description,
     values: readLeafValues(stripped),
     inArray,
+    ...(format === undefined ? {} : { format }),
   });
 };
 

@@ -37,6 +37,23 @@ describe("walkLeafInventory descriptions", () => {
     expect(byPath.get("yearBuilt")?.description).toBe("year the home was built");
   });
 
+  test("a leaf declaring format date carries it, and a plain string carries none", () => {
+    const entries = walkLeafInventory(
+      converted({
+        type: "object",
+        properties: {
+          when: { type: "string", format: "date", description: "the visit date" },
+          who: { type: "string", description: "who was home" },
+        },
+      }),
+    );
+    const byPath = new Map(entries.map((entry) => [entry.path, entry]));
+    expect(byPath.get("when")?.kind).toBe("string");
+    expect(byPath.get("when")?.format).toBe("date");
+    expect(byPath.get("who")?.kind).toBe("string");
+    expect(byPath.get("who")?.format).toBeUndefined();
+  });
+
   test("a required nullable leaf's description keeps surfacing from the outermost wrapper", () => {
     const schema = converted({
       type: "object",

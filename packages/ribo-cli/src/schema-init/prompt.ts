@@ -21,7 +21,10 @@ const request = (model: string, instructions: string): ChatRequest => ({
         "properties array of {name, node} entries. Every leaf has evidence {source, quote}; " +
         "optional is for leaves only. String leaves may have a conservative enum only when the " +
         "evidence supports a useful closed vocabulary; otherwise omit it. Every enum member " +
-        "needs its own evidence, and no member may be invented. Never declare unions, scalar " +
+        "needs its own evidence, and no member may be invented. A string leaf whose value is a " +
+        'calendar date declares format: "date". A string leaf whose value is a sentence or ' +
+        "free-phrased answer — wording varies from one document to the next — declares " +
+        "freeText: true, meaning it is judged on presence only. Never declare unions, scalar " +
         "arrays, arbitrary JSON Schema keywords, null types or provenance envelopes.",
     },
     { role: "user", content: instructions },

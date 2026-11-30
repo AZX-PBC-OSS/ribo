@@ -43,6 +43,8 @@ const invalidReply = JSON.stringify({
           evidence: { source: "field-notes", quote: "this quote is absent" },
           // The strict wire form lists every member; an absent optional one arrives as null.
           optional: null,
+          format: null,
+          freeText: null,
           enum: null,
         },
       },

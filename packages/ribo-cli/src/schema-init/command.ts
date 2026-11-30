@@ -482,11 +482,18 @@ export async function runSchemaInitCommand(
 
   let corpusOutput: OperatorDirectoryOutputResult | undefined;
   if (flags.corpus !== undefined && corpusMetadata !== undefined) {
-    corpusOutput = await writeSchemaInitCorpus(flags.corpus, artifact, samples, corpusMetadata, {
-      cwd,
-      stderr,
-      ...(dependencies.directoryFs === undefined ? {} : { fs: dependencies.directoryFs }),
-    });
+    corpusOutput = await writeSchemaInitCorpus(
+      flags.corpus,
+      artifact,
+      samples,
+      corpusMetadata,
+      {
+        cwd,
+        stderr,
+        ...(dependencies.directoryFs === undefined ? {} : { fs: dependencies.directoryFs }),
+      },
+      draft.proposal,
+    );
   }
   let output: Awaited<ReturnType<typeof writeOperatorOutput>>;
   try {

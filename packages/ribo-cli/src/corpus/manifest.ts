@@ -92,6 +92,26 @@ export const CorpusCombineOptionsSchema = z.strictObject({
 export type CorpusCombineOptions = z.infer<typeof CorpusCombineOptionsSchema>;
 
 /**
+ * The corpus's scoring declarations: how the scorer judges its leaves, beyond
+ * what the schema itself says. Both members default — `dateOrder` to
+ * `"month-first"`, `freeText` to empty — and a manifest declaring neither
+ * scores exactly as one without the block.
+ * @category Eval
+ */
+export const CorpusScoringSchema = z.strictObject({
+  /** The order numeric slash dates read in: `"month-first"` (the default) or `"day-first"`. */
+  dateOrder: z.enum(["month-first", "day-first"]).optional(),
+  /** The leaf paths judged on presence only — sentence-valued leaves, never scored on wording. */
+  freeText: z.array(z.string().min(1)).optional(),
+});
+
+/**
+ * The corpus's scoring declarations, as the manifest declares them.
+ * @category Eval
+ */
+export type CorpusScoring = z.infer<typeof CorpusScoringSchema>;
+
+/**
  * The corpus manifest — the corpus's declaration of its name, its schema
  * reference, its provenance and its prompt inputs.
  * @category Eval
@@ -107,6 +127,8 @@ export const CorpusManifestSchema = z.strictObject({
   prompt: CorpusPromptInputsSchema,
   /** How a case's inputs are joined into the one text the model reads. */
   combine: CorpusCombineOptionsSchema.optional(),
+  /** How the scorer judges the schema's leaves, beyond what the schema declares. */
+  scoring: CorpusScoringSchema.optional(),
   /** Free text for a human reader; nothing reads it. */
   description: z.string().optional(),
 });

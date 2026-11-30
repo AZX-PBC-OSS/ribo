@@ -115,7 +115,7 @@ test("ribo compare --json emits the versioned contract, and carries no escape by
   expect(result.status).toBe(0);
   expect(result.stdout).not.toContain("\x1b");
   const report = EvalCompareReportSchema.parse(JSON.parse(result.stdout));
-  expect(report.contractVersion).toBe(2);
+  expect(report.contractVersion).toBe(3);
   expect(report.corpusOverride).toBe(false);
   expect(report.axes).toEqual(["settings"]);
   expect(report.leafPaths).toHaveLength(4);

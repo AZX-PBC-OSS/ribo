@@ -45,7 +45,9 @@ const rowCountsText = (cell: EvalRunRecordCell): string => {
   const rows = cell.rows;
   if (rows === undefined || rows.length === 0) return "";
   const count = (verdict: string): number => rows.filter((row) => row.verdict === verdict).length;
-  const matched = count("correct") + count("wrong");
+  // An `answered` row is a free-text row that found its value — presence,
+  // not wording — so it pairs with the matched rows, never with the faults.
+  const matched = count("correct") + count("wrong") + count("answered");
   return (
     ` — rows matched ${matched}, wrong ${count("wrong")}, extra ${count("hallucinated")}, ` +
     `missing ${count("missed")}`
@@ -68,6 +70,7 @@ const totalsText = (totals: EvalScoreTotals): string =>
     `unscorable=${totals.unscorable}`,
     `judged=${totals.judged}`,
     `answered=${totals.answered}`,
+    `freeText=${totals.freeText}`,
   ].join(" ");
 
 /**

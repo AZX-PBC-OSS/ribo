@@ -15,7 +15,9 @@
  * - unmentioned, or an expectation the schema cannot hold — `unscorable`,
  *   with the reason;
  * - a pending proposal — unscorable with the reason, whatever the run
- *   produced: an unreviewed answer is never a measurement (R5, ADR 0049).
+ *   produced: an unreviewed answer is never a measurement (R5, ADR 0049);
+ * - a manifest-declared free-text leaf — presence only: a value where one is
+ *   expected is `answered`, never `wrong` (no wording judgement).
  *
  * A leaf under a collection is judged per row instead — `score-rows.ts` — so
  * this module judges scalar leaves only.
@@ -28,8 +30,8 @@
 import type { LeafInventoryEntry } from "@azx/ribo-core";
 
 import type { ResolvedExpectation } from "../corpus.js";
-import { sameAnswer } from "./score-bridge.js";
-import type { EvalCell, EvalCellReview } from "./score-types.js";
+import { sameAnswer, sameAnswerUnderRules } from "./score-bridge.js";
+import type { EvalCell, EvalCellReview, EvalScoringRules } from "./score-types.js";
 import type { EvalJsonValue } from "./types.js";
 
 /**
@@ -136,13 +138,18 @@ export function judgeLeaf(params: {
    * earlier output (D10).
    */
   readonly withReview?: boolean;
+  /** The corpus's scoring rules; defaults when the manifest declares no block. */
+  readonly rules?: EvalScoringRules;
 }): EvalCell {
   const { leaf, expectation } = params;
+  const rules = params.rules;
+  const freeText = rules?.freeText.includes(leaf.path) === true;
   const value = params.produced[0];
   const base = {
     expected: expectation.status === "asserted" ? toJsonValue(expectation.value) : null,
     got: value ?? null,
     origin: expectation.origin,
+    ...(freeText ? { freeText: true as const } : {}),
     ...(expectation.status === "unmentioned" || expectation.sourceSpan === undefined
       ? {}
       : { sourceSpan: expectation.sourceSpan }),
@@ -157,6 +164,15 @@ export function judgeLeaf(params: {
     // labelled with the reason — a reader sees what WOULD have been judged.
     return { ...base, verdict: "unscorable", reason: "unreviewed-proposal" };
   }
+  // Free text is presence-only: wording is never judged. A value where one
+  // is expected is answered (never wrong); the absence rules stand.
+  if (freeText) {
+    if (expectation.status === "declared-absent") {
+      if (value !== undefined) return { ...base, verdict: "hallucinated" };
+      return { ...base, verdict: params.caseFailed === true ? "missed" : "correct" };
+    }
+    return { ...base, verdict: value === undefined ? "missed" : "answered" };
+  }
   if (expectation.status === "declared-absent") {
     if (value !== undefined) return { ...base, verdict: "hallucinated" };
     // A failed case never chose silence: its absent leaves are missed, not
@@ -167,8 +183,11 @@ export function judgeLeaf(params: {
     return { ...base, verdict: "unscorable", reason: "incomparable-expectation" };
   }
   if (value === undefined) return { ...base, verdict: "missed" };
+  const dateOrder = rules?.dateOrder ?? "month-first";
+  const matches = (expected: unknown): boolean =>
+    sameAnswerUnderRules(value, expected, leaf, dateOrder);
   const matched =
-    sameAnswer(value, expectation.value) ||
-    expectation.alternatives.some((alternative) => sameAnswer(value, alternative));
+    matches(expectation.value) ||
+    expectation.alternatives.some((alternative) => matches(alternative));
   return { ...base, verdict: matched ? "correct" : "wrong" };
 }
