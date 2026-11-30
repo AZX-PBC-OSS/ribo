@@ -1,0 +1,49 @@
+{
+  "type": "object",
+  "description": "A service visit noted in the field.",
+  "properties": {
+    "upgrades": {
+      "type": "array",
+      "description": "The upgrade measures the visit covers.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "measure": {
+            "type": "string",
+            "description": "The upgrade measure named in the note.",
+            "nullable": true
+          },
+          "cost": {
+            "type": "number",
+            "description": "The measure's cost, as the note states it.",
+            "nullable": true
+          },
+          "crew": {
+            "type": "string",
+            "description": "The crew that did the work.",
+            "nullable": true
+          },
+          "hours": {
+            "type": "number",
+            "description": "The hours the work took.",
+            "nullable": true
+          }
+        },
+        "required": ["measure", "cost", "crew", "hours"]
+      }
+    },
+    "site": {
+      "type": "object",
+      "description": "The site the visit happened at.",
+      "properties": {
+        "siteName": {
+          "type": "string",
+          "description": "The site's own name, as the note spells it.",
+          "nullable": true
+        }
+      },
+      "required": ["siteName"]
+    }
+  },
+  "required": ["upgrades", "site"]
+}

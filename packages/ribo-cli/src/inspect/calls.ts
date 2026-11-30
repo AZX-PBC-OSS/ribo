@@ -1,4 +1,4 @@
-import { perGroupPlan } from "@azx/ribo-core";
+import { perGroupCallCount, perGroupPlan } from "@azx/ribo-core";
 import type {
   ChatClient,
   ChatRequest,
@@ -34,9 +34,12 @@ export interface CallsReport {
    */
   singleShotReason?: string;
   /**
-   * The number of entries in the real `perGroupPlan`: one per group's piece
-   * (a partitioned group contributes its part count) plus the unwrapped `""`
-   * entry when present. `null` when the plan could not be built — with the
+   * The calls per attempt the per-group arm makes: one per group's piece (a
+   * partitioned group contributes its part count) plus the unwrapped `""`
+   * entry when present, plus ONE inventory call per partitioned collection
+   * group — the eval arm anchors every one on the schema-driven inventory
+   * (ADR 0053), whose pieces share a row list instead of deciding the count
+   * themselves. `null` when the plan could not be built — with the
    * construction's thrown reason carried in {@link perGroupReason}.
    */
   perGroup: number | null;
@@ -121,26 +124,6 @@ const neverCalledChat = (): ChatClient => ({
 });
 
 /**
- * The plan's entry count: one per group key (an array entry is a partitioned
- * key — its parts each make a call) plus the unwrapped `""` entry when the
- * schema is mixed or flat (ADR 0023). The same counting
- * `describe-extraction-agreement.test.ts` runs against the real extractor.
- */
-const planCallCount = (plan: {
-  readonly groups: Record<string, unknown>;
-  readonly unwrapped?: unknown;
-}): number => {
-  let count = 0;
-  for (const entry of Object.values(plan.groups)) {
-    count += Array.isArray(entry) ? entry.length : 1;
-  }
-  if (plan.unwrapped !== undefined) {
-    count += Array.isArray(plan.unwrapped) ? plan.unwrapped.length : 1;
-  }
-  return count;
-};
-
-/**
  * The split configuration `perGroupPlan` is built under — the same caps the
  * report's split was described under, so the count and the pieces cannot
  * disagree.
@@ -217,6 +200,17 @@ export function describeCalls(
         } as ExtractionTarget<Record<string, unknown>>,
         chat: neverCalledChat(),
         model: "ribo-inspect",
+        // The eval arm always anchors (ADR 0053), so the count is read off an
+        // anchored plan. The provider's callback is the plan-construction
+        // invariant's twin: reachable only at extract time, never here.
+        anchorInventory: {
+          inventory: (): never => {
+            throw new Error(
+              "the anchored per-group plan made an inventory call it must never make — " +
+                "the call count is read without a model",
+            );
+          },
+        },
         ...(splitCaps.maxNullableUnionsPerGroup === undefined
           ? {}
           : { maxNullableUnionsPerGroup: splitCaps.maxNullableUnionsPerGroup }),
@@ -224,7 +218,12 @@ export function describeCalls(
           ? {}
           : { maxSerializedCharsPerGroup: splitCaps.maxSerializedCharsPerGroup }),
       });
-      perGroup = planCallCount(plan);
+      // Core's own arithmetic over the real plan: one call per piece, plus
+      // one inventory call per anchored partitioned collection group. The
+      // anchor option the eval arm always passes is passed here too, so the
+      // count is read off the same plan the run builds — never a CLI-side
+      // re-derivation.
+      perGroup = perGroupCallCount(plan);
     } catch (error) {
       // The stub's own error is a construction bug, not a schema fact —
       // rethrow so it fails loudly; everything else is the plan's real

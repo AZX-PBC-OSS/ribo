@@ -142,6 +142,21 @@ version 1, on the `planFingerprint` precedent: a run over a corpus that holds no
 neither, so every existing record stays byte-identical to the earlier format's output. The schema
 is strict, so an older reader refuses a record carrying them rather than misreading it.
 
+## The per-group arm's inventory anchor
+
+The per-group arm anchors every collection group the split cuts across more than one call on one
+schema-driven inventory pass (ADR 0053). The anchor exists because each piece's call, left to
+itself, decides how many rows the list has — and the pieces' answers recombine by position, so two
+calls that disagree on the count failed the merge outright, and two that agreed in a different
+order would have misaligned every row silently. With the anchor, one inventory call lists the
+rows once and every piece's reply keys its elements to those rows, so the rows stay aligned no
+matter what each piece's own reply looked like.
+
+The anchor is not a setting — it is what the arm does. A group whose inventory finds more rows
+than the instance cap allows refuses that case with the cap and the count named, rather than
+truncating the list; the cap exists so a runaway inventory fails loudly. A schema with no list
+too wide for one call runs exactly as it did before the anchor existed — same calls, same counts.
+
 ## Planned arms and record identity
 
 A `planned` arm executes a reviewed semantic plan ([Planning and authoring](/cli/planning)) and is

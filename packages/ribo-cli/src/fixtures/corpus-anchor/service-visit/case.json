@@ -1,0 +1,26 @@
+{
+  "id": "service-visit",
+  "inputs": [
+    {
+      "file": "input.txt",
+      "kind": "transcript"
+    }
+  ],
+  "expected": {
+    "site.siteName": {
+      "status": "asserted",
+      "value": "the bungalow",
+      "sourceSpan": "the bungalow"
+    },
+    "upgrades.measure": {
+      "status": "asserted",
+      "value": {
+        "0": "loft insulation",
+        "1": "heat pump",
+        "2": "solar PV",
+        "3": "battery storage"
+      },
+      "sourceSpan": "loft insulation"
+    }
+  }
+}

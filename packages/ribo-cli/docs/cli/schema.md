@@ -110,7 +110,11 @@ out.
 - **split caps** — the caps the partition was computed under: the nullable-union cap and the byte
   cap (off unless `--max-serialized-chars-per-group` sets one).
 - **single-shot / per-group / presence-narrowed / consensus / retry budget** — the call counts per
-  attempt each strategy costs, read off the same call model the spend estimate reads. Since report
+  attempt each strategy costs, read off the same call model the spend estimate reads. The
+  per-group count includes one inventory call for each collection group the split cuts across
+  more than one piece — the eval arm anchors every such group on a schema-driven inventory pass
+  whose row list the pieces share, so the rows stay aligned, and the inventory call is part of
+  what the run spends. Since report
   contract version 5, a count that is not a number is never a bare "unavailable": every unavailable
   count states the reason beside it, in the JSON report as a paired `*Reason` field and in the
   human rendering after an em dash. Single-shot is unavailable when the schema takes the per-group

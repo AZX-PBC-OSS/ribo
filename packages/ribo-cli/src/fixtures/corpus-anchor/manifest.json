@@ -1,0 +1,19 @@
+{
+  "name": "service-visit",
+  "schema": "schema.json",
+  "provenance": "synthetic",
+  "prompt": {
+    "instructions": "Read the technician's note and extract the upgrade measures the visit covers and the site's details.",
+    "examples": [
+      {
+        "transcript": "We fitted two measures: loft insulation and a heat pump.",
+        "fields": {
+          "upgrades.measure": "loft insulation",
+          "site.siteName": "the bungalow"
+        }
+      }
+    ],
+    "fieldDescriptions": "schema"
+  },
+  "description": "A synthetic corpus whose collection group partitions under a low nullable-union cap, for the per-group anchor's tests."
+}

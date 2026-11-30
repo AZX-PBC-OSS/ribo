@@ -5,6 +5,7 @@ import { enveloped } from "../../provenance/enveloped.js";
 import { SchemaParseError } from "../schema-parse-error.js";
 import type { ChatClient, ChatRequest } from "../../phases/chat-client.js";
 import type { ExtractionTarget } from "../extractor.js";
+import { perGroupCallCount, perGroupPlan } from "./per-group.js";
 import { perGroupExtractor } from "./per-group.js";
 import { schemaInventory } from "../scoped-instance/schema-inventory.js";
 import type { Roster } from "../inventory-types.js";
@@ -140,6 +141,133 @@ function anchorInventory(chat: ChatClient) {
 /** The request names a run made, in order. */
 const requestNames = (requests: readonly ChatRequest[]): string[] =>
   requests.map((r) => r.responseFormat.json_schema.name);
+
+test("the inventory callback receives the anchored group's key", async () => {
+  const groupKeys: string[] = [];
+  const { chat, requests } = stubChat((request) => {
+    const name = request.responseFormat.json_schema.name;
+    if (name === "demo-anchor-hvac-inventory") {
+      return JSON.stringify(hvacRoster((i) => (i === 0 ? "" : "distinct")));
+    }
+    if (name === "demo-anchor-hvac-fill-0-batched") return pieceAReply(4);
+    if (name === "demo-anchor-hvac-fill-1-batched") return pieceBReply(4);
+    if (name === "demo-anchor-site") {
+      return JSON.stringify({ site: { notes: env("south", "south") } });
+    }
+    throw new Error(`unexpected request: ${name}`);
+  });
+  const extractor = perGroupExtractor({
+    target,
+    chat,
+    model: "demo-model",
+    maxNullableUnionsPerGroup: 4,
+    anchorInventory: {
+      inventory: async (transcript, groupKey) => {
+        groupKeys.push(groupKey);
+        const scoped = schemaInventory({ target, chat, model: "demo-model", groups: [groupKey] });
+        return scoped.inventory(transcript);
+      },
+    },
+    delay: noDelay,
+  });
+
+  const result = await extractor.extract({ text: "the transcript", annotations: {} });
+  // One anchored group, and the key it was anchored under — the provider's
+  // own calls (the stub's schema names prove it) were scoped to that key.
+  expect(groupKeys).toEqual(["hvac"]);
+  expect(result.fields.hvac).toHaveLength(4);
+  expect(requestNames(requests)[0]).toBe("demo-anchor-hvac-inventory");
+});
+
+test("a group-scoped provider's inventory prompt and roster schema name only the anchored group", async () => {
+  // Two collection groups, one partitioning: the anchored group's inventory
+  // call must not carry the other collection's rows.
+  const waterHeaterValues = z.object({
+    fuel: z.string().nullable().optional(),
+    gallons: z.number().nullable().optional(),
+  });
+  const twoCollectionValues = z
+    .object({
+      hvac: z.array(hvacValues),
+      waterHeater: z.array(waterHeaterValues),
+      site: z.object({ notes: z.string().nullable().optional() }).strict(),
+    })
+    .strict();
+  const twoCollectionExtraction = enveloped(twoCollectionValues);
+  type TwoCollectionValues = z.infer<typeof twoCollectionValues>;
+  const twoCollectionTarget: ExtractionTarget<TwoCollectionValues> = {
+    name: "demo-scope",
+    extractionSchema: twoCollectionExtraction,
+    instructions: "Extract the hvac, waterHeater and site fields.",
+    examples: [],
+  };
+
+  const { chat, requests } = stubChat((request) => {
+    const name = request.responseFormat.json_schema.name;
+    if (name === "demo-scope-hvac-inventory") {
+      return JSON.stringify(hvacRoster((i) => (i === 0 ? "" : "distinct")));
+    }
+    if (name === "demo-scope-hvac-fill-0-batched") return pieceAReply(4);
+    if (name === "demo-scope-hvac-fill-1-batched") return pieceBReply(4);
+    if (name === "demo-scope-waterHeater") {
+      return JSON.stringify({
+        waterHeater: [{ fuel: env("Natural gas", "gas"), gallons: env(50, "50") }],
+      });
+    }
+    if (name === "demo-scope-site") {
+      return JSON.stringify({ site: { notes: env("south", "south") } });
+    }
+    throw new Error(`unexpected request: ${name}`);
+  });
+  const extractor = perGroupExtractor({
+    target: twoCollectionTarget,
+    chat,
+    model: "demo-model",
+    maxNullableUnionsPerGroup: 4,
+    anchorInventory: {
+      inventory: async (transcript, groupKey) => {
+        const scoped = schemaInventory({
+          target: twoCollectionTarget,
+          chat,
+          model: "demo-model",
+          groups: [groupKey],
+        });
+        return scoped.inventory(transcript);
+      },
+    },
+    delay: noDelay,
+  });
+
+  const result = await extractor.extract({ text: "the transcript", annotations: {} });
+  const inventory = requests.find(
+    (r) => r.responseFormat.json_schema.name === "demo-scope-hvac-inventory",
+  );
+  expect(inventory).toBeDefined();
+  const instructions = inventory!.messages.find((m) => m.role === "system")!.content;
+  const wireSchema = JSON.stringify(inventory!.responseFormat.json_schema.schema);
+  // The prompt and the roster schema are the anchored group's alone: the other
+  // collection's rows are not listed, so the call cannot grow with them.
+  expect(instructions).toContain("hvac");
+  expect(instructions).not.toContain("waterHeater");
+  expect(wireSchema).toContain("hvac");
+  expect(wireSchema).not.toContain("waterHeater");
+  expect(result.fields.hvac).toHaveLength(4);
+});
+
+test("the plan reports its anchored groups and the call count reads off them", () => {
+  const plan = perGroupPlan({
+    target,
+    chat: stubChat(() => {
+      throw new Error("plan construction must not dial");
+    }).chat,
+    model: "demo-model",
+    maxNullableUnionsPerGroup: 4,
+    anchorInventory: { inventory: async () => ({}) },
+  });
+  expect(plan.anchored).toEqual([{ key: "hvac", pieces: 2 }]);
+  // Two batched fills plus the one inventory call, plus the singleton group.
+  expect(perGroupCallCount(plan)).toBe(4);
+});
 
 // --- Without the option: the legacy merge failure names its cause. ------------
 
