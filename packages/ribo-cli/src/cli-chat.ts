@@ -197,6 +197,10 @@ export interface CliChatOptions {
    *  shape-conformance verdict. NOT fired when the CLI itself could not be run (see
    *  `CliUnavailableError`) — that is a harness problem, not a verdict on output shape. */
   readonly onShapeResult?: (result: CliShapeResult) => void;
+  /** Fired with every reply the CLI actually produced and this client rejected — no JSON
+   *  object, invalid JSON, or schema-invalid — verbatim, before the retry. NOT fired for a
+   *  crashed attempt, which produced no reply to keep. */
+  readonly onRejectedReply?: (reply: string) => void;
   /** Override `child_process.spawn` (tests). Defaults to the real one. */
   readonly spawnImpl?: typeof spawn;
 }
@@ -237,21 +241,52 @@ JSON SCHEMA:
 ${JSON.stringify(schema, null, 2)}`;
 }
 
+/** A JSON parse error's reported break, when it reports one: "… in JSON at position 3745". */
+const PARSE_POSITION = /at position (\d+)/;
+
+/** Half the width of the quoted window around a reported break. */
+const BREAK_WINDOW_RADIUS = 250;
+
+/**
+ * The window of the reply around a reported break, wide enough to read the broken
+ * region in its context — the beginning-only excerpt leaves a break far past it invisible.
+ */
+function windowAroundBreak(reply: string, position: number): string {
+  const from = Math.max(0, position - BREAK_WINDOW_RADIUS);
+  const to = Math.min(reply.length, position + BREAK_WINDOW_RADIUS);
+  return reply.slice(from, to);
+}
+
 /**
  * Re-prompt after a non-conforming reply: repeat the contract, then show what went wrong and ask
  * for a corrected object. This is the "validate, then retry" half of the shape-conformance loop
- * that the API's `strict: true` makes unnecessary over `openAiChat`.
+ * that the API's `strict: true` makes unnecessary over `openAiChat`. When the failure is a JSON
+ * parse error that reports a position inside the reply, a window around that break is quoted in
+ * addition to the beginning — a break at position 3745 is invisible in the first 500 characters.
  */
 function buildRetryPrompt(
   basePrompt: string,
   previousReply: string,
   validationError: string,
+  breakAt?: number,
 ): string {
+  const breakWindow =
+    breakAt === undefined || breakAt < 0 || breakAt >= previousReply.length
+      ? undefined
+      : windowAroundBreak(previousReply, breakAt);
   return `${basePrompt}
 
 Your previous reply did NOT conform to the schema above.
 Validation problem: ${validationError}
-Your previous reply began: ${JSON.stringify(previousReply.slice(0, 500))}
+Your previous reply began: ${JSON.stringify(previousReply.slice(0, 500))}${
+    breakWindow === undefined
+      ? ""
+      : `
+
+The problem reports character ${breakAt} of your previous reply. The following window quotes that
+reply AROUND the break — it is from the middle of the reply, not its beginning:
+${JSON.stringify(breakWindow)}`
+  }
 
 Try again. Return ONLY the corrected JSON object — no prose, no markdown fence, nothing else.`;
 }
@@ -264,7 +299,13 @@ Try again. Return ONLY the corrected JSON object — no prose, no markdown fence
  * name — see the file header for why this is copied rather than imported.
  */
 export function extractLastJsonObject(text: string): string | null {
-  let last: string | null = null;
+  return extractLastJsonObjectRange(text)?.json ?? null;
+}
+
+/** The last balanced top-level object and the index it starts at, so a parse break can be
+ *  reported against the reply the CLI actually wrote rather than the extracted slice. */
+export function extractLastJsonObjectRange(text: string): { json: string; start: number } | null {
+  let last: { json: string; start: number } | null = null;
   let depth = 0;
   let start = -1;
   let inString = false;
@@ -284,7 +325,7 @@ export function extractLastJsonObject(text: string): string | null {
       depth++;
     } else if (char === "}" && depth > 0) {
       depth--;
-      if (depth === 0 && start >= 0) last = text.slice(start, i + 1);
+      if (depth === 0 && start >= 0) last = { json: text.slice(start, i + 1), start };
     }
   }
   return last;
@@ -458,6 +499,10 @@ export function cliChat(options: CliChatOptions): ChatClient {
       let lastError = "no attempt made";
 
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        // Where in the RAW reply a JSON parse break sits, when this attempt's failure is one —
+        // the retry prompt quotes a window around it. Reset per attempt; only a parse break
+        // whose position lands inside the raw reply sets it.
+        let breakAt: number | undefined;
         try {
           lastReply = await runCliOnce(
             descriptor,
@@ -484,10 +529,16 @@ export function cliChat(options: CliChatOptions): ChatClient {
           continue;
         }
 
-        const json = extractLastJsonObject(lastReply);
-        if (json === null) {
+        // The RAW reply is what a rejection observer keeps — the extracted object alone would
+        // lose the banner prose around a break.
+        const rejectReply = (): void => options.onRejectedReply?.(lastReply);
+
+        const found = extractLastJsonObjectRange(lastReply);
+        if (found === null) {
           lastError = "no JSON object found in the reply";
+          rejectReply();
         } else {
+          const { json, start } = found;
           let parsed: unknown;
           let parseFailed = false;
           try {
@@ -495,7 +546,15 @@ export function cliChat(options: CliChatOptions): ChatClient {
           } catch (cause) {
             lastError = `reply was not valid JSON: ${messageOf(cause)}`;
             parseFailed = true;
+            const reported = PARSE_POSITION.exec(lastError);
+            if (reported) {
+              // JSON.parse reported against the extracted slice; shift into raw-reply
+              // coordinates so the quoted window is where the reply actually broke.
+              const at = start + Number(reported[1]);
+              if (at < lastReply.length) breakAt = at;
+            }
           }
+          let rejected = parseFailed;
           if (!parseFailed) {
             if (validate(parsed)) {
               options.onShapeResult?.({ backend, attempts: attempt, conforming: true });
@@ -505,11 +564,13 @@ export function cliChat(options: CliChatOptions): ChatClient {
               return { content: json };
             }
             lastError = ajv.errorsText(validate.errors, { separator: "; " });
+            rejected = true;
           }
+          if (rejected) rejectReply();
         }
 
         if (attempt < maxAttempts) {
-          prompt = buildRetryPrompt(basePrompt, lastReply, lastError);
+          prompt = buildRetryPrompt(basePrompt, lastReply, lastError, breakAt);
         }
       }
 
