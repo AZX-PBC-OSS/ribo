@@ -7,7 +7,7 @@
  * overcount but never prices a scripted worst case below its actual usage.
  */
 import type { Colors } from "../colors.js";
-import { priceFor, priceTokens } from "../eval/pricing.js";
+import { LOCAL_ENDPOINT_STATEMENT, priceFor, priceTokens } from "../eval/pricing.js";
 import type { PriceResolution } from "../eval/pricing.js";
 import { AUTHORING_CLI_SHAPE_ATTEMPTS, isOperatorCliBackend } from "./backend.js";
 import type { OperatorBackendName } from "./backend.js";
@@ -219,8 +219,18 @@ export function estimateFixedCallSpend(input: FixedCallSpendInput): FixedCallSpe
   };
 }
 
-/** Render the dated price basis shared by fixed-call and eval displays. */
-export function formatPriceResolution(price: PriceResolution, colors: Colors): string[] {
+/**
+ * Render the dated price basis shared by fixed-call and eval displays.
+ *
+ * `localEndpoint` adds the local-endpoint statement: the prices themselves are
+ * untouched, but a loopback endpoint's dollar figure is a stand-in for an
+ * unmetered server, and the reader is told so.
+ */
+export function formatPriceResolution(
+  price: PriceResolution,
+  colors: Colors,
+  localEndpoint = false,
+): string[] {
   const which =
     price.matched === "model"
       ? `${price.backend} — model ${price.model}, priced on its own dated row`
@@ -236,11 +246,18 @@ export function formatPriceResolution(price: PriceResolution, colors: Colors): s
   if (price.assumption !== undefined) {
     lines.push(colors.dim(`  assumption: ${price.assumption}`));
   }
+  if (localEndpoint) {
+    lines.push(colors.dim(`  endpoint: ${LOCAL_ENDPOINT_STATEMENT}`));
+  }
   return lines;
 }
 
 /** Render a fixed-call estimate with every multiplier visible to the operator. */
-export function formatFixedCallSpend(estimate: FixedCallSpendEstimate, colors: Colors): string[] {
+export function formatFixedCallSpend(
+  estimate: FixedCallSpendEstimate,
+  colors: Colors,
+  localEndpoint = false,
+): string[] {
   const { budget } = estimate;
   const lines = [
     colors.yellow(
@@ -259,7 +276,7 @@ export function formatFixedCallSpend(estimate: FixedCallSpendEstimate, colors: C
         `(${groupDigits(estimate.completionTokensPerCall)} per call)`,
     ),
   ];
-  lines.push(...formatPriceResolution(estimate.price, colors));
+  lines.push(...formatPriceResolution(estimate.price, colors, localEndpoint));
   return lines;
 }
 
@@ -365,7 +382,11 @@ export function sumFixedCallSpendEstimates(
 }
 
 /** Render the per-case aggregate with its shared call model and price basis visible. */
-export function formatFixedCallSpendTotal(total: FixedCallSpendTotal, colors: Colors): string[] {
+export function formatFixedCallSpendTotal(
+  total: FixedCallSpendTotal,
+  colors: Colors,
+  localEndpoint = false,
+): string[] {
   if (total.caseCount === 0) {
     return [
       colors.yellow(
@@ -394,7 +415,8 @@ export function formatFixedCallSpendTotal(total: FixedCallSpendTotal, colors: Co
         `(${groupDigits(total.completionTokensPerCall)} per call)`,
     ),
   ];
-  if (total.price !== undefined) lines.push(...formatPriceResolution(total.price, colors));
+  if (total.price !== undefined)
+    lines.push(...formatPriceResolution(total.price, colors, localEndpoint));
   return lines;
 }
 

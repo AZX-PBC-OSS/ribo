@@ -46,12 +46,18 @@ const armCallLine = (estimate: SpendEstimate, index: number): string => {
  * The estimate's lines, ready to write to stderr.
  *
  * Every line is a plain string: the caller owns the prefix and the stream, so
- * the same rendering serves a terminal and a pipe.
+ * the same rendering serves a terminal and a pipe. `localEndpoint` adds the
+ * local-endpoint statement after the price basis.
  * @param estimate - The estimate to render.
  * @param colors - The package's colour wiring.
+ * @param localEndpoint - Whether the run's base URL points at loopback.
  * @returns The lines, in order.
  */
-export function formatSpendEstimate(estimate: SpendEstimate, colors: Colors): string[] {
+export function formatSpendEstimate(
+  estimate: SpendEstimate,
+  colors: Colors,
+  localEndpoint = false,
+): string[] {
   const lines: string[] = [];
   lines.push(
     colors.yellow(
@@ -82,6 +88,6 @@ export function formatSpendEstimate(estimate: SpendEstimate, colors: Colors): st
     ),
   );
 
-  lines.push(...formatPriceResolution(estimate.price, colors));
+  lines.push(...formatPriceResolution(estimate.price, colors, localEndpoint));
   return lines;
 }

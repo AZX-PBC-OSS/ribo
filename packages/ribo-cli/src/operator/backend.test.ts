@@ -23,6 +23,7 @@ import {
   prepareOperatorBackend,
 } from "./backend.js";
 import { OperatorError } from "./error.js";
+import { isLoopbackBaseUrl, resolveOpenAiEndpoint } from "./endpoint.js";
 
 const REQUEST: ChatRequest = {
   model: "test-model",
@@ -296,5 +297,107 @@ describe("shared operator backends", () => {
       expect(lookupSecretImpl).not.toHaveBeenCalled();
       expect(readFileImpl).not.toHaveBeenCalled();
     }
+  });
+});
+
+describe("shared OpenAI endpoint resolution", () => {
+  test("a loopback base URL accepts a missing key, and the transport sends no Authorization header", async () => {
+    const wire: WireRequest[] = [];
+    const chat = await prepareOperatorBackend({
+      backend: "openai-compatible",
+      requiredCalls: 1,
+      baseUrl: "http://127.0.0.1:11434/v1",
+      env: {},
+      lookupSecretImpl: vi.fn(() => ({
+        key: "OPENAI_API_KEY",
+        filePath: "/tmp/operator-backend/.env.local",
+      })),
+      fetchImpl: stubFetch(wire),
+    });
+
+    expect(chat).toBeDefined();
+    await chat?.complete(REQUEST);
+    expect(wire[0]?.authorization).toBeNull();
+  });
+
+  test("a loopback base URL with a key still sends the bearer header", async () => {
+    const wire: WireRequest[] = [];
+    const chat = await prepareOperatorBackend({
+      backend: "openai-compatible",
+      requiredCalls: 1,
+      baseUrl: "http://localhost:11434/v1",
+      env: { OPENAI_API_KEY: "loopback-key" },
+      fetchImpl: stubFetch(wire),
+    });
+
+    await chat?.complete(REQUEST);
+    expect(wire[0]?.authorization).toBe("Bearer loopback-key");
+  });
+
+  test("a non-loopback base URL without a key is refused with today's message", async () => {
+    let error: unknown;
+    try {
+      await prepareOperatorBackend({
+        backend: "openai-compatible",
+        requiredCalls: 1,
+        baseUrl: "https://api.openai.com/v1",
+        env: {},
+        lookupSecretImpl: vi.fn(() => ({
+          key: "OPENAI_API_KEY",
+          filePath: "/tmp/operator-backend/.env.local",
+        })),
+      });
+      throw new Error("expected the resolution to refuse");
+    } catch (caught) {
+      error = caught;
+    }
+
+    expect(error).toBeInstanceOf(OperatorError);
+    expect((error as Error).message).toContain("OPENAI_API_KEY");
+    expect((error as Error).message).toContain("environment");
+    expect((error as Error).message).toContain("/tmp/operator-backend/.env.local");
+    expect((error as Error).message).toContain("(fix:");
+  });
+
+  test("loopback is the loopback hostname, any 127.0.0.0/8 address, or ::1 — nothing else", () => {
+    for (const url of [
+      "http://localhost:11434/v1",
+      "http://127.0.0.1:8080/v1",
+      "http://127.9.9.9/v1",
+      "http://[::1]:9000/v1",
+    ]) {
+      expect(isLoopbackBaseUrl(url), url).toBe(true);
+    }
+    for (const url of [
+      "https://api.openai.com/v1",
+      "http://10.0.0.1:8080/v1",
+      "http://127.0.0.1.example.com/v1",
+      "https://examplelocalhost.com/v1",
+      "not a url",
+    ]) {
+      expect(isLoopbackBaseUrl(url), url).toBe(false);
+    }
+  });
+
+  test("the resolution serves both callers from one decision: eval's eval-side adapter matches", () => {
+    const endpoint = resolveOpenAiEndpoint({
+      baseUrl: "http://localhost:11434/v1",
+      env: {},
+      lookupSecretImpl: vi.fn(() => ({
+        key: "OPENAI_API_KEY",
+        filePath: "/tmp/.env.local",
+      })),
+    });
+    expect(endpoint).toEqual({ baseUrl: "http://localhost:11434/v1", loopback: true });
+
+    const withKey = resolveOpenAiEndpoint({
+      baseUrl: "https://api.openai.com/v1",
+      env: { OPENAI_API_KEY: "remote-key" },
+    });
+    expect(withKey).toEqual({
+      baseUrl: "https://api.openai.com/v1",
+      apiKey: "remote-key",
+      loopback: false,
+    });
   });
 });

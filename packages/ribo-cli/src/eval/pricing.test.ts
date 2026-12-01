@@ -8,8 +8,10 @@
  */
 import { expect, test } from "vitest";
 
+import { colorsFor } from "../colors.js";
+import { formatPriceResolution } from "../operator/spend.js";
 import { EVAL_BACKENDS } from "./backend.js";
-import { MODEL_PRICE_TABLE, PRICE_TABLE, priceFor } from "./pricing.js";
+import { LOCAL_ENDPOINT_STATEMENT, MODEL_PRICE_TABLE, PRICE_TABLE, priceFor } from "./pricing.js";
 
 test("a model with its own row resolves to that row, not the backend's reference", () => {
   const resolved = priceFor("claude-cli", "claude-haiku-5-5");
@@ -70,4 +72,25 @@ test("every model row names a real backend, and is dated and sourced", () => {
     expect(row.promptUsdPerThousandTokens).toBeGreaterThan(0);
     expect(row.completionUsdPerThousandTokens).toBeGreaterThan(0);
   }
+});
+
+test("a loopback endpoint's estimate states the local unmetered stand-in, with prices unchanged", () => {
+  // The colors are neutral: the lines are plain strings either way.
+  const colors = colorsFor({});
+  const resolved = priceFor("openai-compatible", "ribo-test");
+  const remote = formatPriceResolution(resolved, colors);
+  const local = formatPriceResolution(resolved, colors, true);
+
+  // The statement names all three facts the operator needs: local, unmetered
+  // stand-in, likely-zero fee.
+  expect(LOCAL_ENDPOINT_STATEMENT).toMatch(/local/u);
+  expect(LOCAL_ENDPOINT_STATEMENT).toMatch(/unmetered/u);
+  expect(LOCAL_ENDPOINT_STATEMENT).toMatch(/likely zero/u);
+  expect(local.join("\n")).toContain(LOCAL_ENDPOINT_STATEMENT);
+  // A remote endpoint's estimate carries no such statement.
+  expect(remote.join("\n")).not.toContain(LOCAL_ENDPOINT_STATEMENT);
+  // The ceiling is unchanged: the price line is byte-identical either way.
+  const priceLine = (lines: readonly string[]): string | undefined =>
+    lines.find((line) => line.includes("price:"));
+  expect(priceLine(local)).toBe(priceLine(remote));
 });

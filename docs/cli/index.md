@@ -50,9 +50,9 @@ text.
 Every command writes results to stdout and diagnostics to stderr; a refusal (exit 2, or a usage
 error) leaves stdout empty. `ribo schema inspect` adds exit 1 for a breached threshold, with the
 full report still on stdout. No command accepts a credential on a flag: the `openai-compatible`
-backend reads `OPENAI_API_KEY` from the environment or a gitignored `.env.local`, and the
-`claude-cli` / `codex-cli` backends spawn the binary you already have installed, on your own
-subscription.
+backend reads `OPENAI_API_KEY` from the environment or a gitignored `.env.local` — not needed
+when the endpoint is on your own machine, see Local endpoint below — and the `claude-cli` /
+`codex-cli` backends spawn the binary you already have installed, on your own subscription.
 
 ### The CLI backends pass the schema natively
 
@@ -67,6 +67,21 @@ and refuses, with `invalid_json_schema`, a schema outside strict mode's vocabula
 refuses the schema itself, the transport falls back to the prompt-described contract for that
 call rather than failing — the prompt always states the contract in words too — so a schema
 the strict modes cannot express keeps working.
+
+## Local endpoint
+
+The `openai-compatible` backend can run against a model server on your own machine. Set
+`OPENAI_BASE_URL` to the server's OpenAI-compatible URL — Ollama, llama.cpp and LM Studio are
+examples of servers that expose one; ribo has not been tested against any of them
+specifically. On a loopback base URL (`localhost`, `127.0.0.0/8` or `::1`) no key is looked up
+and no `Authorization` header is sent, so `OPENAI_API_KEY` can stay unset; any other base URL
+still requires the key as usual.
+
+The server must honour a JSON-schema `response_format` — structured extraction is only as
+constrained as the server's own structured-output support. Note also that ribo has tested this
+route only against a stub server, not against a real local model; a local server meters
+nothing, so a loopback run's spend estimate keeps its upper bound but says plainly that the
+price stands in for an unmetered server and the real fee is likely zero.
 
 ## The authoring path, end to end
 

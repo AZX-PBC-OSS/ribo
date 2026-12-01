@@ -424,11 +424,12 @@ test("usage and unsupported capability faults exit 2 without an artifact", async
 
 test("a missing HTTP credential refuses before any request and creates no artifact", async () => {
   const out = join(directory, "credential.json");
+  // The refusal needs a non-loopback base URL: a loopback endpoint needs no key.
   const result = await runPlan([schemaPath, ...requiredFlags, "--out", out], {
     env: {
       PATH: process.env["PATH"] ?? "",
       HOME: process.env["HOME"] ?? "",
-      OPENAI_BASE_URL: baseUrl,
+      OPENAI_BASE_URL: "https://api.openai.com/v1",
     },
   });
 

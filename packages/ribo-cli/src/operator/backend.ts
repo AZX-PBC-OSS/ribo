@@ -16,8 +16,9 @@ import { cliChat } from "../cli-chat.js";
 import type { CliBackendName, CliShapeResult } from "../cli-chat.js";
 import { preflightCliBackend } from "../cli-preflight.js";
 import type { CliPreflightOptions } from "../cli-preflight.js";
-import { lookupSecret } from "../eval/secrets.js";
 import type { SecretLookupOptions } from "../eval/secrets.js";
+import { resolveOpenAiEndpoint } from "./endpoint.js";
+import type { ResolveOpenAiEndpointOptions } from "./endpoint.js";
 import { OperatorError } from "./error.js";
 
 /** The CLI backend flag values. */
@@ -35,10 +36,6 @@ export const OPERATOR_BACKENDS: readonly OperatorBackendName[] = [
 
 /** Authoring does not spend extra CLI invocations correcting output shape. */
 export const AUTHORING_CLI_SHAPE_ATTEMPTS = 1;
-
-const API_KEY_VARIABLE = "OPENAI_API_KEY";
-const BASE_URL_VARIABLE = "OPENAI_BASE_URL";
-const DEFAULT_BASE_URL = "https://api.openai.com/v1";
 
 /** The one flag-value → transport/executable mapping. */
 const CLI_BACKEND_NAMES: Record<OperatorCliBackend, CliBackendName> = {
@@ -59,14 +56,15 @@ export function cliBackendNameFor(backend: OperatorCliBackend): CliBackendName {
 /** The OpenAI-compatible transport's injected configuration. */
 export interface OpenAiCompatibleChatOptions {
   readonly baseUrl: string;
-  readonly apiKey: string;
+  /** Absent on a keyless loopback endpoint: no Authorization header is sent. */
+  readonly apiKey?: string;
   readonly fetchImpl?: typeof fetch;
 }
 
 /** Build the OpenAI-compatible transport; authentication stays injected. */
 export function createOpenAiCompatibleChat(options: OpenAiCompatibleChatOptions): ChatClient {
   return openAiChat({
-    apiKey: options.apiKey,
+    ...(options.apiKey === undefined ? {} : { apiKey: options.apiKey }),
     baseUrl: options.baseUrl,
     ...(options.fetchImpl === undefined ? {} : { fetchImpl: options.fetchImpl }),
   });
@@ -113,7 +111,7 @@ export interface PrepareOperatorBackendOptions {
   readonly env?: NodeJS.ProcessEnv;
   readonly cwd?: string;
   readonly readFileImpl?: SecretLookupOptions["readFileImpl"];
-  readonly lookupSecretImpl?: typeof lookupSecret;
+  readonly lookupSecretImpl?: ResolveOpenAiEndpointOptions["lookupSecretImpl"];
   readonly preflightImpl?: OperatorPreflight;
   readonly fetchImpl?: typeof fetch;
   readonly spawnImpl?: typeof spawn;
@@ -158,23 +156,18 @@ export async function prepareOperatorBackend(
     });
   }
 
-  const env = options.env ?? process.env;
-  const lookup = options.lookupSecretImpl ?? lookupSecret;
-  const secret = lookup(API_KEY_VARIABLE, {
-    env,
+  const endpoint = resolveOpenAiEndpoint({
+    ...(options.baseUrl === undefined ? {} : { baseUrl: options.baseUrl }),
+    ...(options.env === undefined ? {} : { env: options.env }),
     ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
     ...(options.readFileImpl === undefined ? {} : { readFileImpl: options.readFileImpl }),
+    ...(options.lookupSecretImpl === undefined
+      ? {}
+      : { lookupSecretImpl: options.lookupSecretImpl }),
   });
-  if (secret.value === undefined) {
-    throw new OperatorError(
-      `the ${API_KEY_VARIABLE} credential is not set — the backend needs one, and secrets never ` +
-        `ride flags. The CLI looked in the environment and in the file ${secret.filePath} ` +
-        `(fix: export ${API_KEY_VARIABLE}, or put ${API_KEY_VARIABLE}=<key> in that file)`,
-    );
-  }
   return createOpenAiCompatibleChat({
-    baseUrl: options.baseUrl ?? env[BASE_URL_VARIABLE] ?? DEFAULT_BASE_URL,
-    apiKey: secret.value,
+    baseUrl: endpoint.baseUrl,
+    ...(endpoint.apiKey === undefined ? {} : { apiKey: endpoint.apiKey }),
     ...(options.fetchImpl === undefined ? {} : { fetchImpl: options.fetchImpl }),
   });
 }

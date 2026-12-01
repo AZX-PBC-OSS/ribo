@@ -89,7 +89,9 @@ import { enforceSpendCeiling } from "./eval/spend-ceiling.js";
 import { formatSpendEstimate } from "./eval/spend-display.js";
 import { terminalConfirmation } from "./eval/spend-prompt.js";
 import { DEFAULT_MAX_SPEND_USD, estimateSpend } from "./eval/spend-guard.js";
-import { lookupSecret } from "./eval/secrets.js";
+import { resolveOpenAiEndpoint } from "./operator/endpoint.js";
+import type { OpenAiEndpoint } from "./operator/endpoint.js";
+import { OperatorError } from "./operator/error.js";
 import { validateEvalSettingsInput } from "./eval/settings.js";
 import type { EvalCliBackend, EvalBackendName } from "./eval/backend.js";
 import type {
@@ -405,7 +407,6 @@ const BASE_URL_VARIABLE = "OPENAI_BASE_URL";
 const API_KEY_VARIABLE = "OPENAI_API_KEY";
 /** The endpoint used when the base-URL variable is unset. */
 const DEFAULT_BASE_URL = "https://api.openai.com/v1";
-
 /** Is this flag value one of the CLI backends — the ones that need no credential? */
 function isCliBackend(backend: string): backend is EvalCliBackend {
   return backend === "claude-cli" || backend === "codex-cli";
@@ -679,6 +680,9 @@ async function runEvalCommand(flags: EvalFlags): Promise<void> {
   // operator's own installed binary. The engine id is the flag's own value,
   // so every case's usage names the transport that produced it.
   let chat: ChatClient | CapableChatClient;
+  // Whether the run's base URL points at loopback — the CLI backends have no
+  // endpoint at all, so only the openai-compatible branch sets it.
+  let evalEndpointLoopback = false;
   if (isCliBackend(backend)) {
     chat = asCapableChat(
       createCliBackendChat(backend, {
@@ -689,19 +693,21 @@ async function runEvalCommand(flags: EvalFlags): Promise<void> {
       backend,
     );
   } else {
-    // The credential comes from the environment, or from the working
-    // directory's gitignored `.env.local`; the environment wins. The refusal
-    // names the key and both places the CLI looked.
-    const secret = lookupSecret(API_KEY_VARIABLE);
-    if (secret.value === undefined) {
-      failEval(
-        `the ${API_KEY_VARIABLE} credential is not set — the backend needs one, and secrets never ` +
-          `ride flags. The CLI looked in the environment and in the file ${secret.filePath} ` +
-          `(fix: export ${API_KEY_VARIABLE}, or put ${API_KEY_VARIABLE}=<key> in that file)`,
-      );
+    // One shared resolution serves eval and the authoring commands: a loopback
+    // base URL needs no key (none is sent), any other host still requires one
+    // with today's refusal. The loopback flag also words the spend estimate.
+    let endpoint: OpenAiEndpoint;
+    try {
+      endpoint = resolveOpenAiEndpoint();
+    } catch (error) {
+      if (error instanceof OperatorError) failEval(error.message);
+      throw error;
     }
-    const baseUrl = process.env[BASE_URL_VARIABLE] ?? DEFAULT_BASE_URL;
-    chat = createOpenAiCompatibleChat({ baseUrl, apiKey: secret.value });
+    chat = createOpenAiCompatibleChat({
+      baseUrl: endpoint.baseUrl,
+      ...(endpoint.apiKey === undefined ? {} : { apiKey: endpoint.apiKey }),
+    });
+    evalEndpointLoopback = endpoint.loopback;
   }
   // The spend guard: the estimate is printed before any model call, and a run
   // over the ceiling is refused before any model call. A bound the call model
@@ -720,7 +726,9 @@ async function runEvalCommand(flags: EvalFlags): Promise<void> {
     if (error instanceof SchemaInspectError) failEval(error.message);
     throw error;
   }
-  writeEvalErr(formatSpendEstimate(estimate, colorsFor(process.stderr)).join("\n"));
+  writeEvalErr(
+    formatSpendEstimate(estimate, colorsFor(process.stderr), evalEndpointLoopback).join("\n"),
+  );
   const confirmation = terminalConfirmation({ input: process.stdin, output: process.stderr });
   try {
     await enforceSpendCeiling({
@@ -882,11 +890,13 @@ const evalHelp = [
   "Exit codes:",
   "  0  the run finished and its report is on stdout (a case that failed is a measurement, not a fault)",
   "  2  the command could not run: a usage error, an unreadable corpus, an invalid setting, a missing",
-  "     credential (openai-compatible only), a missing or non-answering CLI binary, or a refused spend",
+  "     credential (openai-compatible against a remote host), a missing or non-answering CLI binary,",
+  "     or a refused spend",
   "",
   "Backends:",
   "  --backend names the transport the run measures against:",
-  "    openai-compatible  an OpenAI-compatible /chat/completions endpoint (needs a credential)",
+  "    openai-compatible  an OpenAI-compatible /chat/completions endpoint (a key is needed",
+  "                       unless the base URL is loopback)",
   "    claude-cli         the installed claude CLI, under your own login (no key needed)",
   "    codex-cli          the installed codex CLI, under your own login (no key needed)",
   "  The two CLI backends spawn the binary you have installed and preflight it with",
@@ -895,7 +905,9 @@ const evalHelp = [
   "Environment (secrets never ride flags):",
   `  ${BASE_URL_VARIABLE}   the endpoint's base URL, without the trailing /chat/completions`,
   `                     (default: ${DEFAULT_BASE_URL})`,
-  `  ${API_KEY_VARIABLE}    the bearer credential — required by openai-compatible only. Read from`,
+  `  ${API_KEY_VARIABLE}    the bearer credential — required by openai-compatible only, and only`,
+  "                     when its base URL is not loopback (localhost, 127.0.0.0/8 or ::1) — a",
+  "                     loopback endpoint is called with no Authorization header. Read from",
   "                     the environment first, then from .env.local in the working directory",
   "                     (the environment wins; the file is gitignored and never created).",
   "",

@@ -10,7 +10,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { SCHEMA_PLAN_CONTRACT_VERSION } from "@azx/ribo-core";
 import type { ChatClient, ChatRequest, SchemaPlan } from "@azx/ribo-core";
 
-import { priceTokens } from "./eval/pricing.js";
+import { LOCAL_ENDPOINT_STATEMENT, priceTokens } from "./eval/pricing.js";
 import { schemaFingerprint } from "./inspect/fingerprint.js";
 import { convertDocument } from "./inspect/convert.js";
 import { walkFieldInventory } from "./inspect/field-inventory.js";
@@ -337,4 +337,53 @@ test("a removal-only update prices zero and never prepares a backend, preflights
     "schema field membership drift: added [none]; removed [home.yearBuilt]",
   );
   expect(await readFile(paths.update!)).toEqual(originalBytes);
+});
+
+test("a CLI backend with a loopback base URL prints no local-endpoint statement", async () => {
+  const paths = await input(document);
+  const stdout = capturedStream();
+  const stderr = capturedStream();
+
+  // The zero ceiling refuses right after the diagnostic print, so the flag is
+  // observed with no backend work at all.
+  await expect(
+    runSchemaPlanCommand(
+      paths.schema,
+      { backend: "claude-cli", model: "claude-haiku-5-5", maxSpend: 0 },
+      {
+        cwd: directory,
+        env: { OPENAI_BASE_URL: "http://127.0.0.1:11434/v1" },
+        stdout: stdout.stream,
+        stderr: stderr.stream,
+        confirmation: null,
+      },
+    ),
+  ).rejects.toThrow("above the ceiling");
+
+  expect(stderr.text()).toContain("spend estimate");
+  // A CLI backend has no endpoint, so the env's loopback base URL must not
+  // word the estimate as a local one.
+  expect(stderr.text()).not.toContain(LOCAL_ENDPOINT_STATEMENT);
+});
+
+test("the openai-compatible backend still words a loopback base URL as local", async () => {
+  const paths = await input(document);
+  const stdout = capturedStream();
+  const stderr = capturedStream();
+
+  await expect(
+    runSchemaPlanCommand(
+      paths.schema,
+      { backend: "openai-compatible", model: "gpt-4o", maxSpend: 0 },
+      {
+        cwd: directory,
+        env: { OPENAI_BASE_URL: "http://127.0.0.1:11434/v1" },
+        stdout: stdout.stream,
+        stderr: stderr.stream,
+        confirmation: null,
+      },
+    ),
+  ).rejects.toThrow("above the ceiling");
+
+  expect(stderr.text()).toContain(LOCAL_ENDPOINT_STATEMENT);
 });

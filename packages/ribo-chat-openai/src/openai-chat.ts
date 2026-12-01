@@ -26,8 +26,13 @@ import {
  * @category Chat Transports
  */
 export interface OpenAiChatOptions {
-  /** Bearer token. Injected by the host — never read from a bundled constant. */
-  readonly apiKey: string;
+  /**
+   * Bearer token. Injected by the host — never read from a bundled constant.
+   * Absent (or empty) sends no `Authorization` header at all: a keyless
+   * endpoint — a local loopback server that authenticates nobody — must not
+   * be sent a placeholder credential.
+   */
+  readonly apiKey?: string;
   /**
    * Base URL of the OpenAI-compatible API, WITHOUT the trailing `/chat/completions`
    * (e.g. `https://api.openai.com/v1`, or the Helix proxy base). A trailing slash
@@ -59,7 +64,8 @@ const MAX_TOKENS_WIRE_FIELD = "max_tokens";
 
 /**
  * Build a {@link ChatClient} that POSTs to `${baseUrl}/chat/completions` with
- * bearer auth and returns `choices[0].message.content`.
+ * bearer auth (omitted when no key is configured) and returns
+ * `choices[0].message.content`.
  *
  * Error mapping: a `fetch` rejection is `transport`, an `AbortError` is `aborted`,
  * a non-2xx is `http` with the real status, and an unparseable body or a missing
@@ -100,14 +106,15 @@ export function openAiChat({ apiKey, baseUrl, fetchImpl }: OpenAiChatOptions): C
         wireBody[MAX_TOKENS_WIRE_FIELD] = request.maxTokens;
       }
 
+      // A keyless endpoint gets no Authorization header — not an empty bearer.
+      const headers: Record<string, string> = { "content-type": "application/json" };
+      if (apiKey) headers.authorization = `Bearer ${apiKey}`;
+
       let response: Response;
       try {
         response = await doFetch(url, {
           method: "POST",
-          headers: {
-            "content-type": "application/json",
-            authorization: `Bearer ${apiKey}`,
-          },
+          headers,
           body: JSON.stringify(wireBody),
           signal: options?.signal,
         });

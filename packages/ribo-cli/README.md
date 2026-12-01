@@ -7,8 +7,9 @@ the answers against what you said was true, and compares two runs — so a schem
 change or a model change shows up as numbers, not vibes.
 
 It never holds a credential on a flag: the `openai-compatible` backend reads `OPENAI_API_KEY` from
-the environment or a gitignored `.env.local`, and the `claude-cli` / `codex-cli` backends spawn the
-`claude` / `codex` binary you already have installed, on your own subscription.
+the environment or a gitignored `.env.local` — not needed when its base URL is loopback, see the
+docs' Local endpoint section — and the `claude-cli` / `codex-cli` backends spawn the `claude` /
+`codex` binary you already have installed, on your own subscription.
 
 ## Install and invoke
 
@@ -165,7 +166,8 @@ lands on stdout only once every arm's record is on disk.
 
 - **Backends.** `--backend openai-compatible` POSTs to an OpenAI-compatible `/chat/completions`
   endpoint (`OPENAI_BASE_URL`, default `https://api.openai.com/v1`; the credential is
-  `OPENAI_API_KEY` from the environment or `.env.local` — never a flag). `--backend claude-cli`
+  `OPENAI_API_KEY` from the environment or `.env.local` — never a flag, and not needed when the
+  base URL is loopback). `--backend claude-cli`
   and `--backend codex-cli` spawn your installed `claude` / `codex` binary on your own
   subscription, preflighted with `<binary> --version` before the run starts, and need no key.
 - **`--model`** is required for every backend; it is the id every call carries, and it is what the

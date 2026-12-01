@@ -18,6 +18,7 @@ import {
   isOperatorCliBackend,
   prepareOperatorBackend,
 } from "../operator/backend.js";
+import { localEndpointLoopback } from "../operator/endpoint.js";
 import type { OperatorBackendName } from "../operator/backend.js";
 import { OperatorError } from "../operator/error.js";
 import { assertOperatorOutputIsNew } from "../operator/output.js";
@@ -255,7 +256,14 @@ export async function runSchemaPlanCommand(
       work.request === undefined ? 0 : repairGrowthChars(work.request, completionTokens),
     completionTokensPerCall: completionTokens,
   });
-  writeDiagnostic(stderr, formatFixedCallSpend(estimate, colorsFor(stderr)).join("\n"));
+  // A CLI backend has no endpoint at all — the env's base URL says nothing
+  // about where its call goes — so the statement is openai-compatible only.
+  const localEndpoint =
+    !isOperatorCliBackend(flags.backend) && localEndpointLoopback(dependencies.env);
+  writeDiagnostic(
+    stderr,
+    formatFixedCallSpend(estimate, colorsFor(stderr), localEndpoint).join("\n"),
+  );
 
   const confirmation =
     dependencies.confirmation === null

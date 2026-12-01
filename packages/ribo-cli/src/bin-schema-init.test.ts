@@ -62,6 +62,8 @@ interface WireBody {
 let server: Server;
 let baseUrl: string;
 let received: WireBody[] = [];
+/** The Authorization header each stubbed request carried, aligned with `received`. */
+let receivedAuthorization: (string | undefined)[] = [];
 let directory: string;
 let direct: string;
 let stubDirectory: string;
@@ -81,6 +83,7 @@ beforeAll(async () => {
     request.on("end", () => {
       const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as WireBody;
       received.push(body);
+      receivedAuthorization.push(request.headers.authorization);
       response.writeHead(200, { "content-type": "application/json" });
       response.end(
         JSON.stringify({
@@ -176,6 +179,7 @@ beforeEach(() => {
   direct = join(directory, "field-notes.txt");
   writeFileSync(direct, "Address: 1 Main Street\nYear built: 1984\n");
   received = [];
+  receivedAuthorization = [];
   rmSync(stubLog, { force: true });
 });
 
@@ -641,11 +645,12 @@ test("a duplicate declared input file in a case folder refuses before any reques
 
 test("a missing HTTP credential exits 2 before any request and leaves no destination", async () => {
   const out = join(directory, "credential.json");
+  // The base URL must be non-loopback: a loopback endpoint needs no key.
   const result = await runInit([direct, ...requiredFlags, "--out", out], {
     env: {
       PATH: process.env["PATH"] ?? "",
       HOME: process.env["HOME"] ?? "",
-      OPENAI_BASE_URL: baseUrl,
+      OPENAI_BASE_URL: "https://api.openai.com/v1",
     },
   });
 
@@ -654,6 +659,41 @@ test("a missing HTTP credential exits 2 before any request and leaves no destina
   expect(result.stderr).toContain("OPENAI_API_KEY");
   expect(received).toHaveLength(0);
   expect(existsSync(out)).toBe(false);
+});
+
+test("a loopback endpoint drafts keyless: no Authorization header, no .env.local key", async () => {
+  const out = join(directory, "keyless.json");
+  // A fresh working directory with no `.env.local`, and no OPENAI_API_KEY in
+  // the environment — the loopback base URL is the only configuration.
+  const result = await runInit([direct, ...requiredFlags, "--out", out, "--max-spend", "1000"], {
+    env: {
+      PATH: process.env["PATH"] ?? "",
+      HOME: process.env["HOME"] ?? "",
+      OPENAI_BASE_URL: baseUrl,
+    },
+  });
+
+  expect(result.status).toBe(0);
+  expect(JSON.parse(readFileSync(out, "utf8"))).toMatchObject({ type: "object" });
+  expect(received).toHaveLength(1);
+  expect(receivedAuthorization[0]).toBeUndefined();
+  // The local statement rides the estimate, since the endpoint is loopback.
+  expect(result.stderr).toContain("local (loopback) endpoint");
+});
+
+test("a loopback endpoint with a key still sends the bearer header", async () => {
+  const out = join(directory, "keyed.json");
+  const result = await runInit([direct, ...requiredFlags, "--out", out, "--max-spend", "1000"], {
+    env: {
+      PATH: process.env["PATH"] ?? "",
+      HOME: process.env["HOME"] ?? "",
+      OPENAI_BASE_URL: baseUrl,
+      OPENAI_API_KEY: "loopback-key",
+    },
+  });
+
+  expect(result.status).toBe(0);
+  expect(receivedAuthorization[0]).toBe("Bearer loopback-key");
 });
 
 test("a shadowing CLI executable drafts without a credential and honors its timeout flag", async () => {

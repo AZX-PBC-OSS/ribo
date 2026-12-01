@@ -338,3 +338,25 @@ test("schema docs explain call-count reasons and explicit single-shot eval behav
   expect(SCHEMA_DOC).toContain("--max-nullable-unions-per-group");
   expect(SCHEMA_DOC).toMatch(/ribo eval --strategy single-shot[^.]*still sends one call/u);
 });
+
+test("the CLI docs pin the local-endpoint setup, JSON-schema support, servers and stub-only testing", () => {
+  // The overview carries the Local endpoint section.
+  expect(INDEX_DOC).toContain("## Local endpoint");
+  // Setup: the base URL variable, the loopback hosts, and the keyless rule.
+  expect(INDEX_DOC).toContain("OPENAI_BASE_URL");
+  expect(INDEX_DOC).toMatch(/loopback base URL \(`localhost`, `127\.0\.0\.0\/8` or `::1`\)/u);
+  expect(INDEX_DOC).toMatch(/no key is looked up[^.]*no `Authorization` header is sent/u);
+  // Named server examples — without a claim ribo was tested on them.
+  expect(INDEX_DOC).toContain("Ollama");
+  expect(INDEX_DOC).toContain("llama.cpp");
+  expect(INDEX_DOC).toContain("LM Studio");
+  expect(INDEX_DOC).toMatch(/not been tested against any of them/u);
+  // The server-side requirement, and the stub-only testing statement.
+  expect(INDEX_DOC).toMatch(/must honour a JSON-schema `response_format`/u);
+  expect(INDEX_DOC).toMatch(
+    /tested this\s+route only against a stub server[^.]*not against a real local model/u,
+  );
+  // The local spend statement is described, ceilings intact.
+  expect(INDEX_DOC).toMatch(/keeps its upper bound/u);
+  expect(INDEX_DOC).toMatch(/real fee is likely zero/u);
+});
