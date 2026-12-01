@@ -4,6 +4,35 @@
 [![Node](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](.nvmrc)
 [![pnpm](https://img.shields.io/badge/pnpm-10.34.5-f69220.svg)](package.json)
 
+**Structured extraction you can check.**
+
+There are two ways in. Try it on your documents first; build it into an app when it proves out.
+
+## Try it on your documents
+
+The CLI (`@azx/ribo-cli`, published as `@azx-pbc/ribo-cli`) is the fast path. Give it a few sample
+documents and `ribo schema init` drafts an extraction schema from what they actually say.
+`ribo corpus propose` drafts the expected answers and you review each one — value, quote, source —
+with `ribo corpus review`. Then `ribo eval` runs a corpus of documents through a model and scores
+every field and every list row against what you confirmed, and `ribo compare` lines two runs up so
+a change shows up as numbers.
+
+```bash
+pnpm add -D @azx-pbc/ribo-cli
+```
+
+It runs against any OpenAI-compatible API — including a local endpoint on your own machine, where
+no key is needed on loopback (tested against a stub server) — or against the `claude` or `codex`
+CLI you already have installed, on your own subscription.
+
+The full walkthrough is in [the CLI docs](docs/cli/index.md).
+
+> **A note on scopes.** Packages publish under the `@azx-pbc` npm scope (for example
+> `@azx-pbc/ribo-cli`); in this repository, the package names and import paths still read `@azx/`
+> until the scope rename.
+
+## Build it into an app
+
 Ribo fills a schema from documents and speech, in a browser, with a person checking the result.
 
 You give it a zod schema of the fields you need. It takes PDFs, dictation, or several of both at
@@ -69,9 +98,13 @@ Stage by stage:
 - **Review** — `buildReviewRequest` / `resolveReview` turn a session's extraction into a flat list of
   per-leaf review items, each carrying its own schema; a session parks at `awaiting-review` and only
   an explicit `storage.sessions.submitReview` moves it forward.
-- **Write-back is scaffolded, not wired.** The `ToolAdapter` contract and `snuggProAdapter` exist,
-  but the live Snugg Pro write is **gated on a Helix platform ask** — egress request signing, see
-  [Helix platform asks](docs/implementation/13-helix-platform-asks.md).
+- **Write-back** — the `ToolAdapter` contract and `snuggProAdapter` exist, and the platform side is
+  confirmed: the Helix egress layer signs each Snugg Pro request server-side and injects its stored
+  credential, verified against staging on 2026-09-21 (see
+  [Helix platform asks](docs/implementation/13-helix-platform-asks.md)). On the adapter side,
+  `createSnuggProAdapter({ fetchImpl })` turns one group's reviewed patch into one vendor request and
+  resolves with the write receipt a retry reuses — the credential itself lives in the transport the
+  host supplies, never in the package.
 
 Work never depends on a live network: a recording enters a durable RxDB **storage** at capture and a
 foreground relay drives each state machine forward when connectivity allows. The app shell and any
@@ -105,6 +138,7 @@ a new adapter package and nothing else.
 
 | Package                              | What it is                                                                                                                                                                                                                                                                      |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@azx/ribo-cli`                      | The command line: drafts a schema from sample documents, proposes and reviews expected answers, scores a corpus against any OpenAI-compatible endpoint (including a local one), `claude` or `codex`, and compares runs — see [the CLI docs](docs/cli/index.md).                 |
 | `@azx/ribo-core`                     | The headless engine: capture, the recording and session state machines (durable storage + relay), transcription and extraction contracts + selection, connectivity, the review contract, work-safety. No React, no DOM rendering.                                               |
 | `@azx/ribo-ui-react`                 | Headless React hook layer over the engine — `RiboProvider` plus recorder, review, storage, connectivity and work-safety hooks. No components beyond `RiboProvider`, no markup.                                                                                                  |
 | `@azx/ribo-storage-rxdb`             | The RxDB implementation of core's storage port — the durable substrate under capture, session and key-value stores. Core owns the contracts and the domain logic; this owns everything RxDB-shaped, including the schema versions.                                              |
@@ -130,8 +164,9 @@ consumer.
 
 ## Documentation
 
-- **Docs site** — narrative guide, the comparison against Docling/Mistral/direct structured
-  outputs, offline-first, deep dives, and a generated API reference. Run it locally with
+- **Docs site** — the CLI walkthrough, the narrative guide, the comparison against
+  Docling/Mistral/direct structured outputs, offline-first, deep dives, and a generated API
+  reference. Run it locally with
   `pnpm docs:dev`, or build the static site with `pnpm docs:build` (`pnpm docs:api` regenerates the
   API reference from each package's public barrel). Hosted on Helix at
   `https://ribo-docs.azx.helix.azxlabs.io`; every push to `main` uploads a preview, and a preview

@@ -86,6 +86,10 @@ be perfectly typed and still write the upstairs unit's value onto the basement o
 
 Ribo is the answer to those five problems, as a library.
 
+There is a second way in that answers the measurement question first: the `@azx/ribo-cli` drafts
+a schema from sample documents, proposes expected answers for your review, and scores a model
+against them — see [the CLI docs](/cli/).
+
 It is **not** a document parser, and it does not want to be. Parsing is a real and separate
 specialty; Ribo delegates it through the `Transcriber` seam and composes whatever you plug in.
 What Ribo owns is everything between "I have text" and "the record changed" — the part that is

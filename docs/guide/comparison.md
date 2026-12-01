@@ -98,9 +98,11 @@ you.
 ## Feature matrix
 
 **Legend:** ✅ does this · 🟡 partially, or with meaningful caveats · 🚫 does not do this, by design
-or otherwise · n/a not a meaningful question for that category. **Evaluated as of 2026-09-11** —
-vendor products move; where a cell is load-bearing, the prose after the table names a version, a
-date, or links the vendor's own documentation.
+or otherwise · n/a not a meaningful question for that category. **Evaluated as of 2026-12-01**
+for the rows this update changed — the DIY-orchestration offline rows, re-judged after Instructor
+documented an Ollama provider and LangExtract shipped Ollama support (below) — with the rest last
+evaluated 2026-09-11. Vendor products move; where a cell is load-bearing, the prose after the
+table names a version, a date, or links the vendor's own documentation.
 
 A category column is not one product: its cell reads ✅ or 🟡 if **at least one** named member does
 the row — the prose beneath the table says which. A DIY-orchestration cell reflects what the
@@ -120,8 +122,8 @@ the same standard.
 | Managed batch throughput                           |  🚫  |        🟡        |          ✅           |        🚫         |
 | Zero-ops hosting                                   |  🚫  |        🟡        |          ✅           |        🚫         |
 | Capture, queue and review survive with no network  |  ✅  |        🚫        |          🚫           |        🚫         |
-| Transcription and extraction run fully offline     |  🟡  |        🟡        |          🟡           |        🚫         |
-| Data need never leave the device                   |  ✅  |        🟡        |          🟡           |        🚫         |
+| Transcription and extraction run fully offline     |  🟡  |        🟡        |          🟡           |        🟡         |
+| Data need never leave the device                   |  ✅  |        🟡        |          🟡           |        🟡         |
 | Runs in a browser with no server                   |  ✅  |        🚫        |          🚫           |        🟡         |
 | Durable queue, survives reload and offline         |  ✅  |        🚫        |          🚫           |        🚫         |
 | Writes back into a system of record                |  ✅  |        🚫        |          🚫           |        🚫         |
@@ -153,6 +155,11 @@ try to be.
 **Docling wins on offline parsing and privacy too.** It is a local library; nothing has to leave the
 machine. Those two rows are real, and if parsing is the whole of your problem, Docling alone is a
 better answer than Ribo plus Docling.
+
+**Docling is no longer only a parser.** It ships a beta, schema-driven DocumentExtractor (see
+[Docling's repository](https://github.com/docling-project/docling)). Parsing libraries are drifting
+toward extraction — the direction of travel the authoring-and-scoring section below describes. The
+rows above Ribo's extraction loop are unchanged by it.
 
 **Mistral Document AI does more than parse.** It supports schema-driven annotation with
 bounding-box grounding, which is in the same territory as Ribo's provenance envelope —
@@ -272,17 +279,23 @@ retries when the response fails schema validation — useful, and not what Ribo 
 helpers do the same job with different ergonomics. All three are **installable today**,
 which Ribo is not yet, and none of them carry a queue, a review contract, or a write-back step to
 maintain — because none of them attempt one. What they validate is shape and type; none of them
-check a claimed citation against source text, because none of them ask the model for one.
+check a claimed citation the way `isSpanGrounded` does. The closest any of them comes is
+**LangExtract**: it maps each extraction to source locations, runs locally via
+Ollama, and ships an HTML review view — the nearest thing here to source-grounded extraction, and
+still without scoring against reviewed expected answers.
 
 Both offline rows ask about transcription _and_ extraction together, and extraction is where these
 libraries fall short. As the loader section below details, `langchain_community` does ship optional
 local parsers for both scanned pages and audio, wired in the same way Ribo's own swappable engines
-are. But none of these libraries ship a local extraction path the same way: `Instructor`, LangChain
-and LlamaIndex's extraction helpers all wrap whatever LLM client the team configures, and pointing
-that client at a locally-hosted model is a real build nobody has shipped — the build Ribo's own
-on-device engines already represent. So "runs fully offline" and "data need never leave the device"
-stay 🚫 for this column: the transcription half clears the loader bar below, but the extraction half
-doesn't, and the row asks for both.
+are. Local-model extraction, though, is no longer the gap it was: **Instructor documents an
+Ollama provider** (see [Instructor's repository](https://github.com/567-labs/instructor)), and
+**LangExtract runs on Ollama** (see [LangExtract's
+repository](https://github.com/google/langextract)) — pointing these libraries at a locally-hosted
+model is configuration, not a build. That moves the offline rows to 🟡 for this column: the
+transcription half clears the loader bar below and the extraction half now clears the provider
+bar. What the rows still ask is whether the whole pipeline hangs together offline, and none of
+these libraries ship the queue, review gate or write-back that Ribo's on-device engines sit
+inside.
 
 **They don't parse scans themselves, but they can call something that does.** LangChain ships an
 optional `UnstructuredPDFLoader` (`strategy="ocr_only"`) and an `UnstructuredImageLoader`, both of
@@ -307,6 +320,48 @@ own "Support for Multiple JS Environments" announcement. Its own docs pair that 
 calling a model directly from client code exposes the API key, which is exactly the credential
 exposure Ribo's transport is built to avoid; that gap is why this row stays 🟡 rather than becoming
 ✅.
+
+## Authoring and scoring
+
+Ribo's most unusual claim is not extraction — it is that the schema and the expected answers are
+authored, reviewed and scored. That territory has company now.
+
+**LlamaIndex** can generate a schema from a sample file (LlamaExtract), and **LlamaIndex
+Evaluate** (preview, web-only) has a model draft ground truth that a person confirms, scores
+fields and list cells, and compares runs (see
+[LlamaIndex's Evaluate documentation](https://developers.llamaindex.ai/llamaparse/evaluate/)).
+
+**Extend** ships evaluation sets — files paired with their expected output — plus a review agent
+and citations, hosted (see
+[Extend's evaluation overview](https://docs.extend.ai/product/evaluation/overview)).
+
+**promptfoo** is a local evaluation CLI with custom assertions, general-purpose rather than
+extraction-specific: it has no extraction-specific field verdicts (see
+[promptfoo's repository](https://github.com/promptfoo/promptfoo)).
+
+Ribo's distinct position is the combination: a **free, MIT, local CLI** that drafts the schema,
+walks the expected answers through review, and scores against any backend — an OpenAI-compatible
+endpoint, including a local one, or the installed `claude` / `codex` CLI on an existing
+subscription.
+
+One honesty note about Ribo's own loop. Quote-checking happens when the expected answers are
+proposed and reviewed: `ribo corpus propose` verifies every proposal's quote against the case's
+inputs before `ribo corpus review` shows it. `ribo eval` scores **values** — whether the model
+returned what you said was true — not whether the extraction's own quote is grounded.
+
+And a note on why Ribo carries the quote inside the schema rather than beside it: Anthropic's API
+does not combine Citations with a JSON schema in one request (see
+[Anthropic's Citations documentation](https://platform.claude.com/docs/en/build-with-claude/citations)),
+so a request that wants both carries the quote as an ordinary schema field.
+
+## Pricing context
+
+Dated **2026-12-01**. Hosted schema extraction is priced per page — roughly **$7–$30 per 1,000
+pages** (Reducto Extract $20 per 1,000, see [Reducto's pricing](https://reducto.ai/pricing);
+Extend $7–$30, see [Extend's pricing](https://www.extend.ai/pricing)). OCR alone is cheaper:
+about **$4 per 1,000 pages** for Mistral OCR 4.1 (see [Mistral OCR's model page](https://docs.mistral.ai/models/ocr-4-1)).
+Ribo has no meter: the cost is the model backend, which can be an existing subscription or a
+local server.
 
 ## The differences that are hard to reproduce
 
@@ -349,6 +404,8 @@ See [Schema at Scale](/guide/schema-at-scale) for the mechanism. Full working:
 Every leaf arrives as `{ value, confidence, sourceSpan }`, and `isSpanGrounded` checks that span
 against the source text. An invented citation is caught by string comparison — no human, no second
 model, no judgement. [Provenance](/guide/provenance) covers the envelope and the check in full.
+(The reason the quote lives inside the schema is noted in
+[Authoring and scoring](#authoring-and-scoring) below.)
 
 The unit of citation is a tuned parameter, not an afterthought, because it changes accuracy. On a
 load-calculation report, per-**cell** citations came back **37% fabricated** (17 of 46); per-**row**
@@ -446,8 +503,9 @@ the entire procurement conversation, and it is not available from any hosted API
   credentialed transport and run the queue; a document-AI platform is built to take both off your
   hands.
 - **Your hard problem is parsing degraded scans.** Buy a parser. Optionally put Ribo above it.
-- **You are not in a browser, or not in TypeScript.** Ribo is a browser-side TypeScript library and
-  has no server-side or Python story.
+- **You are not in a browser, and not measuring either.** Ribo's library is browser-side
+  TypeScript; the CLI is a Node 24 program, so the measuring loop runs anywhere Node does. Neither
+  half has a Python story.
 
 ## What is not measured
 
@@ -455,8 +513,9 @@ Two things aren't true yet:
 
 **Extraction accuracy has no current number.** The annotated corpus that produced earlier figures is
 written in a field vocabulary the adapter no longer uses, so the acceptance gate deliberately
-refuses to emit a score rather than emit a meaningless one — see
-[Extraction: Measured](/deep-dives/accuracy) for the state of that gate. The measurements cited
+refuses to emit a score rather than emit a meaningless one — see "Extraction: Measured" for the
+state of that gate (the page is generated from `ribo eval` run records by `pnpm docs:accuracy`, so
+it exists in the built site, not in the repository). The measurements cited
 above are about _provenance behaviour_ — citation fidelity and call counts — not about how often a
 field is right, and there is no groundedness-specific review gate either: review requires an
 explicit decision on every leaf, whether that leaf is grounded or not.

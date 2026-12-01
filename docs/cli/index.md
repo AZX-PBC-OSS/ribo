@@ -17,16 +17,19 @@ actually read, how often does it read the right thing, and did my change make th
 ## Install and invoke
 
 ```bash
-pnpm add -D @azx/ribo-cli
+pnpm add -D @azx-pbc/ribo-cli
 ```
 
-If your registry does not carry the `@azx` scope yet, pack the package from the repository
+Packages publish under the `@azx-pbc` npm scope; in this repository, the package name and its
+import paths still read `@azx/ribo-cli` until the scope rename.
+
+If your registry does not carry the `@azx-pbc` scope yet, pack the package from the repository
 (`pnpm pack` in `packages/ribo-cli`) and install the tarball:
 `pnpm add -D ./azx-ribo-cli-<version>.tgz`.
 
 ::: warning `npx ribo` is not this package
-The bare name `ribo` resolves to an unrelated npm package. Invoke this CLI as `npx @azx/ribo-cli`,
-`pnpm exec ribo`, or `./node_modules/.bin/ribo`.
+The bare name `ribo` resolves to an unrelated npm package. Invoke this CLI as
+`npx @azx-pbc/ribo-cli`, `pnpm exec ribo`, or `./node_modules/.bin/ribo`.
 :::
 
 The package's README is self-sufficient — it ships in the tarball and covers every command. These

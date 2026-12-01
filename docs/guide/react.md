@@ -101,7 +101,7 @@ independent, driftable copies.
 ## Installing
 
 ```bash
-pnpm add @azx/ribo-ui-react
+pnpm add @azx-pbc/ribo-ui-react
 ```
 
 Check `packages/ribo-ui-react/package.json` for the current ranges rather than assuming them: React
