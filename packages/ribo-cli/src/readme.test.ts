@@ -57,9 +57,20 @@ test("the README warns that `npx ribo` resolves an unrelated package, and names 
 });
 
 test("the README names the three invocation paths the warning recommends", () => {
-  expect(README).toContain("npx @azx/ribo-cli");
+  expect(README).toContain("npx @azx-pbc/ribo-cli");
   expect(README).toContain("pnpm exec ribo");
   expect(README).toContain("./node_modules/.bin/ribo");
+});
+
+test("the README installs under the published @azx-pbc scope and notes the source still reads @azx/", () => {
+  // The install command uses the published scope, not the in-repo name.
+  expect(README).toContain("pnpm add -D @azx-pbc/ribo-cli");
+  // The pack-it-yourself fallback names the same published scope.
+  expect(README).toMatch(/does not carry the `@azx-pbc` scope/u);
+  // One sentence reconciles the two names: the source and import paths stay
+  // @azx/ until the scope rename.
+  expect(README).toMatch(/import paths still (read|use) `@azx\//u);
+  expect(README).toMatch(/until the scope rename/u);
 });
 
 test("the README covers every command and links each docs page by its published URL path", () => {

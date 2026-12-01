@@ -2,18 +2,18 @@
 
 ## As a consumer
 
-Ribo's packages are versioned and released as git tags, but they are not on a registry yet. Until
-they are, install from source (below). The examples on this site import the real package names, as
-a consumer will once a registry exists.
+Packages publish under the `@azx-pbc` npm scope; in this repository, the package names and import
+paths still read `@azx/` until the scope rename. They are not on a registry yet — until they are,
+install from source (below). The examples on this site import the source package names.
 
 ```bash
-pnpm add @azx/ribo-core
+pnpm add @azx-pbc/ribo-core
 ```
 
 Add a UI or engine package as your app needs it, for example:
 
 ```bash
-pnpm add @azx/ribo-ui-react @azx/ribo-chat-openai
+pnpm add @azx-pbc/ribo-ui-react @azx-pbc/ribo-chat-openai
 ```
 
 **Peer dependencies.** `@azx/ribo-ui-react` declares `react` and `react-dom` as peers
