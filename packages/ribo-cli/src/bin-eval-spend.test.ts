@@ -441,15 +441,17 @@ test("a missing CLI binary refuses at the preflight, and the estimate is never p
 /** A fresh empty working directory, so no `.env.local` can leak in. */
 const emptyCwd = (): string => mkdtempSync(join(tmpdir(), "ribo-cli-cwd-"));
 
-test("a missing credential refuses, naming the key and both places the CLI looked", async () => {
+test("a missing credential on a remote host refuses, naming the key and both places the CLI looked", async () => {
   const cwd = emptyCwd();
   try {
     const corpus = corpusWithoutDocuments();
+    // The base URL must be non-loopback: a loopback endpoint needs no key, so
+    // the refusal is pinned against the default remote endpoint.
     const result = await run([...baseArgs(corpus), "--strategy", "single-shot"], {
       env: {
         PATH: process.env["PATH"] ?? "",
         HOME: process.env["HOME"] ?? "",
-        OPENAI_BASE_URL: baseUrl,
+        OPENAI_BASE_URL: "https://api.openai.com/v1",
       },
       cwd,
     });
@@ -512,6 +514,106 @@ test("the environment wins over the .env.local file", async () => {
     expect(received.length).toBeGreaterThan(0);
     // The value on the wire is the environment's.
     expect(received[0]?.authorization).toBe("Bearer env-key");
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+// --- Local loopback endpoints (no key needed, local wording) -------------------------
+
+/** A fresh empty working directory, so no developer `.env.local` can leak in. */
+const localCwd = emptyCwd;
+
+const localEnv = (): NodeJS.ProcessEnv => ({
+  PATH: process.env["PATH"] ?? "",
+  HOME: process.env["HOME"] ?? "",
+  OPENAI_BASE_URL: baseUrl,
+});
+
+test("eval runs keyless against the loopback stub, and the stub receives no Authorization header", async () => {
+  const cwd = localCwd();
+  try {
+    const corpus = corpusWithoutDocuments();
+    const result = await run([...baseArgs(corpus), "--strategy", "single-shot"], {
+      env: localEnv(),
+      cwd,
+    });
+
+    expect(result.status).toBe(0);
+    expect(received.length).toBeGreaterThan(0);
+    expect(received[0]?.authorization).toBeUndefined();
+    // The stub also proves no `.env.local` key was invented: the same keyless
+    // environment is what the report was produced under.
+    expect(result.stdout).toContain("arms");
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test("a key set against the loopback stub is still sent as the bearer header", async () => {
+  const cwd = localCwd();
+  try {
+    const corpus = corpusWithoutDocuments();
+    const result = await run([...baseArgs(corpus), "--strategy", "single-shot"], {
+      env: { ...localEnv(), OPENAI_API_KEY: "loopback-key" },
+      cwd,
+    });
+
+    expect(result.status).toBe(0);
+    expect(received[0]?.authorization).toBe("Bearer loopback-key");
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test("a loopback estimate states the local unmetered stand-in; a remote one does not", async () => {
+  const cwd = localCwd();
+  try {
+    const corpus = corpusWithoutDocuments();
+    const local = await run([...baseArgs(corpus), "--strategy", "single-shot"], {
+      env: localEnv(),
+      cwd,
+    });
+    expect(local.status).toBe(0);
+    expect(local.stderr).toContain("local (loopback) endpoint");
+    expect(local.stderr).toContain("unmetered");
+    expect(local.stderr).toContain("likely zero");
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+
+  // A remote base URL is priced the same way but carries no local statement;
+  // the tiny ceiling refuses the run before any request, so no network is
+  // touched and the estimate is already on stderr.
+  const remote = await run(
+    [...baseArgs(corpusWithoutDocuments()), "--strategy", "single-shot", "--max-spend", "0.000001"],
+    {
+      env: {
+        PATH: process.env["PATH"] ?? "",
+        HOME: process.env["HOME"] ?? "",
+        OPENAI_BASE_URL: "https://api.openai.com/v1",
+        OPENAI_API_KEY: "test-key",
+      },
+    },
+  );
+  expect(remote.status).toBe(2);
+  expect(remote.stderr).toContain("spend estimate");
+  expect(remote.stderr).not.toContain("local (loopback) endpoint");
+  expect(received.length).toBe(0);
+});
+
+test("the ceiling still holds on a keyless loopback run: refused before any request", async () => {
+  const cwd = localCwd();
+  try {
+    const corpus = corpusWithoutDocuments();
+    const result = await run(
+      [...baseArgs(corpus), "--strategy", "single-shot", "--max-spend", "0.000001"],
+      { env: localEnv(), cwd },
+    );
+
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("above the ceiling");
+    expect(received.length).toBe(0);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }

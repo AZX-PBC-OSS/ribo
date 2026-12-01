@@ -110,6 +110,39 @@ describe("openAiChat — request wire shape", () => {
   });
 });
 
+describe("openAiChat — keyless transport", () => {
+  test("omits the Authorization header entirely when no key is configured", async () => {
+    const { fetchImpl, calls } = fakeFetch(Response.json(okBody("{}")));
+    const chat = openAiChat({ baseUrl: "http://127.0.0.1:11434/v1", fetchImpl });
+
+    await chat.complete(sampleRequest);
+
+    expect(calls).toHaveLength(1);
+    const headers = new Headers(calls[0]!.init.headers);
+    expect(headers.get("authorization")).toBeNull();
+    expect(headers.get("content-type")).toBe("application/json");
+  });
+
+  test("an empty key also sends no Authorization header, and the request still completes", async () => {
+    const { fetchImpl, calls } = fakeFetch(
+      Response.json(okBody('{"ok":true}', { prompt_tokens: 3, completion_tokens: 5 })),
+    );
+    const chat = openAiChat({ apiKey: "", baseUrl: "http://localhost:8080/v1", fetchImpl });
+
+    await expect(chat.complete(sampleRequest)).resolves.toMatchObject({ finishReason: "stop" });
+    expect(new Headers(calls[0]!.init.headers).get("authorization")).toBeNull();
+  });
+
+  test("retains bearer auth when a key is configured", async () => {
+    const { fetchImpl, calls } = fakeFetch(Response.json(okBody("{}")));
+    const chat = openAiChat({ apiKey: "sk-present", baseUrl: "https://h/v1", fetchImpl });
+
+    await chat.complete(sampleRequest);
+
+    expect(new Headers(calls[0]!.init.headers).get("authorization")).toBe("Bearer sk-present");
+  });
+});
+
 describe("openAiChat — maxTokens validation", () => {
   for (const bad of [0, -1, 1.5, NaN, Infinity]) {
     test(`a non-positive-integer maxTokens (${String(bad)}) is rejected before any request is made`, async () => {

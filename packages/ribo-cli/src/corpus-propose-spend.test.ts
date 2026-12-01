@@ -22,7 +22,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { ChatClient, ChatRequest } from "@azx/ribo-core";
 
-import { priceFor, priceTokens } from "./eval/pricing.js";
+import { LOCAL_ENDPOINT_STATEMENT, priceFor, priceTokens } from "./eval/pricing.js";
 import { prepareOperatorBackend } from "./operator/backend.js";
 import { OperatorError } from "./operator/error.js";
 import {
@@ -187,6 +187,7 @@ async function runPropose(options: {
   readonly responseCap?: number;
   readonly maxRetries?: number;
   readonly chat?: ChatClient;
+  readonly env?: NodeJS.ProcessEnv;
 }): Promise<Captured & { readonly runError: unknown }> {
   const estimateInputs: FixedCallSpendInput[] = [];
   const ceilingEstimates: { usd: number }[] = [];
@@ -209,7 +210,7 @@ async function runPropose(options: {
       },
       {
         cwd: directory,
-        env: {},
+        ...(options.env === undefined ? {} : { env: options.env }),
         stdout: stdout.stream,
         stderr: stderr.stream,
         confirmation: null,
@@ -781,4 +782,42 @@ test("the growth term is bounded by the repair problems cap and does not scale w
   expect(lowInput.promptGrowthCharsPerAttempt).toBeLessThan(
     PROPOSE_REPAIR_PROBLEMS_MAX * (PROPOSE_REPAIR_PROBLEM_CHARS + 40),
   );
+});
+
+test("a CLI backend with a loopback base URL prints no local-endpoint statement", async () => {
+  const corpus = join(directory, "corpus");
+  await writeCorpus(corpus, [{ id: "small", files: [{ name: "input.txt", text: "A note.\n" }] }]);
+
+  // The zero ceiling refuses right after the diagnostic print, so the flag is
+  // observed with no backend work at all.
+  const captured = await runPropose({
+    corpus,
+    backend: "claude-cli",
+    model: "claude-haiku-5-5",
+    maxSpend: 0,
+    env: { OPENAI_BASE_URL: "http://127.0.0.1:11434/v1" },
+  });
+
+  expect(captured.runError).toBeInstanceOf(OperatorError);
+  expect((captured.runError as OperatorError).message).toContain("above the ceiling");
+  expect(captured.stderrText).toContain("spend estimate");
+  // A CLI backend has no endpoint, so the env's loopback base URL must not
+  // word the estimate as a local one.
+  expect(captured.stderrText).not.toContain(LOCAL_ENDPOINT_STATEMENT);
+});
+
+test("the openai-compatible backend still words a loopback base URL as local", async () => {
+  const corpus = join(directory, "corpus");
+  await writeCorpus(corpus, [{ id: "small", files: [{ name: "input.txt", text: "A note.\n" }] }]);
+
+  const captured = await runPropose({
+    corpus,
+    backend: "openai-compatible",
+    maxSpend: 0,
+    env: { OPENAI_BASE_URL: "http://127.0.0.1:11434/v1" },
+  });
+
+  expect(captured.runError).toBeInstanceOf(OperatorError);
+  expect((captured.runError as OperatorError).message).toContain("above the ceiling");
+  expect(captured.stderrText).toContain(LOCAL_ENDPOINT_STATEMENT);
 });

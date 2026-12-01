@@ -968,6 +968,9 @@ test("a missing credential exits 2 naming the variable and the places it looked"
       [...baseArgs(corpus), "--strategy", "single-shot"],
       {
         OPENAI_API_KEY: undefined,
+        // The refusal needs a non-loopback base URL: a loopback endpoint
+        // needs no key, so the default stub URL would run.
+        OPENAI_BASE_URL: "https://api.openai.com/v1",
       },
       cwd,
     );

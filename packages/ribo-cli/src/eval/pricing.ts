@@ -203,6 +203,18 @@ export interface PriceResolution extends TokenPrices {
 }
 
 /**
+ * The statement a loopback endpoint's estimate carries.
+ *
+ * The prices are unchanged — the reference row still sets the ceiling, so
+ * `--max-spend` behaves exactly as on a remote endpoint — but a local server
+ * meters nothing, so the dollar figure is a stand-in and the reader is told
+ * so rather than reading a bill.
+ */
+export const LOCAL_ENDPOINT_STATEMENT =
+  "the base URL is a local (loopback) endpoint: a local server meters nothing, so this price " +
+  "stands in for an unmetered server and the real fee is likely zero";
+
+/**
  * The price row for a backend and a model.
  *
  * The model's own dated row when the table carries one; the backend's
