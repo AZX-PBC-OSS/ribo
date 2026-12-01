@@ -14,7 +14,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { ChatClient, ChatRequest, DocumentCapture, Transcriber } from "@azx/ribo-core";
 
 import { priceTokens } from "./eval/pricing.js";
-import { prepareOperatorBackend } from "./operator/backend.js";
+import { AUTHORING_CLI_SHAPE_ATTEMPTS, prepareOperatorBackend } from "./operator/backend.js";
 import { OperatorError } from "./operator/error.js";
 import {
   CHARS_PER_TOKEN,
@@ -22,7 +22,8 @@ import {
   estimateFixedCallSpend,
 } from "./operator/spend.js";
 import type { FixedCallSpendEstimate } from "./operator/spend.js";
-import { runSchemaInitCommand } from "./schema-init/command.js";
+import { runSchemaInitCommand, SCHEMA_INIT_MAX_RETRIES_DEFAULT } from "./schema-init/command.js";
+import { SCHEMA_INIT_REPAIRS } from "./schema-init.js";
 import { initialSchemaInitPrompt } from "./schema-init/prompt.js";
 import { loadSchemaInitSamples } from "./schema-init/samples.js";
 import type { SchemaInitSample } from "./schema-init/samples.js";
@@ -80,7 +81,7 @@ class FakeStdin extends EventEmitter {
   end(): void {}
 }
 
-/** Two transient exits precede each semantically invalid reply. */
+/** Two transient exits precede each wire-invalid reply. */
 function exhaustingSpawn(): { readonly spawnImpl: typeof spawn; readonly calls: () => number } {
   let calls = 0;
   const spawnImpl = (() => {
@@ -95,7 +96,25 @@ function exhaustingSpawn(): { readonly spawnImpl: typeof spawn; readonly calls: 
         child.emit("close", 1);
         return;
       }
-      stdout.emit("data", Buffer.from(invalidReply));
+      stdout.emit("data", Buffer.from("{}"));
+      child.emit("close", 0);
+    });
+    return child;
+  }) as unknown as typeof spawn;
+  return { spawnImpl, calls: () => calls };
+}
+
+/** A spawn that always answers a wire-conforming but root-less proposal. */
+function missingRootSpawn(): { readonly spawnImpl: typeof spawn; readonly calls: () => number } {
+  let calls = 0;
+  const spawnImpl = (() => {
+    calls += 1;
+    const child = new EventEmitter();
+    const stdout = new EventEmitter();
+    const stderr = new EventEmitter();
+    Object.assign(child, { stdout, stderr, stdin: new FakeStdin(), kill: vi.fn() });
+    queueMicrotask(() => {
+      stdout.emit("data", Buffer.from("{}"));
       child.emit("close", 0);
     });
     return child;
@@ -134,7 +153,7 @@ async function sources(): Promise<readonly string[]> {
   return [direct, caseDirectory];
 }
 
-test("the estimate prices every complete sample and all repair, transport and CLI layers before chat", async () => {
+test("the default estimate equals the pre-T5 formula and alternating failures share one budget", async () => {
   const inputs = await sources();
   const process = exhaustingSpawn();
   const preflight = vi.fn(async () => {});
@@ -158,6 +177,7 @@ test("the estimate prices every complete sample and all repair, transport and CL
   const requests: ChatRequest[] = [];
   const actualUsage: { promptTokens: number; completionTokens: number }[] = [];
   const estimates: FixedCallSpendEstimate[] = [];
+  let pricedInput: Parameters<typeof estimateFixedCallSpend>[0] | undefined;
   const stdout = capturedStream();
   const stderr = capturedStream();
 
@@ -200,37 +220,58 @@ test("the estimate prices every complete sample and all repair, transport and CL
         estimateSpend: (input) => {
           const estimate = estimateFixedCallSpend(input);
           estimates.push(estimate);
+          pricedInput = input;
           return estimate;
         },
       },
     ),
-  ).rejects.toThrow(/exhausted its named repairs/u);
+  ).rejects.toThrow(/no schema-conforming draft after 3 attempt/u);
 
   expect(transcribe).toHaveBeenCalledTimes(1);
   expect(estimates).toHaveLength(1);
   const estimate = estimates[0]!;
+  // Transport failures and non-conforming replies share the one budget: the
+  // shape layer prices as one over `1 + maxRetries` attempts per call.
   expect(estimate.budget).toEqual({
     initialCalls: 1,
-    semanticRepairs: 2,
-    transportRetries: 2,
+    semanticRepairs: SCHEMA_INIT_REPAIRS,
+    transportRetries: SCHEMA_INIT_MAX_RETRIES_DEFAULT,
     cliShapeAttempts: 1,
   });
-  expect(estimate.worstCaseCalls).toBe(9);
-  expect(requests).toHaveLength(estimate.worstCaseCalls);
-  expect(process.calls()).toBe(estimate.worstCaseCalls);
-  expect(preflight).toHaveBeenCalledTimes(1);
-  expect(stdout.text()).toBe("");
-
+  expect(estimate.worstCaseCalls).toBe(
+    (1 + SCHEMA_INIT_REPAIRS) * (1 + SCHEMA_INIT_MAX_RETRIES_DEFAULT),
+  );
+  // The alternating stub — two transient exits, then a wire-invalid reply —
+  // stops at the shared bound: one call, `1 + maxRetries` spawns in total.
+  expect(requests).toHaveLength(1);
   const expectedInitial = initialSchemaInitPrompt(loaded, "claude-haiku-5-5");
   expect(requests[0]).toEqual(expectedInitial);
+  expect(process.calls()).toBe(1 + SCHEMA_INIT_MAX_RETRIES_DEFAULT);
+  expect(process.calls()).toBeLessThanOrEqual(estimate.worstCaseCalls);
   expect(requests[0]?.messages.map((message) => message.content).join("\n")).toContain(DIRECT_TEXT);
   expect(requests[0]?.messages.map((message) => message.content).join("\n")).toContain(
     TRANSCRIBED_TEXT,
   );
-  expect(requests[1]).toEqual(expectedInitial);
-  expect(requests[2]).toEqual(expectedInitial);
-  expect(requests[3]?.messages.at(-1)?.content).toContain("Repair 1:");
-  expect(requests[6]?.messages.at(-1)?.content).toContain("Repair 2:");
+  expect(preflight).toHaveBeenCalledTimes(1);
+  expect(stdout.text()).toBe("");
+
+  // The default estimate equals the pre-flag formula — the semantic bound over
+  // the fixed transport retries at one shape layer — priced on the same
+  // inputs, not a hardcoded amount.
+  const preT5 = estimateFixedCallSpend({
+    ...pricedInput!,
+    budget: {
+      initialCalls: 1,
+      semanticRepairs: SCHEMA_INIT_REPAIRS,
+      transportRetries: SCHEMA_INIT_MAX_RETRIES_DEFAULT,
+      cliShapeAttempts: AUTHORING_CLI_SHAPE_ATTEMPTS,
+    },
+  });
+  expect(estimate.budget).toEqual(preT5.budget);
+  expect(estimate.worstCaseCalls).toBe(preT5.worstCaseCalls);
+  expect(estimate.worstCasePromptTokens).toBe(preT5.worstCasePromptTokens);
+  expect(estimate.worstCaseCompletionTokens).toBe(preT5.worstCaseCompletionTokens);
+  expect(estimate.usd).toBe(preT5.usd);
 
   const actualPromptTokens = requests.reduce(
     (total, request) => total + Math.ceil(observedPromptChars(request) / CHARS_PER_TOKEN),
@@ -242,12 +283,114 @@ test("the estimate prices every complete sample and all repair, transport and CL
   );
   const actualUsd = priceTokens(estimate.price, actualPromptTokens, actualCompletionTokens);
   expect(estimate.worstCasePromptTokens).toBeGreaterThanOrEqual(actualPromptTokens);
-  expect(estimate.worstCaseCompletionTokens).toBe(requests.length * DEFAULT_COMPLETION_TOKENS);
+  expect(estimate.worstCaseCompletionTokens).toBe(
+    estimate.worstCaseCalls * DEFAULT_COMPLETION_TOKENS,
+  );
   expect(estimate.worstCaseCompletionTokens).toBeGreaterThanOrEqual(actualCompletionTokens);
   expect(estimate.usd).toBeGreaterThanOrEqual(actualUsd);
   expect(stderr.text()).toContain("semantic repairs +2");
   expect(stderr.text()).toContain("transport retries +2");
   expect(stderr.text()).toContain("CLI shape attempts ×1");
+});
+
+test("--max-retries 0 prices the no-retry CLI bound and fails after one attempt with the problem and draft-from guidance", async () => {
+  const inputs = await sources();
+  const missingRoot = missingRootSpawn();
+  const preflight = vi.fn(async () => {});
+  const transcriber: Transcriber<DocumentCapture> = {
+    engine: "stub",
+    capability: () => Promise.resolve({ status: "ready" }),
+    transcribe: (capture: DocumentCapture) =>
+      Promise.resolve({ recordingId: capture.id, text: TRANSCRIBED_TEXT, engine: "stub" }),
+  };
+  const estimates: FixedCallSpendEstimate[] = [];
+  const stderr = capturedStream();
+
+  const pending = runSchemaInitCommand(
+    inputs,
+    { backend: "claude-cli", model: "claude-haiku-5-5", maxSpend: 1000, maxRetries: 0 },
+    {
+      cwd: directory,
+      env: {},
+      stdout: capturedStream().stream,
+      stderr: stderr.stream,
+      confirmation: null,
+      loadSamples: (paths) => loadSchemaInitSamples(paths, { transcriber }),
+      prepareBackend: (options) =>
+        prepareOperatorBackend({
+          ...options,
+          preflightImpl: preflight,
+          spawnImpl: missingRoot.spawnImpl,
+        }),
+      retryDelay: async () => {},
+      estimateSpend: (input) => {
+        const estimate = estimateFixedCallSpend(input);
+        estimates.push(estimate);
+        return estimate;
+      },
+    },
+  );
+  const error = await pending.then(
+    () => undefined,
+    (thrown: unknown) => thrown,
+  );
+
+  expect(error).toBeInstanceOf(OperatorError);
+  expect(error).toHaveProperty("message", expect.stringContaining("after 1 attempt(s)"));
+  expect(estimates).toHaveLength(1);
+  expect(estimates[0]!.budget).toEqual({
+    initialCalls: 1,
+    semanticRepairs: 2,
+    transportRetries: 0,
+    cliShapeAttempts: 1,
+  });
+  // One initial call plus the semantic bound, with no retry multiplier.
+  expect(estimates[0]!.worstCaseCalls).toBe(3);
+  expect(missingRoot.calls()).toBe(1);
+  // The exhaustion message names the last problem and, for a multi-sample
+  // draft, points at the smaller-draft fix.
+  const message = (error as Error).message;
+  expect(message).toContain("required property");
+  expect(message).toContain("--draft-from");
+});
+
+test("the HTTP path keeps one shape attempt per call and prices its transport retries", async () => {
+  const direct = join(directory, "field-notes.txt");
+  await writeFile(direct, DIRECT_TEXT);
+  const chat: ChatClient = { complete: async () => ({ content: invalidReply }) };
+  const estimates: FixedCallSpendEstimate[] = [];
+
+  await expect(
+    runSchemaInitCommand(
+      [direct],
+      { backend: "openai-compatible", model: "gpt-4o", maxSpend: 1000 },
+      {
+        cwd: directory,
+        env: {},
+        stdout: capturedStream().stream,
+        stderr: capturedStream().stream,
+        confirmation: null,
+        prepareBackend: async () => chat,
+        retryDelay: async () => {},
+        estimateSpend: (input) => {
+          const estimate = estimateFixedCallSpend(input);
+          estimates.push(estimate);
+          return estimate;
+        },
+      },
+    ),
+  ).rejects.toThrow(/no schema-conforming draft after 3 attempt/u);
+
+  expect(estimates).toHaveLength(1);
+  // HTTP has no CLI shape loop: the requested bound normalizes to one, so the
+  // priced path is the semantic repairs over the transport retries.
+  expect(estimates[0]!.budget).toEqual({
+    initialCalls: 1,
+    semanticRepairs: 2,
+    transportRetries: 2,
+    cliShapeAttempts: 1,
+  });
+  expect(estimates[0]!.worstCaseCalls).toBe(9);
 });
 
 test("--max-spend refuses after transcription but before backend preparation, chat or either destination", async () => {

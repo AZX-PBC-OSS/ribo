@@ -3,8 +3,9 @@
  *
  * The flag names, transport names and executable mapping live here once.
  * Authoring preparation adds preflight and environment/`.env.local` credential
- * lookup without becoming an eval corpus run. CLI authoring gets one shape
- * attempt; eval's adapter keeps its own timeout and transport retry defaults.
+ * lookup without becoming an eval corpus run. CLI authoring gets the caller's
+ * shape-attempt bound — one unless the command passes one; eval's adapter
+ * keeps its own timeout and transport retry defaults.
  */
 import type { spawn } from "node:child_process";
 
@@ -115,6 +116,8 @@ export interface PrepareOperatorBackendOptions {
   readonly spawnImpl?: typeof spawn;
   readonly timeoutMs?: number;
   readonly onShapeResult?: (result: CliShapeResult) => void;
+  /** The CLI shape-attempt bound; the authoring default applies when absent. */
+  readonly maxAttempts?: number;
 }
 
 /**
@@ -140,7 +143,7 @@ export async function prepareOperatorBackend(
       createError: (message) => new OperatorError(message),
     });
     return createCliBackendChat(options.backend, {
-      maxAttempts: AUTHORING_CLI_SHAPE_ATTEMPTS,
+      maxAttempts: options.maxAttempts ?? AUTHORING_CLI_SHAPE_ATTEMPTS,
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
       ...(options.onShapeResult === undefined ? {} : { onShapeResult: options.onShapeResult }),
       ...(options.spawnImpl === undefined ? {} : { spawnImpl: options.spawnImpl }),

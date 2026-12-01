@@ -97,6 +97,11 @@ files**. The case file declares its inputs as a non-empty, ordered `inputs` list
   - `pageCount` — how many pages the document has, as the corpus declares it. It completes the
     capture record the transcriber is handed.
 
+One case is one job: a case folder groups the documents that together describe one job — a quote
+with its floor plan and load report, say — so one extraction reads the whole job's combined text
+and one expectation judges it. `ribo corpus text <corpus-dir> <case-id>` prints that combined
+text, so the grouping can be read as the model will see it before anything is asserted.
+
 A case may declare **one input or many**. Every declared input is read in list order — a
 `transcript` or `text` entry as the file's exact UTF-8 text, a `document` entry transcribed
 locally through pdf.js (once per run, shared by every arm; the PDF needs a **text layer**, and
