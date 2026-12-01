@@ -51,7 +51,12 @@ order, and `inputs` in the scaffolded `case.json` is where to change it — the 
 default, never a silent one. The draft is
 **evidence-linked**:
 every leaf it proposes carries guidance grounded in what a sample actually said, not invented
-structure. With `--corpus`, the command also scaffolds a corpus directory beside the schema; the
+structure. The prompt also asks for one fact per leaf: a value that combines an identifier, a
+location, a quantity or a description becomes separate leaves — for example an indoor unit's model
+number and the indoor unit's location, never one `indoorUnitDescription` holding both. When a
+draft (or your own edit) still combines facts, split it by hand the same way, and reserve
+`freeText` ([scoring](/cli/scoring)) for answers that are genuinely prose. With `--corpus`, the
+command also scaffolds a corpus directory beside the schema; the
 scaffold's `expected` maps and instructions stay **empty** — a draft never invents expected
 answers, prompt wording or defaults. The empty expected maps then go through `ribo corpus
 propose` and `ribo corpus review` ([the corpus format](/cli/corpus)), and every proposal is
