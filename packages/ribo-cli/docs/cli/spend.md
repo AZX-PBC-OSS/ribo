@@ -64,9 +64,11 @@ gets no row and takes the fallback; no price is invented.
 
 Authoring has its own ceiling: `ribo schema init`, `ribo schema plan` and `ribo corpus propose`
 print the same kind of upper-bound estimate and refuse above `--max-spend` before their first
-call. Schema init's `--max-retries` prices the retry budget the run actually uses — a CLI
-backend's shape attempts and the transport retries both follow it — so the bound stays an upper
-bound. The authoring-side behavior — what a plan costs to write and update — is
+call. Schema init's transport retries and a CLI backend's shape attempts share the one
+`--max-retries` budget per call instead of multiplying, so its estimate prices
+`(1 + semantic repairs) × (1 + --max-retries)` attempts per initial call — the bound the command
+priced before the retries followed a flag. The authoring-side behavior — what a plan costs to
+write and update — is
 [Planning and authoring](/cli/planning); this page is the run-side
 bound.
 

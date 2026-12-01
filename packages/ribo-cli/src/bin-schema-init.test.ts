@@ -113,6 +113,16 @@ if (args.includes("--version")) {
   process.stdout.write("stub schema author\\n");
   process.exit(Number(process.env.STUB_VERSION_EXIT || "0"));
 }
+if (process.env.STUB_ALTERNATE) {
+  const counterFile = process.env.STUB_ALTERNATE;
+  const draws = Number(fs.readFileSync(counterFile, "utf8") || "0") + 1;
+  fs.writeFileSync(counterFile, String(draws));
+  if (draws % 2 === 1) {
+    fs.readFileSync(0, "utf8");
+    process.stderr.write("transient stub exit\\n");
+    process.exit(1);
+  }
+}
 if (process.env.STUB_PROMPTS) {
   fs.appendFileSync(process.env.STUB_PROMPTS, fs.readFileSync(0, "utf8") + "\\n===\\n");
 }
@@ -731,6 +741,63 @@ test("--max-retries 0 fails a non-conforming CLI reply after one attempt, naming
   // One preflight --version and the single refused attempt: nothing retried.
   const calls = readFileSync(stubLog, "utf8").trim().split("\n");
   expect(calls).toHaveLength(2);
+});
+
+test("a default malformed reply succeeds within the shared budget", async () => {
+  const replies = join(directory, "replies.json");
+  writeFileSync(replies, JSON.stringify([{}, proposal]));
+  const out = join(directory, "shared.json");
+  const result = await runInit(
+    [direct, "--backend", "claude-cli", "--model", "claude-haiku-5-5", "--out", out],
+    {
+      env: {
+        PATH: `${stubDirectory}${delimiter}${process.env["PATH"] ?? ""}`,
+        HOME: process.env["HOME"] ?? "",
+        STUB_LOG: stubLog,
+        STUB_REPLIES: replies,
+      },
+    },
+  );
+
+  expect(result.status).toBe(0);
+  expect(JSON.parse(readFileSync(out, "utf8"))).toMatchObject({ type: "object" });
+  // One preflight --version, the malformed attempt, the repaired attempt: the
+  // two draws fit the default shared budget and the estimate prices one shape
+  // layer over it, not a shape layer times the transport retries.
+  const calls = readFileSync(stubLog, "utf8").trim().split("\n");
+  expect(calls).toHaveLength(3);
+  expect(result.stderr).toContain("CLI shape attempts ×1");
+});
+
+test("alternating transport and shape failures exhaust the shared default budget", async () => {
+  const counter = join(directory, "draws");
+  writeFileSync(counter, "0");
+  const replies = join(directory, "replies.json");
+  writeFileSync(replies, JSON.stringify([{}]));
+  const out = join(directory, "alternating.json");
+  const result = await runInit(
+    [direct, "--backend", "claude-cli", "--model", "claude-haiku-5-5", "--out", out],
+    {
+      env: {
+        PATH: `${stubDirectory}${delimiter}${process.env["PATH"] ?? ""}`,
+        HOME: process.env["HOME"] ?? "",
+        STUB_LOG: stubLog,
+        STUB_ALTERNATE: counter,
+        STUB_REPLIES: replies,
+      },
+    },
+  );
+
+  expect(result.status).toBe(2);
+  expect(result.stdout).toBe("");
+  // The transport failures and the malformed reply drew on the one default
+  // budget: the exhaustion message counts every attempt that was made.
+  expect(result.stderr).toContain("after 3 attempt(s)");
+  expect(result.stderr).toContain("transient stub exit");
+  expect(existsSync(out)).toBe(false);
+  // One preflight --version and the three budgeted attempts, nothing more.
+  const calls = readFileSync(stubLog, "utf8").trim().split("\n");
+  expect(calls).toHaveLength(4);
 });
 
 test("a failing CLI preflight exits 2 without an artifact", async () => {

@@ -10,6 +10,7 @@ import type { ChatClient, ChatRequest } from "@azx/ribo-core";
 
 import { colorsFor } from "../colors.js";
 import { cliBackendSupportsMaxTokens } from "../cli-chat.js";
+import type { CliShapeResult } from "../cli-chat.js";
 import type { CorpusProvenance } from "../corpus/manifest.js";
 import { terminalConfirmation } from "../eval/spend-prompt.js";
 import {
@@ -55,8 +56,9 @@ import { indexSchemaInitSamples } from "./validate.js";
 
 const COMMAND = "ribo schema init";
 /**
- * The retry budget the default run uses and the default estimate prices — one
- * flag, `--max-retries`, sets both, as on `ribo corpus propose`.
+ * The shared per-call retry budget — transport failures and non-conforming
+ * replies draw on the one `--max-retries` value — that the default estimate
+ * prices, as on `ribo corpus propose`.
  */
 export const SCHEMA_INIT_MAX_RETRIES_DEFAULT = 2;
 // Repair turns quote the prior response; reserve for content at the completion cap.
@@ -426,6 +428,9 @@ export async function runSchemaInitCommand(
   const completionTokens = flags.responseCap ?? DEFAULT_COMPLETION_TOKENS;
   const maxRetries = flags.maxRetries ?? SCHEMA_INIT_MAX_RETRIES_DEFAULT;
   const estimateSpend = dependencies.estimateSpend ?? estimateFixedCallSpend;
+  // Transport failures and non-conforming replies share the one `--max-retries`
+  // budget per call, so the shape layer prices as one: the bound is the
+  // semantic bound over `1 + maxRetries` attempts, never their product.
   const estimate = estimateSpend({
     backend: flags.backend,
     model: flags.model,
@@ -433,10 +438,6 @@ export async function runSchemaInitCommand(
       initialCalls: 1,
       semanticRepairs: SCHEMA_INIT_REPAIRS,
       transportRetries: maxRetries,
-      // A CLI backend's shape loop follows the same flag: each attempt is a
-      // repair request naming the reply's problems. HTTP has no shape loop,
-      // and the estimate normalizes this to one there.
-      cliShapeAttempts: maxRetries + 1,
     },
     promptChars: requestChars(base),
     promptGrowthCharsPerAttempt: repairGrowthChars(base, completionTokens),
@@ -470,6 +471,10 @@ export async function runSchemaInitCommand(
   });
 
   const prepare = dependencies.prepareBackend ?? prepareOperatorBackend;
+  // Every actual transport call counts as one attempt: the exhaustion message
+  // reports what was tried, not the priced bound. A CLI's shape invocations
+  // are that count, reported per call through the shape verdict.
+  let attempts = 0;
   const prepared = await prepare({
     backend: flags.backend,
     requiredCalls: 1,
@@ -477,6 +482,13 @@ export async function runSchemaInitCommand(
     ...(dependencies.env === undefined ? {} : { env: dependencies.env }),
     ...(flags.timeout === undefined ? {} : { timeoutMs: flags.timeout * 1000 }),
     maxAttempts: maxRetries + 1,
+    ...(isOperatorCliBackend(flags.backend)
+      ? {
+          onShapeResult: (result: CliShapeResult): void => {
+            attempts += result.attempts;
+          },
+        }
+      : {}),
   });
   if (prepared === undefined) {
     throw new OperatorError("the schema-init backend returned no chat client for required work");
@@ -485,21 +497,22 @@ export async function runSchemaInitCommand(
   const capsReplies =
     !isOperatorCliBackend(flags.backend) ||
     cliBackendSupportsMaxTokens(cliBackendNameFor(flags.backend));
-  // Every actual transport call counts as one attempt: the exhaustion message
-  // reports what was tried, not the priced bound.
-  let attempts = 0;
-  const counting: ChatClient = {
-    complete: (request, callOptions) => {
-      attempts += 1;
-      return prepared.complete(request, callOptions);
-    },
-  };
-  const chat = withCallPolicy(
-    counting,
-    capsReplies ? completionTokens : undefined,
-    maxRetries,
-    dependencies.retryDelay,
-  );
+  // cliChat's shape loop owns the CLI's whole shared budget inside one call,
+  // so it takes no transport retry wrapper; HTTP keeps its transport retries
+  // and counts each complete call as one attempt.
+  const chat: ChatClient = isOperatorCliBackend(flags.backend)
+    ? prepared
+    : withCallPolicy(
+        {
+          complete: (request, callOptions) => {
+            attempts += 1;
+            return prepared.complete(request, callOptions);
+          },
+        },
+        capsReplies ? completionTokens : undefined,
+        maxRetries,
+        dependencies.retryDelay,
+      );
   const draftSchema = dependencies.draftSchema ?? initSchema;
   let draft: SchemaInitDraft;
   try {
@@ -599,10 +612,12 @@ const help = [
   "  estimate and evidence validation cover only those samples; every passed sample still loads,",
   "  transcribes and scaffolds as a case. Requires --corpus; a name matching no sample is refused",
   "  before any spend, as is --draft-from without --corpus.",
-  "  A non-conforming draft reply is retried with a repair request naming the reply's problems,",
-  "  within --max-retries (default 2; 0 removes the retry multiplier). A run whose every attempt",
-  "  fails exits 2 saying how many attempts were made and naming the last problems — with a",
-  "  large draft input, it suggests fewer --draft-from samples.",
+  "  A failed call is retried within one shared per-call budget, --max-retries (default 2;",
+  "  0 removes the retry multiplier): a transport failure, or a non-conforming reply on a CLI",
+  "  backend, draws an attempt from that budget — the shape attempts and the transport retries",
+  "  never multiply. A run whose every attempt fails exits 2 saying how many attempts were made",
+  "  and naming the last problems — with a large draft input, it suggests fewer --draft-from",
+  "  samples.",
   "",
   "Examples:",
   "  ribo schema init ./notes.txt ./spoken-case --backend openai-compatible --model gpt-4o",
@@ -653,9 +668,9 @@ export function registerSchemaInitCommand(schema: Command): Command {
     .option("--timeout <seconds>", "per-call timeout for a CLI backend, in seconds", parseTimeout)
     .option(
       "--max-retries <n>",
-      `the retry budget for a non-conforming draft reply — a CLI backend's shape attempts and ` +
-        `the transport retries (default: ${SCHEMA_INIT_MAX_RETRIES_DEFAULT}; 0 removes the retry ` +
-        "multiplier)",
+      `the shared per-call retry budget — a CLI backend's shape attempts and the transport ` +
+        `retries draw on one budget (default: ${SCHEMA_INIT_MAX_RETRIES_DEFAULT}; 0 removes the ` +
+        "retry multiplier)",
       parseMaxRetries,
     )
     .option(

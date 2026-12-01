@@ -69,12 +69,14 @@ that drafts from more than one sample also names `--draft-from` as a fix, togeth
 `--corpus` when the run has none: drafting from fewer samples prices less. Without the flag,
 every sample is drafted from, exactly as before.
 
-A non-conforming draft reply is retried, not fatal: the retry is a repair request naming the
-reply's problems, within `--max-retries <n>` (default 2; `0` removes the retry multiplier). The
-flag is the same number the estimate prices — a CLI backend's shape attempts and the transport
-retries both follow it — so the bound stays an upper bound. When every attempt fails, the message
-says how many attempts were made, names the last problems and, when the draft input is large,
-suggests drafting from fewer samples with `--draft-from`.
+A failed call is retried within one shared per-call budget, `--max-retries <n>` (default 2; `0`
+removes the retry multiplier): a transport failure, or a reply that never conforms to the declared
+shape on a CLI backend, draws an attempt from that budget — the shape attempts and the transport
+retries never multiply. A reply that conforms but fails the evidence rules is a semantic repair,
+priced as its own round as before. The flag is the same number the estimate prices, so the bound
+stays an upper bound. When every attempt fails, the message says how many attempts were made,
+names the last problems and, when the draft input is large, suggests drafting from fewer samples
+with `--draft-from`.
 
 Output discipline matches `eval`: without `--out`, stdout is the complete schema alone; `--out`
 writes a distinct new file and never overwrites an existing path. Every run prints an upper-bound

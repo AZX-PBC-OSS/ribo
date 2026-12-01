@@ -14,7 +14,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { ChatClient, ChatRequest, DocumentCapture, Transcriber } from "@azx/ribo-core";
 
 import { priceTokens } from "./eval/pricing.js";
-import { prepareOperatorBackend } from "./operator/backend.js";
+import { AUTHORING_CLI_SHAPE_ATTEMPTS, prepareOperatorBackend } from "./operator/backend.js";
 import { OperatorError } from "./operator/error.js";
 import {
   CHARS_PER_TOKEN,
@@ -22,7 +22,8 @@ import {
   estimateFixedCallSpend,
 } from "./operator/spend.js";
 import type { FixedCallSpendEstimate } from "./operator/spend.js";
-import { runSchemaInitCommand } from "./schema-init/command.js";
+import { runSchemaInitCommand, SCHEMA_INIT_MAX_RETRIES_DEFAULT } from "./schema-init/command.js";
+import { SCHEMA_INIT_REPAIRS } from "./schema-init.js";
 import { initialSchemaInitPrompt } from "./schema-init/prompt.js";
 import { loadSchemaInitSamples } from "./schema-init/samples.js";
 import type { SchemaInitSample } from "./schema-init/samples.js";
@@ -152,7 +153,7 @@ async function sources(): Promise<readonly string[]> {
   return [direct, caseDirectory];
 }
 
-test("the estimate prices every complete sample and all repair, transport and CLI layers before chat", async () => {
+test("the default estimate equals the pre-T5 formula and alternating failures share one budget", async () => {
   const inputs = await sources();
   const process = exhaustingSpawn();
   const preflight = vi.fn(async () => {});
@@ -176,6 +177,7 @@ test("the estimate prices every complete sample and all repair, transport and CL
   const requests: ChatRequest[] = [];
   const actualUsage: { promptTokens: number; completionTokens: number }[] = [];
   const estimates: FixedCallSpendEstimate[] = [];
+  let pricedInput: Parameters<typeof estimateFixedCallSpend>[0] | undefined;
   const stdout = capturedStream();
   const stderr = capturedStream();
 
@@ -218,6 +220,7 @@ test("the estimate prices every complete sample and all repair, transport and CL
         estimateSpend: (input) => {
           const estimate = estimateFixedCallSpend(input);
           estimates.push(estimate);
+          pricedInput = input;
           return estimate;
         },
       },
@@ -227,26 +230,23 @@ test("the estimate prices every complete sample and all repair, transport and CL
   expect(transcribe).toHaveBeenCalledTimes(1);
   expect(estimates).toHaveLength(1);
   const estimate = estimates[0]!;
-  // The CLI shape loop follows --max-retries' default: one initial attempt
-  // plus the retry budget, each attempt a repair request naming the problems.
+  // Transport failures and non-conforming replies share the one budget: the
+  // shape layer prices as one over `1 + maxRetries` attempts per call.
   expect(estimate.budget).toEqual({
     initialCalls: 1,
-    semanticRepairs: 2,
-    transportRetries: 2,
-    cliShapeAttempts: 3,
+    semanticRepairs: SCHEMA_INIT_REPAIRS,
+    transportRetries: SCHEMA_INIT_MAX_RETRIES_DEFAULT,
+    cliShapeAttempts: 1,
   });
-  expect(estimate.worstCaseCalls).toBe(27);
-  // One transport call reaches the wrapper per retry round — the CLI shape
-  // loop exhausts inside it — and each is the initial prompt.
-  expect(requests).toHaveLength(3);
+  expect(estimate.worstCaseCalls).toBe(
+    (1 + SCHEMA_INIT_REPAIRS) * (1 + SCHEMA_INIT_MAX_RETRIES_DEFAULT),
+  );
+  // The alternating stub — two transient exits, then a wire-invalid reply —
+  // stops at the shared bound: one call, `1 + maxRetries` spawns in total.
+  expect(requests).toHaveLength(1);
   const expectedInitial = initialSchemaInitPrompt(loaded, "claude-haiku-5-5");
-  for (const request of requests) {
-    expect(request).toEqual(expectedInitial);
-  }
-  expect(process.calls()).toBe(9);
-  // The scripted walk never exceeds the priced bound: every transport round
-  // burns two transient exits and one wire-invalid reply, one shape attempt
-  // per spawn, and the semantic loop never engages on a thrown transport.
+  expect(requests[0]).toEqual(expectedInitial);
+  expect(process.calls()).toBe(1 + SCHEMA_INIT_MAX_RETRIES_DEFAULT);
   expect(process.calls()).toBeLessThanOrEqual(estimate.worstCaseCalls);
   expect(requests[0]?.messages.map((message) => message.content).join("\n")).toContain(DIRECT_TEXT);
   expect(requests[0]?.messages.map((message) => message.content).join("\n")).toContain(
@@ -254,6 +254,24 @@ test("the estimate prices every complete sample and all repair, transport and CL
   );
   expect(preflight).toHaveBeenCalledTimes(1);
   expect(stdout.text()).toBe("");
+
+  // The default estimate equals the pre-flag formula — the semantic bound over
+  // the fixed transport retries at one shape layer — priced on the same
+  // inputs, not a hardcoded amount.
+  const preT5 = estimateFixedCallSpend({
+    ...pricedInput!,
+    budget: {
+      initialCalls: 1,
+      semanticRepairs: SCHEMA_INIT_REPAIRS,
+      transportRetries: SCHEMA_INIT_MAX_RETRIES_DEFAULT,
+      cliShapeAttempts: AUTHORING_CLI_SHAPE_ATTEMPTS,
+    },
+  });
+  expect(estimate.budget).toEqual(preT5.budget);
+  expect(estimate.worstCaseCalls).toBe(preT5.worstCaseCalls);
+  expect(estimate.worstCasePromptTokens).toBe(preT5.worstCasePromptTokens);
+  expect(estimate.worstCaseCompletionTokens).toBe(preT5.worstCaseCompletionTokens);
+  expect(estimate.usd).toBe(preT5.usd);
 
   const actualPromptTokens = requests.reduce(
     (total, request) => total + Math.ceil(observedPromptChars(request) / CHARS_PER_TOKEN),
@@ -272,7 +290,7 @@ test("the estimate prices every complete sample and all repair, transport and CL
   expect(estimate.usd).toBeGreaterThanOrEqual(actualUsd);
   expect(stderr.text()).toContain("semantic repairs +2");
   expect(stderr.text()).toContain("transport retries +2");
-  expect(stderr.text()).toContain("CLI shape attempts ×3");
+  expect(stderr.text()).toContain("CLI shape attempts ×1");
 });
 
 test("--max-retries 0 prices the no-retry CLI bound and fails after one attempt with the problem and draft-from guidance", async () => {

@@ -158,11 +158,13 @@ test("ribo eval --help points at the planning guide", () => {
 test("ribo schema init --help lists --max-retries with its default and zero lever", () => {
   const help = helpOf("schema", "init");
   expect(help).toContain("--max-retries <n>");
-  // The description wraps, so pin its fragments: the shape-attempt and
-  // transport budgets it sets, and the default with the zero-retry lever.
+  // The description wraps, so pin its fragments: the one shared budget the
+  // shape attempts and transport retries draw on, and the default with the
+  // zero-retry lever.
   expect(help).toMatch(/--max-retries <n>[\s\S]{0,200}shape attempts/u);
   expect(help).toMatch(/[\s\S]{0,200}the transport[\s\S]{0,80}retries/u);
   expect(help).toMatch(/default: 2; 0[\s\S]{0,120}multiplier/u);
+  expect(help).toMatch(/--max-retries <n>[\s\S]{0,120}shared/u);
 });
 
 test("ribo schema init --help points at the planning guide", () => {
