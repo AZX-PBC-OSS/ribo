@@ -295,6 +295,8 @@ test("stdout carries only the drafted schema and the HTTP response cap reaches t
   expect(result.stderr).toContain("eval");
   expect(received).toHaveLength(1);
   expect(received[0]?.max_tokens).toBe(64);
+  // A clean HTTP draft says so in the same one-line style.
+  expect(result.stderr).toContain("the draft conformed on the first attempt");
   expect(received[0]?.messages.map((message) => message.content).join("\n")).toContain(
     "Year built: 1984",
   );
@@ -656,6 +658,7 @@ test("a shadowing CLI executable drafts without a credential and honors its time
   expect(calls).toHaveLength(2);
   expect(JSON.parse(calls[0]!)).toEqual(["--version"]);
   expect(JSON.parse(calls[1]!)).toContain("claude-haiku-5-5");
+  expect(result.stderr).toContain("the draft conformed on the first attempt");
 });
 
 test("a missing-root CLI reply is repaired on a retry with the problems named", async () => {
@@ -772,6 +775,10 @@ test("a default malformed reply succeeds within the shared budget", async () => 
   const calls = readFileSync(stubLog, "utf8").trim().split("\n");
   expect(calls).toHaveLength(3);
   expect(result.stderr).toContain("CLI shape attempts ×1");
+  // The success line names the attempts made and the one rejected reply; the
+  // reply itself is still saved only on failure.
+  expect(result.stderr).toContain("the draft conformed after 2 attempt(s) with 1 rejected reply");
+  expect(result.stderr).not.toContain("rejected-");
 });
 
 test("alternating transport and shape failures exhaust the shared default budget", async () => {

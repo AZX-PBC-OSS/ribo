@@ -84,7 +84,10 @@ names the last problems and, when the draft input is large, suggests drafting fr
 with `--draft-from`. That failure also saves every rejected reply verbatim — the CLI shape
 attempts and the semantic repairs alike — outside the corpus folder: beside `--out`, or in a temp
 directory when there is none, with the message naming where. Nothing is written when the draft
-succeeds, and no credential or environment value is ever included in what is saved.
+succeeds, and no credential or environment value is ever included in what is saved. A successful
+draft prints one stderr line saying how many transport attempts it used and how many replies were
+rejected along the way — shape rejections and semantic repairs alike; with one attempt and nothing
+rejected, it says the draft conformed on the first attempt.
 
 Output discipline matches `eval`: without `--out`, stdout is the complete schema alone; `--out`
 writes a distinct new file and never overwrites an existing path. Every run prints an upper-bound

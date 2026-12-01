@@ -18,6 +18,11 @@ export class RejectedReplyLog {
     this.replies.push(reply);
   }
 
+  /** How many replies are held. */
+  get count(): number {
+    return this.replies.length;
+  }
+
   /**
    * Write one file per recorded reply and return the directory the failure
    * message names — empty when nothing was recorded, so a failure with no
