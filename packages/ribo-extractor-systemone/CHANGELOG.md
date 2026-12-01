@@ -1,5 +1,31 @@
 # @azx/ribo-extractor-systemone
 
+## 0.2.0
+
+### Minor Changes
+
+- e76e1db: Remove the `corroborationCensus` value (and the `CorroborationCensusOptions` type that only parameterised it) from the public barrel — `corroborateExtractor` is the public surface; the census it runs is an implementation detail.
+
+### Patch Changes
+
+- Updated dependencies [b6ee8e9]
+- Updated dependencies [3d6c1a7]
+- Updated dependencies [e49c689]
+- Updated dependencies [6fb69fe]
+- Updated dependencies [4ab1be8]
+- Updated dependencies [8606411]
+- Updated dependencies [91b9d05]
+- Updated dependencies [5302513]
+- Updated dependencies [13616f9]
+- Updated dependencies [d675ad3]
+- Updated dependencies [a39efc5]
+- Updated dependencies [85e3505]
+- Updated dependencies [c8c5461]
+- Updated dependencies [68dc184]
+- Updated dependencies [e76e1db]
+  - @azx/ribo-core@0.2.0
+  - @azx/ribo-systemone-managed@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes
