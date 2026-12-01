@@ -22,10 +22,15 @@ const request = (model: string, instructions: string): ChatRequest => ({
         "optional is for leaves only. String leaves may have a conservative enum only when the " +
         "evidence supports a useful closed vocabulary; otherwise omit it. Every enum member " +
         "needs its own evidence, and no member may be invented. A string leaf whose value is a " +
-        'calendar date declares format: "date". A string leaf whose value is a sentence or ' +
+        'calendar date declares format: "date". Each leaf holds one fact: a value that ' +
+        "combines an identifier, a location, a quantity or a description becomes separate " +
+        "leaves — for example an indoor unit's model number and the indoor unit's location. " +
+        "A string leaf whose value is a sentence or " +
         "free-phrased answer — wording varies from one document to the next — declares " +
-        "freeText: true, meaning it is judged on presence only. Never declare unions, scalar " +
-        "arrays, arbitrary JSON Schema keywords, null types or provenance envelopes.",
+        "freeText: true, meaning it is judged on presence only; freeText is reserved for " +
+        "answers that are genuinely prose, never for a leaf combining facts. Never declare " +
+        "unions, scalar arrays, arbitrary JSON Schema keywords, null types or provenance " +
+        "envelopes.",
     },
     { role: "user", content: instructions },
   ],

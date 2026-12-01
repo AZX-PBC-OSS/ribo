@@ -100,3 +100,4 @@ receives.
 | [0056](./0056-a-no-match-text-search-confirms-a-proposed-absence.md)                    | A no-match text search confirms a proposed absence                                             | Accepted |
 | [0057](./0057-a-collections-items-description-is-the-shared-row-rule.md)                | A collection's items description is the shared row rule                                        | Accepted |
 | [0058](./0058-a-date-compares-as-a-date-and-free-text-is-presence-only.md)              | A date compares as a date and free text is judged on presence only                             | Accepted |
+| [0059](./0059-schema-init-drafts-one-fact-per-leaf.md)                                  | Schema init drafts one fact per leaf                                                           | Accepted |
