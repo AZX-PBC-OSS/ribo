@@ -26,11 +26,13 @@ const system =
   '{"groups":[{"path":"","description":"A drafted survey."},{"path":"home","description":' +
   '"The surveyed home."},{"path":"rooms[]","description":"One observed room: a line of the ' +
   'room roster; totals are not rows."}],"fields":[{"path":"home.address","kind":"string",' +
-  '"description":"Street address.","evidence":{"source":"sample-1","quote":"12 High ' +
+  '"description":"Street address.","evidence":{"source":"site-notes","quote":"12 High ' +
   'Street"},"optional":null,"format":null,"freeText":null,"enum":null},{"path":"rooms[].area",' +
-  '"kind":"number","description":"Measured floor area.","evidence":{"source":"sample-1",' +
+  '"kind":"number","description":"Measured floor area.","evidence":{"source":"site-notes",' +
   '"quote":"Area: 12.5"},"optional":true,"format":null,"freeText":null,"enum":null}]}\n\n' +
-  "Every leaf has evidence {source, quote}; optional is for leaves only. String leaves may have " +
+  "Every leaf has evidence {source, quote}; source is the sample's name — the quoted value " +
+  "after name: in its header (site-notes above), never its sample-N label. optional is for " +
+  "leaves only. String leaves may have " +
   "a conservative enum only when the evidence supports a useful closed vocabulary; otherwise " +
   "send null. Every enum member needs its own evidence, and no member may be invented. A string " +
   'leaf whose value is a calendar date declares format: "date", otherwise null. Each leaf ' +
