@@ -113,6 +113,17 @@ if (args.includes("--version")) {
   process.stdout.write("stub schema author\\n");
   process.exit(Number(process.env.STUB_VERSION_EXIT || "0"));
 }
+if (process.env.STUB_PROMPTS) {
+  fs.appendFileSync(process.env.STUB_PROMPTS, fs.readFileSync(0, "utf8") + "\\n===\\n");
+}
+if (process.env.STUB_REPLIES) {
+  const replies = JSON.parse(fs.readFileSync(process.env.STUB_REPLIES, "utf8"));
+  const reply = replies.shift();
+  fs.writeFileSync(process.env.STUB_REPLIES, JSON.stringify(replies));
+  fs.readFileSync(0, "utf8");
+  process.stdout.write(JSON.stringify(reply));
+  process.exit(0);
+}
 fs.readFileSync(0, "utf8");
 process.stdout.write(${JSON.stringify(JSON.stringify(proposal))});
 `;
@@ -632,10 +643,100 @@ test("a shadowing CLI executable drafts without a credential and honors its time
   expect(JSON.parse(calls[1]!)).toContain("claude-haiku-5-5");
 });
 
+test("a missing-root CLI reply is repaired on a retry with the problems named", async () => {
+  const replies = join(directory, "replies.json");
+  writeFileSync(replies, JSON.stringify([{}, proposal]));
+  const prompts = join(directory, "prompts.txt");
+  const out = join(directory, "repaired.json");
+  const result = await runInit(
+    [
+      direct,
+      "--backend",
+      "claude-cli",
+      "--model",
+      "claude-haiku-5-5",
+      "--max-retries",
+      "1",
+      "--out",
+      out,
+    ],
+    {
+      env: {
+        PATH: `${stubDirectory}${delimiter}${process.env["PATH"] ?? ""}`,
+        HOME: process.env["HOME"] ?? "",
+        STUB_LOG: stubLog,
+        STUB_PROMPTS: prompts,
+        STUB_REPLIES: replies,
+      },
+    },
+  );
+
+  expect(result.status).toBe(0);
+  expect(JSON.parse(readFileSync(out, "utf8"))).toMatchObject({ type: "object" });
+  // One preflight --version, the missing-root attempt, the repaired attempt.
+  const calls = readFileSync(stubLog, "utf8").trim().split("\n");
+  expect(calls).toHaveLength(3);
+  // The retry is a repair request: it names the reply's validation problem.
+  const promptsSent = readFileSync(prompts, "utf8").split("\n===\n");
+  expect(promptsSent).toHaveLength(3);
+  expect(promptsSent[0]).not.toContain("Validation problem");
+  expect(promptsSent[1]).toContain("Validation problem");
+  expect(promptsSent[1]).toContain("required property");
+});
+
+test("--max-retries 0 fails a non-conforming CLI reply after one attempt, naming the problem and the draft-from fix, with no outputs", async () => {
+  const second = join(directory, "second-notes.txt");
+  writeFileSync(second, "Second visit: the chain was replaced again.\n");
+  const corpus = join(directory, "zero-retry-corpus");
+  const out = join(directory, "zero-retry.json");
+  const replies = join(directory, "replies.json");
+  writeFileSync(replies, JSON.stringify([{}]));
+  const result = await runInit(
+    [
+      direct,
+      second,
+      "--backend",
+      "claude-cli",
+      "--model",
+      "claude-haiku-5-5",
+      "--corpus",
+      corpus,
+      ...corpusFlags,
+      "--draft-from",
+      "field-notes",
+      "--draft-from",
+      "second-notes",
+      "--max-retries",
+      "0",
+      "--out",
+      out,
+    ],
+    {
+      env: {
+        PATH: `${stubDirectory}${delimiter}${process.env["PATH"] ?? ""}`,
+        HOME: process.env["HOME"] ?? "",
+        STUB_LOG: stubLog,
+        STUB_REPLIES: replies,
+      },
+    },
+  );
+
+  expect(result.status).toBe(2);
+  expect(result.stdout).toBe("");
+  expect(result.stderr).toContain("after 1 attempt(s)");
+  expect(result.stderr).toContain("required property");
+  expect(result.stderr).toContain("--draft-from");
+  expect(existsSync(out)).toBe(false);
+  expect(existsSync(corpus)).toBe(false);
+  // One preflight --version and the single refused attempt: nothing retried.
+  const calls = readFileSync(stubLog, "utf8").trim().split("\n");
+  expect(calls).toHaveLength(2);
+});
+
 test("a failing CLI preflight exits 2 without an artifact", async () => {
   const out = join(directory, "preflight.json");
   const result = await runInit(
-    [direct, "--backend", "claude-cli", "--model", "stub", "--out", out],
+    [direct, "--backend", "claude-cli", "--model", "stub", "--out", out, "--max-spend", "1000"],
     {
       env: {
         PATH: `${stubDirectory}${delimiter}${process.env["PATH"] ?? ""}`,

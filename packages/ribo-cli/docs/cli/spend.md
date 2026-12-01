@@ -64,8 +64,11 @@ gets no row and takes the fallback; no price is invented.
 
 Authoring has its own ceiling: `ribo schema init`, `ribo schema plan` and `ribo corpus propose`
 print the same kind of upper-bound estimate and refuse above `--max-spend` before their first
-call. The authoring-side behavior — what a plan costs to write and update — is
-[Planning and authoring](/cli/planning); this page is the run-side bound.
+call. Schema init's `--max-retries` prices the retry budget the run actually uses — a CLI
+backend's shape attempts and the transport retries both follow it — so the bound stays an upper
+bound. The authoring-side behavior — what a plan costs to write and update — is
+[Planning and authoring](/cli/planning); this page is the run-side
+bound.
 
 `ribo corpus propose` prices one initial proposal call per case that has unanswered leaves, each
 on that case's own measured prompt (document cases are transcribed first, so a PDF is priced at
@@ -85,7 +88,11 @@ a few case ids per run — spends up to the ceiling for each chunk, not across a
 The `claude-cli` and `codex-cli` backends are subscriptions: their use is not metered per token.
 Their rows price the run at the token-equivalent list price of the named class, and the estimate
 prints that assumption on its own `assumption:` line — your actual marginal cost is the
-subscription fee.
+subscription fee. Such an estimate is an upper bound priced at list rates, and it is the only
+number the run reports: there is no actual-spend figure afterwards, because a subscription
+reports none. `--max-spend` therefore guards the estimate, not a metered bill — it refuses a run
+whose list-rate upper bound is over the ceiling, and it is the only spend control a subscription
+backend has.
 
 ## The ceiling
 
