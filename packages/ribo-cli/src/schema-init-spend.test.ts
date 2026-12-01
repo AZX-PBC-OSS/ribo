@@ -32,25 +32,20 @@ const DIRECT_TEXT = "Address: 1 Main Street\nYear built: 1984\nEvery direct byte
 const TRANSCRIBED_TEXT =
   "Chain replaced on the boiler.\nEvery transcribed word is present in the initial prompt.\n";
 const invalidReply = JSON.stringify({
-  root: {
-    kind: "object",
-    description: "An invalid but parseable proposal.",
-    properties: [
-      {
-        name: "address",
-        node: {
-          kind: "string",
-          description: "The address.",
-          evidence: { source: "field-notes", quote: "this quote is absent" },
-          // The strict wire form lists every member; an absent optional one arrives as null.
-          optional: null,
-          format: null,
-          freeText: null,
-          enum: null,
-        },
-      },
-    ],
-  },
+  groups: [{ path: "", description: "An invalid but parseable proposal." }],
+  fields: [
+    {
+      path: "address",
+      kind: "string",
+      description: "The address.",
+      evidence: { source: "field-notes", quote: "this quote is absent" },
+      // The strict wire form lists every member; an absent optional one arrives as null.
+      optional: null,
+      format: null,
+      freeText: null,
+      enum: null,
+    },
+  ],
 });
 
 let directory: string;
@@ -114,7 +109,11 @@ function missingRootSpawn(): { readonly spawnImpl: typeof spawn; readonly calls:
     const stderr = new EventEmitter();
     Object.assign(child, { stdout, stderr, stdin: new FakeStdin(), kill: vi.fn() });
     queueMicrotask(() => {
-      stdout.emit("data", Buffer.from("{}"));
+      // A claude native reply is a JSON envelope: the reply object rides `structured_output`.
+      stdout.emit(
+        "data",
+        Buffer.from(JSON.stringify({ type: "result", subtype: "success", structured_output: {} })),
+      );
       child.emit("close", 0);
     });
     return child;

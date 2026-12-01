@@ -27,10 +27,11 @@ import { defaultOperatorDirectoryFileSystem } from "./operator/output.js";
 import { DEFAULT_COMPLETION_TOKENS } from "./operator/spend.js";
 import { runSchemaInitCommand } from "./schema-init/command.js";
 import { buildCliOnce } from "./test-support/build-once.js";
+import { toSchemaInitFlatObject } from "./test-support/flat-reply.js";
 
 vi.setConfig({ testTimeout: 30_000 });
 
-const proposal = {
+const proposal = toSchemaInitFlatObject({
   root: {
     kind: "object",
     description: "A drafted home audit.",
@@ -50,7 +51,7 @@ const proposal = {
       },
     ],
   },
-};
+});
 
 interface WireBody {
   readonly model: string;
@@ -126,21 +127,36 @@ if (process.env.STUB_ALTERNATE) {
 if (process.env.STUB_PROMPTS) {
   fs.appendFileSync(process.env.STUB_PROMPTS, fs.readFileSync(0, "utf8") + "\\n===\\n");
 }
+// A claude native call (--json-schema) reads a JSON envelope: the reply object
+// rides structured_output. Everything else reads the bare reply object.
+function writeReply(replyText) {
+  let reply;
+  try {
+    reply = JSON.parse(replyText);
+  } catch {
+    process.stdout.write(replyText); // unparseable on purpose: the transport rejects it
+    process.exit(0);
+  }
+  if (args.includes("--json-schema")) {
+    process.stdout.write(JSON.stringify({ type: "result", subtype: "success", structured_output: reply }));
+  } else {
+    process.stdout.write(replyText);
+  }
+  process.exit(0);
+}
 if (process.env.STUB_REPLIES) {
   const replies = JSON.parse(fs.readFileSync(process.env.STUB_REPLIES, "utf8"));
   const reply = replies.shift();
   fs.writeFileSync(process.env.STUB_REPLIES, JSON.stringify(replies));
   fs.readFileSync(0, "utf8");
-  process.stdout.write(JSON.stringify(reply));
-  process.exit(0);
+  writeReply(JSON.stringify(reply));
 }
 if (process.env.STUB_RAW) {
   fs.readFileSync(0, "utf8");
-  process.stdout.write(fs.readFileSync(process.env.STUB_RAW, "utf8"));
-  process.exit(0);
+  writeReply(fs.readFileSync(process.env.STUB_RAW, "utf8"));
 }
 fs.readFileSync(0, "utf8");
-process.stdout.write(${JSON.stringify(JSON.stringify(proposal))});
+writeReply(${JSON.stringify(JSON.stringify(proposal))});
 `;
   for (const binary of ["claude", "codex"]) {
     const path = join(stubDirectory, binary);
@@ -492,7 +508,7 @@ test("a corpus scaffold has byte-identical schema output, one empty case per sam
 test("the eval handoff recommends per-row exactly when the draft has collection groups", async () => {
   // A draft with a collection: the handoff names per-row, the strategy that
   // inventories every list's rows first.
-  const collectionDraft = {
+  const collectionDraft = toSchemaInitFlatObject({
     root: {
       kind: "object",
       description: "A drafted home audit.",
@@ -524,7 +540,7 @@ test("the eval handoff recommends per-row exactly when the draft has collection 
         },
       ],
     },
-  };
+  });
   servedProposal = collectionDraft;
   try {
     const withCollection = await runInit([

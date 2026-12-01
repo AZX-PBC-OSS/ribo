@@ -14,6 +14,7 @@ import { loadCorpus } from "./corpus.js";
 import { caseTextOf, joinCaseInputTexts } from "./eval/case-text.js";
 import { documentTextKey } from "./eval/documents.js";
 import { OperatorError } from "./operator/error.js";
+import { toSchemaInitFlatReply } from "./test-support/flat-reply.js";
 import type { OperatorDirectoryFileSystem } from "./operator/output.js";
 import { defaultOperatorDirectoryFileSystem } from "./operator/output.js";
 import { serializeSchemaInitDocument, writeSchemaInitCorpus } from "./schema-init/scaffold.js";
@@ -441,7 +442,7 @@ test("--draft-from limits the prompt but scaffolds every non-alphabetically pass
   };
   // Deliberately non-alphabetic positional order, with alpha the only drafting sample.
   const samples = [zulu, alpha, mike];
-  const reply = JSON.stringify({
+  const reply = toSchemaInitFlatReply({
     root: {
       kind: "object",
       description: "A draft grounded only in alpha.",

@@ -54,6 +54,20 @@ backend reads `OPENAI_API_KEY` from the environment or a gitignored `.env.local`
 `claude-cli` / `codex-cli` backends spawn the binary you already have installed, on your own
 subscription.
 
+### The CLI backends pass the schema natively
+
+Both CLI backends hand a request's JSON Schema to the binary itself, not just to the prompt:
+`claude` receives `--output-format json --json-schema` (the schema without any `$schema` key;
+its reply is a JSON envelope whose `structured_output` field carries the object, and an
+exhausted structured-output attempt counts as a rejected reply), while `codex` receives
+`--output-schema` pointing at a temporary file written per call — its strict mode refuses
+schemas it cannot constrain. What each one enforces: claude validates the reply against the
+schema after the fact (up to its own internal attempts); codex constrains generation itself
+and refuses, with `invalid_json_schema`, a schema outside strict mode's vocabulary. When a CLI
+refuses the schema itself, the transport falls back to the prompt-described contract for that
+call rather than failing — the prompt always states the contract in words too — so a schema
+the strict modes cannot express keeps working.
+
 ## The authoring path, end to end
 
 Start from what you have — any of these is a valid starting point, and `ribo schema init` reads

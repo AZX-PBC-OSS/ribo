@@ -13,7 +13,8 @@ import type { z } from "zod";
 import type { CorpusInputKind } from "../corpus/case.js";
 import { OperatorError } from "../operator/error.js";
 import type { SchemaInitSample } from "./samples.js";
-import { dropOptionalNulls, schemaInitProposalSchema } from "./proposal.js";
+import { assembleSchemaInitFlat, schemaInitFlatProposalSchema } from "./flat.js";
+import { dropOptionalNulls } from "./proposal.js";
 import type {
   SchemaInitEvidence,
   SchemaInitLeafDeclaration,
@@ -225,7 +226,12 @@ function validateObject(
   }
 }
 
-/** Parse and validate one reply without repairing, dropping or rewriting any declaration. */
+/**
+ * Parse and validate one reply without repairing, dropping or rewriting any
+ * declaration. The reply is the flat wire format: parse it, assemble the
+ * declaration tree (naming every assembly problem), then run the
+ * source-grounded semantic walk over the assembled tree.
+ */
 export function validateSchemaInitProposal(
   content: string,
   samples: readonly SchemaInitSample[],
@@ -238,13 +244,16 @@ export function validateSchemaInitProposal(
     return { success: false, problems: [`response: malformed JSON (${detail})`] };
   }
 
-  const parsed = schemaInitProposalSchema.safeParse(dropOptionalNulls(value));
+  const parsed = schemaInitFlatProposalSchema.safeParse(dropOptionalNulls(value));
   if (!parsed.success) {
     return { success: false, problems: parsed.error.issues.map(issueText) };
   }
 
+  const assembled = assembleSchemaInitFlat(parsed.data);
+  if (!assembled.success) return { success: false, problems: assembled.problems };
+
   const problems: string[] = [];
-  validateObject(parsed.data.root, "", new Set(), indexSchemaInitSamples(samples), problems);
+  validateObject(assembled.proposal.root, "", new Set(), indexSchemaInitSamples(samples), problems);
   if (problems.length > 0) return { success: false, problems };
-  return { success: true, proposal: parsed.data };
+  return { success: true, proposal: assembled.proposal };
 }

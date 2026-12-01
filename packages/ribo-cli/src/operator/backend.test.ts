@@ -145,8 +145,13 @@ describe("shared operator backends", () => {
     expect(sharedWire[0]?.url).toBe("https://endpoint.invalid/v1/chat/completions");
 
     for (const backend of ["claude-cli", "codex-cli"] as const) {
-      const sharedProcess = fakeSpawn(() => ({ stdout: '{"ok":true}' }));
-      const evalProcess = fakeSpawn(() => ({ stdout: '{"ok":true}' }));
+      const reply = (inner: unknown): string =>
+        backend === "claude-cli"
+          ? // The claude native call reads a JSON envelope: the reply rides structured_output.
+            JSON.stringify({ type: "result", subtype: "success", structured_output: inner })
+          : JSON.stringify(inner);
+      const sharedProcess = fakeSpawn(() => ({ stdout: reply({ ok: true }) }));
+      const evalProcess = fakeSpawn(() => ({ stdout: reply({ ok: true }) }));
       const shared = createCliBackendChat(backend, {
         timeoutMs: 5_000,
         spawnImpl: sharedProcess.spawnImpl,
@@ -157,19 +162,14 @@ describe("shared operator backends", () => {
       });
 
       expect(await shared.complete(REQUEST)).toEqual(await legacy.complete(REQUEST));
-      expect(
-        sharedProcess.calls.map((call) => ({
+      // The per-call temp schema file's path is unique per call; parity is the flags around it.
+      const argvOf = (calls: readonly RecordedCall[]): unknown[] =>
+        calls.map((call) => ({
           cmd: call.cmd,
-          args: call.args,
+          args: call.args.map((arg) => (arg.endsWith("/schema.json") ? "<schema-file>" : arg)),
           prompt: call.stdin.text,
-        })),
-      ).toEqual(
-        evalProcess.calls.map((call) => ({
-          cmd: call.cmd,
-          args: call.args,
-          prompt: call.stdin.text,
-        })),
-      );
+        }));
+      expect(argvOf(sharedProcess.calls)).toEqual(argvOf(evalProcess.calls));
       expect(sharedProcess.calls[0]?.cmd).toBe(cliBackendNameFor(backend));
 
       vi.useFakeTimers();
@@ -254,7 +254,13 @@ describe("shared operator backends", () => {
     expect(readFileImpl).toHaveBeenCalledWith("/tmp/operator-backend/.env.local");
     expect(fileWire[0]?.authorization).toBe("Bearer file-test-key");
 
-    const cliProcess = fakeSpawn(() => ({ stdout: '{"ok":true}' }));
+    const cliProcess = fakeSpawn(() => ({
+      stdout: JSON.stringify({
+        type: "result",
+        subtype: "success",
+        structured_output: { ok: true },
+      }),
+    }));
     const cliLookup = vi.fn<typeof lookupSecret>();
     const cliChat = await prepareOperatorBackend({
       backend: "claude-cli",

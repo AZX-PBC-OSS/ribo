@@ -164,7 +164,15 @@ if (args.includes("--version")) {
   process.exit(Number(process.env.STUB_VERSION_EXIT || "0"));
 }
 fs.readFileSync(0, "utf8");
-process.stdout.write(${JSON.stringify(JSON.stringify({ pieces: initialPieces }))});
+const reply = ${JSON.stringify(JSON.stringify({ pieces: initialPieces }))};
+// A claude native call (--json-schema) reads a JSON envelope: the reply rides structured_output.
+if (args.includes("--json-schema")) {
+  process.stdout.write(
+    JSON.stringify({ type: "result", subtype: "success", structured_output: JSON.parse(reply) }),
+  );
+} else {
+  process.stdout.write(reply);
+}
 `;
   for (const binary of ["claude", "codex"]) {
     const path = join(stubDirectory, binary);

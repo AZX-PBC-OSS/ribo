@@ -1,8 +1,8 @@
 /**
- * @file The model-owned declaration language. This is deliberately not JSON
- * Schema: code alone owns the OpenAPI rendering and its supported shapes.
+ * @file The model-owned declaration language — the internal tree code assembles
+ * the flat wire format (`flat.ts`) into. This is deliberately not JSON Schema:
+ * code alone owns the OpenAPI rendering and its supported shapes.
  */
-import { z } from "zod";
 
 /** A quote and the one loaded sample in which it must occur. */
 export interface SchemaInitEvidence {
@@ -61,70 +61,6 @@ export interface SchemaInitProposal {
   readonly root: SchemaInitObjectDeclaration;
 }
 
-const nonEmpty = (label: string) =>
-  z
-    .string()
-    .min(1, `${label} must not be empty`)
-    .refine((value) => value.trim().length > 0, `${label} must not be whitespace only`);
-
-const evidenceSchema = z.strictObject({
-  source: nonEmpty("evidence source"),
-  quote: nonEmpty("evidence quote"),
-});
-
-const propertyNameSchema = nonEmpty("property name").refine(
-  (name) => !name.includes(".") && !name.includes("[") && !name.includes("]"),
-  "property name must be one path segment without dots or brackets",
-);
-
-const leafDeclarationSchema = z.strictObject({
-  kind: z.enum(["string", "number", "boolean"]),
-  description: nonEmpty("description"),
-  optional: z.boolean().optional(),
-  evidence: evidenceSchema,
-  format: z.literal("date").optional(),
-  freeText: z.boolean().optional(),
-  enum: z
-    .array(
-      z.strictObject({
-        value: nonEmpty("enum value"),
-        evidence: evidenceSchema,
-      }),
-    )
-    .min(1, "enum must have at least one evidenced member")
-    .optional(),
-});
-
-const nodeDeclarationSchema: z.ZodType<SchemaInitNodeDeclaration> = z.lazy(() =>
-  z.discriminatedUnion("kind", [
-    objectDeclarationSchema,
-    collectionDeclarationSchema,
-    leafDeclarationSchema,
-  ]),
-);
-
-const objectDeclarationSchema = z.strictObject({
-  kind: z.literal("object"),
-  description: nonEmpty("description"),
-  properties: z
-    .array(
-      z.strictObject({
-        name: propertyNameSchema,
-        node: nodeDeclarationSchema,
-      }),
-    )
-    .min(1, "object must declare at least one property"),
-});
-
-const collectionDeclarationSchema = z.strictObject({
-  kind: z.literal("collection"),
-  description: nonEmpty("description"),
-  items: objectDeclarationSchema,
-});
-
-/** The strict trust-boundary parser for one model proposal. */
-export const schemaInitProposalSchema = z.strictObject({ root: objectDeclarationSchema });
-
 /**
  * Strict structured output requires every property to be listed as required, so
  * the wire form lists them all and lets a member the parser treats as optional
@@ -162,11 +98,6 @@ export function strictWireSchema(node: unknown): unknown {
   record["required"] = Object.keys(properties);
   return record;
 }
-
-/** The matching structured-output contract sent to chat transports. */
-export const schemaInitProposalJsonSchema = strictWireSchema(
-  z.toJSONSchema(schemaInitProposalSchema, { target: "draft-2020-12" }),
-) as Record<string, unknown>;
 
 /** The members the parser treats as optional, which the strict wire form sends as null. */
 const OPTIONAL_MEMBERS = new Set(["optional", "enum", "format", "freeText"]);
