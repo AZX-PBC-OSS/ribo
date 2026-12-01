@@ -77,6 +77,8 @@ export interface CreateCliBackendChatOptions {
   readonly timeoutMs?: number;
   readonly maxAttempts?: number;
   readonly onShapeResult?: (result: CliShapeResult) => void;
+  /** Forwarded to the transport: every rejected CLI reply, verbatim. */
+  readonly onRejectedReply?: (reply: string) => void;
   readonly spawnImpl?: typeof spawn;
 }
 
@@ -90,6 +92,7 @@ export function createCliBackendChat(
     ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
     ...(options.maxAttempts === undefined ? {} : { maxAttempts: options.maxAttempts }),
     ...(options.onShapeResult === undefined ? {} : { onShapeResult: options.onShapeResult }),
+    ...(options.onRejectedReply === undefined ? {} : { onRejectedReply: options.onRejectedReply }),
     ...(options.spawnImpl === undefined ? {} : { spawnImpl: options.spawnImpl }),
   });
 }
@@ -116,6 +119,8 @@ export interface PrepareOperatorBackendOptions {
   readonly spawnImpl?: typeof spawn;
   readonly timeoutMs?: number;
   readonly onShapeResult?: (result: CliShapeResult) => void;
+  /** Forwarded to a CLI transport: every rejected CLI reply, verbatim. */
+  readonly onRejectedReply?: (reply: string) => void;
   /** The CLI shape-attempt bound; the authoring default applies when absent. */
   readonly maxAttempts?: number;
 }
@@ -146,6 +151,9 @@ export async function prepareOperatorBackend(
       maxAttempts: options.maxAttempts ?? AUTHORING_CLI_SHAPE_ATTEMPTS,
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
       ...(options.onShapeResult === undefined ? {} : { onShapeResult: options.onShapeResult }),
+      ...(options.onRejectedReply === undefined
+        ? {}
+        : { onRejectedReply: options.onRejectedReply }),
       ...(options.spawnImpl === undefined ? {} : { spawnImpl: options.spawnImpl }),
     });
   }

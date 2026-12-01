@@ -134,6 +134,11 @@ if (process.env.STUB_REPLIES) {
   process.stdout.write(JSON.stringify(reply));
   process.exit(0);
 }
+if (process.env.STUB_RAW) {
+  fs.readFileSync(0, "utf8");
+  process.stdout.write(fs.readFileSync(process.env.STUB_RAW, "utf8"));
+  process.exit(0);
+}
 fs.readFileSync(0, "utf8");
 process.stdout.write(${JSON.stringify(JSON.stringify(proposal))});
 `;
@@ -1136,4 +1141,72 @@ test("an over-ceiling multi-sample estimate names --draft-from, with --corpus wh
   expect(single.status).toBe(2);
   expect(single.stderr).not.toContain("--draft-from");
   expect(received).toHaveLength(0);
+});
+
+test("exhaustion saves every rejected reply verbatim beside --out, outside the corpus, and success saves none", async () => {
+  // Every attempt returns this exact text; it is never valid JSON.
+  const malformed = '[{"draft": "broken",';
+  const rawReplies = join(directory, "raw-reply.txt");
+  writeFileSync(rawReplies, malformed);
+  const out = join(directory, "draft.json");
+  const corpus = join(directory, "rejected-corpus");
+  const result = await runInit(
+    [
+      direct,
+      "--backend",
+      "claude-cli",
+      "--model",
+      "claude-haiku-5-5",
+      "--max-retries",
+      "1",
+      "--out",
+      out,
+      "--corpus",
+      corpus,
+      ...corpusFlags,
+    ],
+    {
+      env: {
+        PATH: `${stubDirectory}${delimiter}${process.env["PATH"] ?? ""}`,
+        HOME: process.env["HOME"] ?? "",
+        STUB_RAW: rawReplies,
+        RIBO_TEST_SENTINEL: "env-secret-sentinel-value",
+      },
+    },
+  );
+
+  expect(result.status).toBe(2);
+  expect(result.stdout).toBe("");
+  expect(result.stderr).toContain("after 2 attempt(s)");
+  // The failure names where the diagnostics went: one file per attempt.
+  const named = result.stderr.match(/saved verbatim under (\S+)\./u)?.[1];
+  expect(named).toBeDefined();
+  const files = readdirSync(named!);
+  expect(files).toEqual(["rejected-1.txt", "rejected-2.txt"]);
+  for (const file of files) {
+    expect(readFileSync(join(named!, file), "utf8")).toBe(malformed);
+    expect(readFileSync(join(named!, file), "utf8")).not.toContain("env-secret-sentinel-value");
+  }
+  // Beside --out, never inside the corpus folder (which a failed run never creates).
+  expect(named!.startsWith(directory)).toBe(true);
+  expect(named!).toContain("draft.json.rejected-");
+  expect(existsSync(corpus)).toBe(false);
+
+  // A stub that succeeds leaves none.
+  const okOut = join(directory, "ok.json");
+  const ok = await runInit(
+    [direct, "--backend", "claude-cli", "--model", "claude-haiku-5-5", "--out", okOut],
+    {
+      env: {
+        PATH: `${stubDirectory}${delimiter}${process.env["PATH"] ?? ""}`,
+        HOME: process.env["HOME"] ?? "",
+        STUB_LOG: stubLog,
+      },
+    },
+  );
+  expect(ok.status).toBe(0);
+  expect(ok.stderr).not.toContain("saved verbatim under");
+  // The success run added no diagnostics directory of its own; the failed run's
+  // remains, saved on purpose for the operator to read.
+  expect(readdirSync(directory).filter((name) => name.includes(".rejected-"))).toHaveLength(1);
 });

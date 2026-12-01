@@ -42,6 +42,9 @@ export interface InitSchemaOptions {
    * samples' own count: the draft reads every sample it is handed.
    */
   readonly loadedTotal?: number;
+  /** Fired with every semantically rejected reply, verbatim, before the repair request.
+   *  A reply the transport itself refused never reaches here — the transport reports it. */
+  readonly onRejectedReply?: (reply: string) => void;
 }
 
 /** Code-owned provenance for a successful draft; it is not accepted from the model. */
@@ -98,6 +101,7 @@ export async function initSchema(
       };
     }
     lastProblems = validated.problems;
+    options.onRejectedReply?.(completion.content);
     if (repair < SCHEMA_INIT_REPAIRS) {
       activeRequest = repairSchemaInitPrompt(
         base,

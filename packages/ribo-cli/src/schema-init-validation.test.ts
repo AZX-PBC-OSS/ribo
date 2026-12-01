@@ -289,6 +289,32 @@ test("the second failed repair exhausts the draft with no clock call or partial 
   expect(clock).not.toHaveBeenCalled();
 });
 
+test("schema init observes every semantically rejected reply verbatim and none that validate", async () => {
+  const firstInvalid = "not JSON at all";
+  const secondInvalid = JSON.stringify(
+    proposalWith(leaf("missing-sample", "never quoted anywhere")),
+  );
+  const { chat, requests } = scriptedChat([firstInvalid, secondInvalid, validReply]);
+  const rejected: string[] = [];
+
+  await initSchema([notes], { ...options(chat), onRejectedReply: (reply) => rejected.push(reply) });
+
+  expect(requests).toHaveLength(3);
+  // Every rejected reply, byte for byte, in attempt order — and nothing for the reply
+  // that validated.
+  expect(rejected).toEqual([firstInvalid, secondInvalid]);
+  expect(rejected).not.toContain(validReply);
+});
+
+test("a draft that validates on the first reply reports no rejection", async () => {
+  const { chat } = scriptedChat([validReply]);
+  const rejected: string[] = [];
+
+  await initSchema([notes], { ...options(chat), onRejectedReply: (reply) => rejected.push(reply) });
+
+  expect(rejected).toEqual([]);
+});
+
 test.each([
   ["text" as const, "Chain\nreplaced"],
   ["transcript" as const, "Chain  replaced"],

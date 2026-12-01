@@ -44,6 +44,7 @@ import type { FixedCallSpendEstimate, SpendConfirmation } from "../operator/spen
 import { initSchema, SCHEMA_INIT_REPAIRS } from "../schema-init.js";
 import type { SchemaInitDraft } from "../schema-init.js";
 import { initialSchemaInitPrompt, repairSchemaInitPrompt } from "./prompt.js";
+import { RejectedReplyLog } from "./rejections.js";
 import {
   schemaInitCorpusEntries,
   serializeSchemaInitDocument,
@@ -471,6 +472,10 @@ export async function runSchemaInitCommand(
   });
 
   const prepare = dependencies.prepareBackend ?? prepareOperatorBackend;
+  // Every rejected reply — CLI shape attempts and semantic repairs alike — is held here and
+  // written only when the run fails, so a real trial's cause can be read after the fact.
+  const rejectedReplies = new RejectedReplyLog();
+  const onRejectedReply = (reply: string): void => rejectedReplies.record(reply);
   // Every actual transport call counts as one attempt: the exhaustion message
   // reports what was tried, not the priced bound. A CLI's shape invocations
   // are that count, reported per call through the shape verdict.
@@ -487,6 +492,7 @@ export async function runSchemaInitCommand(
           onShapeResult: (result: CliShapeResult): void => {
             attempts += result.attempts;
           },
+          onRejectedReply,
         }
       : {}),
   });
@@ -520,10 +526,20 @@ export async function runSchemaInitCommand(
       chat,
       model: flags.model,
       loadedTotal: samples.length,
+      onRejectedReply,
       ...(dependencies.clock === undefined ? {} : { clock: dependencies.clock }),
     });
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
+    // Only a failure that actually received replies leaves diagnostics; the
+    // message names their location so the cause can be read after the fact.
+    const rejectionsDirectory = rejectedReplies.flush(
+      flags.out === undefined ? undefined : resolve(cwd, flags.out),
+    );
+    const savedReplies =
+      rejectionsDirectory === ""
+        ? ""
+        : ` Every rejected reply was saved verbatim under ${rejectionsDirectory}.`;
     // A large draft input is the likeliest cause of a stubbornly
     // non-conforming reply, so exhaustion says so when it is the case.
     const largeDraft =
@@ -533,6 +549,7 @@ export async function runSchemaInitCommand(
         : "";
     throw new OperatorError(
       `no schema-conforming draft after ${attempts} attempt(s) — the last problem: ${detail}.` +
+        savedReplies +
         largeDraft,
     );
   }
@@ -617,7 +634,10 @@ const help = [
   "  backend, draws an attempt from that budget — the shape attempts and the transport retries",
   "  never multiply. A run whose every attempt fails exits 2 saying how many attempts were made",
   "  and naming the last problems — with a large draft input, it suggests fewer --draft-from",
-  "  samples.",
+  "  samples. That failure also saves every rejected reply verbatim — the CLI shape attempts and",
+  "  the semantic repairs alike — beside --out, or in a temp directory when there is none, and",
+  "  the message names where; nothing is written when the draft succeeds, and no credential or",
+  "  environment value is ever included.",
   "",
   "Examples:",
   "  ribo schema init ./notes.txt ./spoken-case --backend openai-compatible --model gpt-4o",

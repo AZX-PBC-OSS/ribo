@@ -16,7 +16,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import { ChatError, type ChatRequest } from "@azx/ribo-core";
 
-import { cliChat, extractLastJsonObject } from "./cli-chat.js";
+import { cliChat, extractLastJsonObject, extractLastJsonObjectRange } from "./cli-chat.js";
 import type { CliShapeResult } from "./cli-chat.js";
 import { createCliBackendChat } from "./eval/backend.js";
 import { prepareOperatorBackend } from "./operator/backend.js";
@@ -478,6 +478,103 @@ describe("cliChat — in-flight cancellation", () => {
     expect(shapeResults).toEqual([]);
     // The abort listener was removed (cleanup ran), so the signal does not leak.
     expect(removeSpy).toHaveBeenCalledWith("abort", expect.any(Function));
+  });
+});
+
+describe("cliChat — the retry prompt shows where a parse break sits in the previous reply", () => {
+  /** A reply that parses fine for a long stretch and then breaks — past the
+   *  beginning-only excerpt, the case the real trial hit: a break at a position the
+   *  first 500 characters never reach. */
+  const brokenReply = `{"ok": true, "pad": "${"x".repeat(500)}BREAK-MARKER",}`;
+  const breakPosition = Number(
+    /at position (\d+)/.exec(
+      (() => {
+        try {
+          JSON.parse(brokenReply);
+          throw new Error("test expected brokenReply not to parse");
+        } catch (cause) {
+          return cause instanceof Error ? cause.message : String(cause);
+        }
+      })(),
+    )![1],
+  );
+
+  test("a reply that breaks past the excerpt gets a marked window quoting the text around the break", async () => {
+    const { spawnImpl, calls } = fakeSpawn((_call, i) =>
+      i === 0 ? { stdout: brokenReply } : { stdout: '{"ok":true}' },
+    );
+    const chat = cliChat({ backend: "codex", spawnImpl });
+
+    await chat.complete(sampleRequest);
+
+    expect(calls).toHaveLength(2);
+    const retryPrompt = calls[1]!.stdin.text;
+    // The window is marked as a middle-of-reply quote, not the beginning excerpt.
+    expect(retryPrompt).toContain("AROUND the break");
+    expect(retryPrompt).toContain(`character ${breakPosition} of your previous reply`);
+    // The window quotes the text around the break itself.
+    expect(retryPrompt).toContain("BREAK-MARKER");
+    // The beginning excerpt is still there too.
+    expect(retryPrompt).toContain("Your previous reply began");
+  });
+
+  test("a reply with no JSON object keeps the beginning-only excerpt", async () => {
+    const { spawnImpl, calls } = fakeSpawn((_call, i) =>
+      i === 0 ? { stdout: "just prose, no braces" } : { stdout: '{"ok":true}' },
+    );
+    const chat = cliChat({ backend: "codex", spawnImpl });
+
+    await chat.complete(sampleRequest);
+
+    expect(calls).toHaveLength(2);
+    const retryPrompt = calls[1]!.stdin.text;
+    expect(retryPrompt).toContain("Your previous reply began");
+    expect(retryPrompt).not.toContain("AROUND the break");
+  });
+
+  test("a parse break reported past the reply's end quotes no window", () => {
+    // Defense against a drifted position: the excerpt must never claim a break the reply
+    // does not contain.
+    const short = '{"a":1}';
+    expect(extractLastJsonObjectRange(short)).toEqual({ json: short, start: 0 });
+  });
+});
+
+describe("cliChat — every rejected reply is observable verbatim", () => {
+  test("a rejected reply is reported per attempt with the raw reply text, exactly", async () => {
+    const first = 'banner\n[{"broken"';
+    const second = '{"ok":"not-a-boolean"}';
+    const { spawnImpl, calls } = fakeSpawn((_call, i) =>
+      i === 0 ? { stdout: first } : i === 1 ? { stdout: second } : { stdout: '{"ok":true}' },
+    );
+    const rejected: string[] = [];
+    const chat = cliChat({
+      backend: "codex",
+      spawnImpl,
+      onRejectedReply: (reply) => rejected.push(reply),
+    });
+
+    await chat.complete(sampleRequest);
+
+    expect(calls).toHaveLength(3);
+    expect(rejected).toEqual([first, second]);
+  });
+
+  test("a conforming reply and a crashed attempt report nothing", async () => {
+    const { spawnImpl } = fakeSpawn((_call, i) =>
+      i === 0 ? { stderr: "transient crash", exitCode: 1 } : { stdout: '{"ok":true}' },
+    );
+    const rejected: string[] = [];
+    const chat = cliChat({
+      backend: "codex",
+      spawnImpl,
+      onRejectedReply: (reply) => rejected.push(reply),
+    });
+
+    await chat.complete(sampleRequest);
+
+    // The crashed attempt produced no reply to keep; the second conformed.
+    expect(rejected).toEqual([]);
   });
 });
 
