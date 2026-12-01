@@ -359,7 +359,7 @@ so a request that wants both carries the quote as an ordinary schema field.
 Dated **2026-12-01**. Hosted schema extraction is priced per page — roughly **$7–$30 per 1,000
 pages** (Reducto Extract $20 per 1,000, see [Reducto's pricing](https://reducto.ai/pricing);
 Extend $7–$30, see [Extend's pricing](https://www.extend.ai/pricing)). OCR alone is cheaper:
-**$2–$4 per 1,000 pages** (see [Mistral OCR's model page](https://docs.mistral.ai/models/ocr-4-1)).
+about **$4 per 1,000 pages** for Mistral OCR 4.1 (see [Mistral OCR's model page](https://docs.mistral.ai/models/ocr-4-1)).
 Ribo has no meter: the cost is the model backend, which can be an existing subscription or a
 local server.
 
