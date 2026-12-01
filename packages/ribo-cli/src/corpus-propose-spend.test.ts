@@ -537,7 +537,17 @@ function exhaustingSpawn(): {
       stdout.emit(
         "data",
         Buffer.from(
-          'stub banner\n{"items":[{"path":" ","value":null,"quote":null,"absent":true}],"collections":[]}\n',
+          // The claude native call reads a JSON envelope: the reply rides structured_output.
+          "stub banner\n" +
+            JSON.stringify({
+              type: "result",
+              subtype: "success",
+              structured_output: {
+                items: [{ path: " ", value: null, quote: null, absent: true }],
+                collections: [],
+              },
+            }) +
+            "\n",
         ),
       );
       child.emit("close", 0);

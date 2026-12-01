@@ -176,7 +176,17 @@ const items = leaves.map(function (path) {
   if (path.endsWith("serial")) return { path: path, value: "BW-4471", quote: "BW-4471", absent: null };
   return { path: path, value: null, quote: null, absent: true };
 });
-process.stdout.write("stub banner\\n" + JSON.stringify({ items: items, collections: [] }) + "\\n");
+const reply = { items: items, collections: [] };
+if (args.includes("--json-schema")) {
+  // A claude native call reads a JSON envelope: the reply rides structured_output.
+  process.stdout.write(
+    "stub banner\\n" +
+      JSON.stringify({ type: "result", subtype: "success", structured_output: reply }) +
+      "\\n",
+  );
+} else {
+  process.stdout.write("stub banner\\n" + JSON.stringify(reply) + "\\n");
+}
 `;
 
 /** The stub executables' directory and its call log. */

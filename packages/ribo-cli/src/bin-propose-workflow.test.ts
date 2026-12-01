@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 
 import { buildCliOnce } from "./test-support/build-once.js";
+import { toSchemaInitFlatObject } from "./test-support/flat-reply.js";
 
 import { editJson, removeTemporaries } from "./eval/test-support/corpus.js";
 import { replyForSchema } from "./eval/test-support/stub-chat.js";
@@ -153,7 +154,7 @@ const received: WireBody[] = [];
 
 function replyFor(body: WireBody): string {
   const name = body.response_format.json_schema.name;
-  if (name === "ribo_schema_init") return JSON.stringify(draft);
+  if (name === "ribo_schema_init") return JSON.stringify(toSchemaInitFlatObject(draft));
   if (name === "ribo_corpus_propose") return proposalReply(body);
   return replyForSchema(body.response_format.json_schema.schema, name);
 }

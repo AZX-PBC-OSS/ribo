@@ -12,6 +12,7 @@ import { walkFieldInventory } from "./inspect/field-inventory.js";
 import { initSchema } from "./index.js";
 import type { SchemaInitSample, SchemaInitSampleInput } from "./index.js";
 import { OperatorError } from "./operator/error.js";
+import { toSchemaInitFlatReply } from "./test-support/flat-reply.js";
 import { estimateFixedCallSpend } from "./operator/spend.js";
 import type { FixedCallSpendEstimate } from "./operator/spend.js";
 import { runSchemaInitCommand } from "./schema-init/command.js";
@@ -112,7 +113,7 @@ const mergedProposal = {
     ),
     property("rooms", {
       kind: "collection",
-      description: "Rooms observed in the roster.",
+      description: "One observed room.",
       items: object("One observed room.", [
         property("name", leaf("string", "Room name.", "roster", "Kitchen")),
         property(
@@ -127,7 +128,7 @@ const mergedProposal = {
     }),
   ]),
 };
-const mergedReply = JSON.stringify(mergedProposal);
+const mergedReply = toSchemaInitFlatReply(mergedProposal);
 
 test("multi-sample declarations merge into described OpenAPI objects and collections with conservative enums", async () => {
   const clock = vi.fn(() => new Date(createdAt));
@@ -169,7 +170,8 @@ test("multi-sample declarations merge into described OpenAPI objects and collect
       },
       rooms: {
         type: "array",
-        description: "Rooms observed in the roster.",
+        // The flat draft carries one description per collection group — the row rule.
+        description: "One observed room.",
         items: {
           type: "object",
           description: "One observed room.",
@@ -247,7 +249,7 @@ test("initial prompts carry each named sample verbatim, the closed declaration c
       property("first", leaf("string", "First line.", "layout", "  first line\r\n\tsecond line\n")),
     ]),
   };
-  const { chat, requests } = scriptedChat([JSON.stringify(valid)]);
+  const { chat, requests } = scriptedChat([toSchemaInitFlatReply(valid)]);
 
   await initSchema([direct], options(chat));
 
@@ -314,7 +316,7 @@ test("initial prompts list ordered input files and kinds and forbid marker or cr
       property("first", leaf("string", "First line.", "spoken-case", "Chain replaced")),
     ]),
   };
-  const { chat, requests } = scriptedChat([JSON.stringify(valid)]);
+  const { chat, requests } = scriptedChat([toSchemaInitFlatReply(valid)]);
 
   await initSchema([mixed], options(chat));
 
@@ -365,7 +367,7 @@ const threeSamples = (): readonly SchemaInitSample[] => [
   sample("case-c", "text", "Gamma text for the draft.\n"),
 ];
 
-const subsetReply = JSON.stringify({
+const subsetReply = toSchemaInitFlatReply({
   root: object("A draft grounded only in the drafting sample.", [
     property("value", leaf("string", "An observed value.", "case-b", "Beta text for the draft.")),
   ]),

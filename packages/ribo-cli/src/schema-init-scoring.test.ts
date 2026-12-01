@@ -21,6 +21,7 @@ import { runSchemaInitCommand } from "./schema-init/command.js";
 import { initialSchemaInitPrompt } from "./schema-init/prompt.js";
 import { initSchema } from "./index.js";
 import type { SchemaInitSample } from "./index.js";
+import { toSchemaInitFlatReply } from "./test-support/flat-reply.js";
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -112,7 +113,7 @@ test("the initial request asks for date formats and free-text marks", async () =
 });
 
 test("a draft's date leaf renders as the declared OpenAPI format", async () => {
-  const { chat, requests } = scriptedChat(JSON.stringify(proposal));
+  const { chat, requests } = scriptedChat(toSchemaInitFlatReply(proposal));
   const draft = await initSchema([sample], { chat, model: "stub-schema-author" });
   expect(requests).toHaveLength(1);
   const properties = draft.document.properties as Record<string, { format?: string }>;
@@ -122,7 +123,7 @@ test("a draft's date leaf renders as the declared OpenAPI format", async () => {
 
 test("the scaffolded manifest carries exactly the marked free-text paths", async () => {
   directory = await mkdtemp(join(tmpdir(), "ribo-schema-init-scoring-"));
-  const { chat, requests } = scriptedChat(JSON.stringify(proposal));
+  const { chat, requests } = scriptedChat(toSchemaInitFlatReply(proposal));
   const result = await runSchemaInitCommand(
     ["./field-notes.txt"],
     {

@@ -47,23 +47,20 @@ const multiInputSample = (
 });
 
 const evidence = (source: string, quote: string) => ({ source, quote });
-const property = (name: string, node: unknown) => ({ name, node });
-const object = (properties: readonly unknown[], description = "An observed object.") => ({
-  kind: "object",
-  description,
-  properties,
-});
 const leaf = (source: string, quote: string, extra: Readonly<Record<string, unknown>> = {}) => ({
   kind: "string",
   description: "An observed value.",
   evidence: evidence(source, quote),
   ...extra,
 });
-const proposalWith = (node: unknown) => ({
-  root: object([property("value", node)]),
-});
+/** The flat wire reply: a root group plus one field at path "value". */
+const proposalWith = (field: Readonly<Record<string, unknown>>): string =>
+  JSON.stringify({
+    groups: [{ path: "", description: "An observed object." }],
+    fields: [{ path: "value", ...field }],
+  });
 const validProposal = proposalWith(leaf("notes", "Chain replaced"));
-const validReply = JSON.stringify(validProposal);
+const validReply = validProposal;
 
 function scriptedChat(contents: readonly string[]): {
   readonly chat: ChatClient;
@@ -105,16 +102,12 @@ test("malformed JSON and malformed declarations receive named feedback and can r
   });
 
   const malformedDeclaration = {
-    root: object([
-      property("value", {
-        kind: "string",
-        evidence: evidence("notes", "Chain replaced"),
-        arbitraryJsonSchema: { anyOf: [{ type: "string" }, { type: "null" }] },
-      }),
-    ]),
+    kind: "string",
+    evidence: evidence("notes", "Chain replaced"),
+    arbitraryJsonSchema: { anyOf: [{ type: "string" }, { type: "null" }] },
   };
   const secondRepair = scriptedChat([
-    JSON.stringify(malformedDeclaration),
+    proposalWith(malformedDeclaration),
     "still not JSON",
     validReply,
   ]);
@@ -129,11 +122,12 @@ test("malformed JSON and malformed declarations receive named feedback and can r
 test("unknown sources, non-matching quotes and wrong-sample quotes are all named without cross-source fallback", async () => {
   const other = sample("other", "text", "A quote that exists only elsewhere");
   const invalid = {
-    root: object([
-      property("unknown", leaf("missing", "Chain replaced")),
-      property("absent", leaf("notes", "Not in the sample")),
-      property("wrong", leaf("notes", "A quote that exists only elsewhere")),
-    ]),
+    groups: [{ path: "", description: "An observed object." }],
+    fields: [
+      { path: "unknown", ...leaf("missing", "Chain replaced") },
+      { path: "absent", ...leaf("notes", "Not in the sample") },
+      { path: "wrong", ...leaf("notes", "A quote that exists only elsewhere") },
+    ],
   };
   const { chat, requests } = scriptedChat([JSON.stringify(invalid), validReply]);
 
@@ -149,15 +143,14 @@ test("unknown sources, non-matching quotes and wrong-sample quotes are all named
 
 test("duplicate recursive paths are rejected with their full path", async () => {
   const duplicate = {
-    root: object([
-      property(
-        "home",
-        object([
-          property("address", leaf("notes", "Chain replaced")),
-          property("address", leaf("notes", "Chain replaced")),
-        ]),
-      ),
-    ]),
+    groups: [
+      { path: "", description: "A home." },
+      { path: "home", description: "A home." },
+    ],
+    fields: [
+      { path: "home.address", ...leaf("notes", "Chain replaced") },
+      { path: "home.address", ...leaf("notes", "Chain replaced") },
+    ],
   };
   const { chat, requests } = scriptedChat([JSON.stringify(duplicate), validReply]);
 
@@ -170,7 +163,7 @@ test.each(["integer", "null", "array", "union"])(
   "unsupported leaf kind %s is repairable rather than rendered",
   async (kind) => {
     const invalid = proposalWith({ ...leaf("notes", "Chain replaced"), kind });
-    const { chat, requests } = scriptedChat([JSON.stringify(invalid), validReply]);
+    const { chat, requests } = scriptedChat([invalid, validReply]);
 
     const draft = await initSchema([notes], options(chat));
 
@@ -180,52 +173,47 @@ test.each(["integer", "null", "array", "union"])(
   },
 );
 
-test("unions, arbitrary JSON Schema keywords and scalar collection elements are refused", async () => {
-  const invalid = {
-    root: object([
-      property("union", {
-        kind: "string",
-        description: "A union smuggled into a declaration.",
-        evidence: evidence("notes", "Chain replaced"),
-        anyOf: [{ type: "string" }, { type: "number" }],
-      }),
-      property("scalars", {
-        kind: "collection",
-        description: "An unsupported scalar array.",
-        items: leaf("notes", "Chain replaced"),
-      }),
-    ]),
-  };
-  const { chat, requests } = scriptedChat([JSON.stringify(invalid), validReply]);
+test("unions and collection-typed fields are refused in the flat language, repairably", async () => {
+  // The flat language has no unions and no collection-typed fields: a union
+  // smuggled in as a member is an unrecognized key, and a field whose final
+  // segment ends in [] is a malformed path — both repairable, neither rendered.
+  const union = proposalWith({
+    ...leaf("notes", "Chain replaced"),
+    anyOf: [{ type: "string" }, { type: "number" }],
+  });
+  const collectionField = proposalWith({
+    ...leaf("notes", "Chain replaced"),
+    path: "value[]",
+  });
+  const { chat, requests } = scriptedChat([union, collectionField, validReply]);
 
   await initSchema([notes], options(chat));
 
-  const feedback = repairFeedback(requests);
-  expect(feedback).toMatch(/anyOf/iu);
-  expect(feedback).toMatch(/items/iu);
-  expect(feedback).toMatch(/object|invalid|expected/iu);
+  expect(repairFeedback(requests)).toMatch(/anyOf/iu);
+  expect(repairFeedback(requests, 2)).toMatch(/end in \[\]|malformed/iu);
 });
 
 test("missing leaf evidence and missing enum-member evidence produce path-named repairs", async () => {
   const withoutLeafEvidence = leaf("notes", "Chain replaced");
   delete (withoutLeafEvidence as { evidence?: unknown }).evidence;
   const invalid = {
-    root: object([
-      property("plain", withoutLeafEvidence),
-      property(
-        "status",
-        leaf("notes", "Chain replaced", {
+    groups: [{ path: "", description: "An observed object." }],
+    fields: [
+      { path: "plain", ...withoutLeafEvidence },
+      {
+        path: "status",
+        ...leaf("notes", "Chain replaced", {
           enum: [{ value: "replaced" }, { value: "Chain", evidence: {} }],
         }),
-      ),
-    ]),
+      },
+    ],
   };
   const { chat, requests } = scriptedChat([JSON.stringify(invalid), validReply]);
 
   await initSchema([notes], options(chat));
 
   const feedback = repairFeedback(requests);
-  expect(feedback).toMatch(/root\.properties\.0[^\n]*evidence|evidence[^\n]*root\.properties\.0/iu);
+  expect(feedback).toMatch(/fields\.0[^\n]*evidence|evidence[^\n]*fields\.0/iu);
   expect(feedback).toMatch(/enum/iu);
   expect(feedback).toMatch(/source/iu);
   expect(feedback).toMatch(/quote/iu);
@@ -241,7 +229,7 @@ test("enums are string-only, evidenced and unique rather than unsupported numeri
       ],
     }),
   );
-  const { chat, requests } = scriptedChat([JSON.stringify(invalid), validReply]);
+  const { chat, requests } = scriptedChat([invalid, validReply]);
 
   await initSchema([notes], options(chat));
 
@@ -259,7 +247,7 @@ test("an enum member whose own quote does not contain it is refused as invented"
       ],
     }),
   );
-  const { chat, requests } = scriptedChat([JSON.stringify(invented), validReply]);
+  const { chat, requests } = scriptedChat([invented, validReply]);
 
   await initSchema([notes], options(chat));
 
@@ -269,8 +257,10 @@ test("an enum member whose own quote does not contain it is refused as invented"
 });
 
 test("null optional members from a strict transport parse as absent", () => {
-  const strictReply = proposalWith(leaf("notes", "Chain replaced", { optional: null, enum: null }));
-  const result = validateSchemaInitProposal(JSON.stringify(strictReply), [notes]);
+  const strictReply = proposalWith(
+    leaf("notes", "Chain replaced", { optional: null, enum: null, format: null, freeText: null }),
+  );
+  const result = validateSchemaInitProposal(strictReply, [notes]);
   expect(result.success).toBe(true);
 });
 
@@ -291,9 +281,7 @@ test("the second failed repair exhausts the draft with no clock call or partial 
 
 test("schema init observes every semantically rejected reply verbatim and none that validate", async () => {
   const firstInvalid = "not JSON at all";
-  const secondInvalid = JSON.stringify(
-    proposalWith(leaf("missing-sample", "never quoted anywhere")),
-  );
+  const secondInvalid = proposalWith(leaf("missing-sample", "never quoted anywhere"));
   const { chat, requests } = scriptedChat([firstInvalid, secondInvalid, validReply]);
   const rejected: string[] = [];
 
@@ -322,8 +310,8 @@ test.each([
 ])("direct %s evidence does not normalize whitespace %j", async (kind, quote) => {
   const direct = sample("direct", kind, "Chain replaced");
   const invalid = proposalWith(leaf("direct", quote));
-  const valid = JSON.stringify(proposalWith(leaf("direct", "Chain replaced")));
-  const { chat, requests } = scriptedChat([JSON.stringify(invalid), valid]);
+  const valid = proposalWith(leaf("direct", "Chain replaced"));
+  const { chat, requests } = scriptedChat([invalid, valid]);
 
   await initSchema([direct], options(chat));
 
@@ -334,8 +322,8 @@ test.each([
 test("direct text evidence is an exact raw substring, including compatibility characters", async () => {
   const direct = sample("direct", "text", "The ﬂoor is １２ mm thick");
   const invalid = proposalWith(leaf("direct", "The floor is 12 mm thick"));
-  const valid = JSON.stringify(proposalWith(leaf("direct", "The ﬂoor is １２ mm thick")));
-  const { chat, requests } = scriptedChat([JSON.stringify(invalid), valid]);
+  const valid = proposalWith(leaf("direct", "The ﬂoor is １２ mm thick"));
+  const { chat, requests } = scriptedChat([invalid, valid]);
 
   await initSchema([direct], options(chat));
 
@@ -351,7 +339,7 @@ test.each([
   const document = sample("document", "document", text);
   const originalText = document.text;
   const originalQuote = quote;
-  const { chat, requests } = scriptedChat([JSON.stringify(proposalWith(leaf("document", quote)))]);
+  const { chat, requests } = scriptedChat([proposalWith(leaf("document", quote))]);
 
   const draft = await initSchema([document], options(chat));
 
@@ -376,11 +364,8 @@ test.each([
       ? "Chain-replaced 12 mm, carefully."
       : "Chain replaced 12 mm, carefully.";
   const document = sample("document", "document", text);
-  const valid = JSON.stringify(proposalWith(leaf("document", text)));
-  const { chat, requests } = scriptedChat([
-    JSON.stringify(proposalWith(leaf("document", quote))),
-    valid,
-  ]);
+  const valid = proposalWith(leaf("document", text));
+  const { chat, requests } = scriptedChat([proposalWith(leaf("document", quote)), valid]);
 
   await initSchema([document], options(chat));
 
@@ -390,8 +375,8 @@ test.each([
 test("document hyphen folding never removes a digit-surrounded line-end hyphen", async () => {
   const document = sample("document", "document", "Thickness 12-\nmm");
   const invalid = proposalWith(leaf("document", "Thickness 12mm"));
-  const valid = JSON.stringify(proposalWith(leaf("document", "Thickness 12- mm")));
-  const { chat, requests } = scriptedChat([JSON.stringify(invalid), valid]);
+  const valid = proposalWith(leaf("document", "Thickness 12- mm"));
+  const { chat, requests } = scriptedChat([invalid, valid]);
 
   await initSchema([document], options(chat));
 
@@ -406,11 +391,15 @@ test("evidence cannot span inputs, quote a marker, or borrow the document layout
   );
   const markerQuote = "\n===== CAPTURE seq:1 kind:document id:input.pdf =====\n";
   const spanning = {
-    root: object([
-      property("span", leaf("mixed", `${joined.inputs[0]!.text} ${joined.inputs[1]!.text}`.trim())),
-      property("marker", leaf("mixed", markerQuote)),
-      property("borrowed", leaf("mixed", "Chain replaced")),
-    ]),
+    groups: [{ path: "", description: "An observed object." }],
+    fields: [
+      {
+        path: "span",
+        ...leaf("mixed", `${joined.inputs[0]!.text} ${joined.inputs[1]!.text}`.trim()),
+      },
+      { path: "marker", ...leaf("mixed", markerQuote) },
+      { path: "borrowed", ...leaf("mixed", "Chain replaced") },
+    ],
   };
 
   const result = validateSchemaInitProposal(JSON.stringify(spanning), [joined]);
@@ -456,7 +445,7 @@ test("a document-only folded quote and its enum fold follow the matching input i
 
   for (const documentFirst of [true, false]) {
     const mixed = build(documentFirst);
-    const reply = JSON.stringify(proposalFor("mixed"));
+    const reply = proposalFor("mixed");
     // Direct validation: the document input's own rule accepts the quote, so
     // the non-matching text input cannot reject it.
     expect(validateSchemaInitProposal(reply, [mixed]).success).toBe(true);
@@ -472,9 +461,7 @@ test("a document-only folded quote and its enum fold follow the matching input i
     kind: "text",
     text: documentText,
   });
-  const textOnlyResult = validateSchemaInitProposal(JSON.stringify(proposalFor("texty")), [
-    textOnly,
-  ]);
+  const textOnlyResult = validateSchemaInitProposal(proposalFor("texty"), [textOnly]);
   expect(textOnlyResult.success).toBe(false);
 });
 
@@ -484,7 +471,7 @@ test("an enum member found in the input but absent from its own quote is refused
       enum: [{ value: "replaced", evidence: evidence("notes", "Chain") }],
     }),
   );
-  const { chat, requests } = scriptedChat([JSON.stringify(invented), validReply]);
+  const { chat, requests } = scriptedChat([invented, validReply]);
 
   await initSchema([notes], options(chat));
 
@@ -500,12 +487,8 @@ test("schema init rejects and repairs evidence citing a non-drafting sample", as
     drafting,
     sample("case-c", "text", "Gamma text for the draft.\n"),
   ];
-  const citingNonDrafting = JSON.stringify({
-    root: object([property("value", leaf("case-a", "Alpha text for the draft."))]),
-  });
-  const valid = JSON.stringify({
-    root: object([property("value", leaf("case-b", "Beta text for the draft."))]),
-  });
+  const citingNonDrafting = proposalWith(leaf("case-a", "Alpha text for the draft."));
+  const valid = proposalWith(leaf("case-b", "Beta text for the draft."));
   const requests: ChatRequest[] = [];
   const chat: ChatClient = {
     async complete(request) {

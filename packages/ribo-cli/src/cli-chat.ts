@@ -35,17 +35,25 @@
  *
  * `openAiChat` sends `response_format: { type: "json_schema", strict: true }` — the endpoint
  * itself REJECTS a reply that does not conform, so `singleShotExtractor` only ever has to worry
- * about content accuracy, never shape. A CLI has no such mode: it is free text out. This client
- * therefore does three things `openAiChat` never has to:
+ * about content accuracy, never shape. A CLI's schema support is native but partial, so this
+ * client does four things `openAiChat` never has to:
  *
- *   1. Puts `responseFormat.json_schema.schema` INTO the prompt, in words, as the contract the
- *      reply must satisfy (see `buildPrompt`) — there is no wire-level keyword to lean on.
- *   2. Pulls the last balanced top-level JSON object out of the CLI's stdout — both CLIs print a
+ *   1. Passes `responseFormat.json_schema.schema` NATIVELY when the CLI has a flag for it —
+ *      `claude -p --output-format json --json-schema` (the schema without any `$schema` key;
+ *      the reply is a JSON envelope whose `structured_output` field carries the object, and a
+ *      structured-output failure subtype counts as a rejected reply), and `codex exec
+ *      --output-schema <file>` (a strict mode that refuses schemas it cannot constrain). Both
+ *      CLIs enforce the shape themselves; the reply is still validated here with ajv before it
+ *      is returned.
+ *   2. Falls back, per call, to putting the schema INTO the prompt in words when the CLI
+ *      refuses the schema itself (`codex`'s `invalid_json_schema`, `claude`'s "not a valid
+ *      JSON Schema") — callers whose schemas are not strict-compatible keep working.
+ *   3. Pulls the last balanced top-level JSON object out of the CLI's stdout — both CLIs print a
  *      banner or reasoning before the reply (see `extractLastJsonObject`).
- *   3. Validates that object against the SAME schema with ajv, and — feeding the validation
+ *   4. Validates that object against the SAME schema with ajv, and — feeding the validation
  *      error back into the next prompt — retries up to `maxAttempts` times.
  *
- * Step 3 is measured and reported through {@link CliChatOptions.onShapeResult}: shape
+ * Step 4 is measured and reported through {@link CliChatOptions.onShapeResult}: shape
  * conformance (did the CLI ever produce a schema-conforming object, and on which attempt) is a
  * DIFFERENT axis than content accuracy (did the values it filled in match the source), and a
  * caller reading a CLI-backed run's numbers must keep the two separate.
@@ -71,7 +79,7 @@
  */
 
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -110,7 +118,19 @@ interface CliDescriptor {
    * {@link cliBackendSupportsMaxTokens}, so the two can never disagree.
    */
   readonly supportsMaxTokens: boolean;
-  readonly buildArgs: (model: string) => readonly string[];
+  /** Where the backend takes a response schema natively: claude in argv, codex from a file. */
+  readonly nativeSchemaVia: "argv" | "file";
+  readonly buildArgs: (model: string, native: NativeSchema | undefined) => readonly string[];
+}
+
+/**
+ * A request's JSON Schema, as one CLI call receives it natively. `json` is the
+ * compact schema text with no top-level `$schema` key — claude refuses one.
+ */
+interface NativeSchema {
+  readonly json: string;
+  /** The absolute path `runCliOnce` writes `json` to, for the file-backed backends. */
+  readonly filePath: string;
 }
 
 /**
@@ -136,12 +156,17 @@ const CLI_BACKENDS: Record<CliBackendName, CliDescriptor> = {
   claude: {
     cmd: "claude",
     supportsMaxTokens: false,
-    buildArgs: (model) => [
+    nativeSchemaVia: "argv",
+    buildArgs: (model, native) => [
       "-p",
       "--model",
       model,
-      "--output-format",
-      "text",
+      // Native mode reads a JSON envelope whose `structured_output` field carries the
+      // constrained object; prompt mode keeps stdout plain so `extractLastJsonObject`
+      // sees the reply itself.
+      ...(native
+        ? ["--output-format", "json", "--json-schema", native.json]
+        : ["--output-format", "text"]),
       "--permission-mode",
       "manual",
       "--disallowed-tools",
@@ -153,17 +178,54 @@ const CLI_BACKENDS: Record<CliBackendName, CliDescriptor> = {
   codex: {
     cmd: "codex",
     supportsMaxTokens: false,
-    buildArgs: (model) => [
+    nativeSchemaVia: "file",
+    buildArgs: (model, native) => [
       "exec",
       "--skip-git-repo-check",
       "--sandbox",
       "read-only",
+      ...(native ? ["--output-schema", native.filePath] : []),
       "-m",
       model,
       "-",
     ],
   },
 };
+
+/** What each backend's schema refusal looks like on a failed invocation — the signal to
+ *  fall back to the prompt-described contract for the rest of the call (see the file header). */
+const SCHEMA_REFUSAL: Record<CliBackendName, RegExp> = {
+  codex: /invalid_json_schema/u,
+  claude: /not a valid JSON Schema/iu,
+};
+
+/**
+ * The structured output of a `claude --output-format json` envelope, or why there is none:
+ * a StructuredOutput tool result rides the envelope's `structured_output` field, and an
+ * exhausted structured-output attempt reports a failure `subtype` instead — measured as
+ * `error_max_structured_output_retries` after the CLI's own internal attempts.
+ */
+export function claudeStructuredOutput(
+  stdout: string,
+): { ok: true; json: string } | { ok: false; error: string } {
+  const found = extractLastJsonObjectRange(stdout);
+  if (found === null) return { ok: false, error: "no JSON envelope found in the reply" };
+  let envelope: unknown;
+  try {
+    envelope = JSON.parse(found.json);
+  } catch (cause) {
+    return { ok: false, error: `reply was not a valid JSON envelope: ${messageOf(cause)}` };
+  }
+  if (envelope === null || typeof envelope !== "object") {
+    return { ok: false, error: "reply envelope was not a JSON object" };
+  }
+  const record = envelope as Record<string, unknown>;
+  if (record["structured_output"] !== undefined) {
+    return { ok: true, json: JSON.stringify(record["structured_output"]) };
+  }
+  const subtype = typeof record["subtype"] === "string" ? record["subtype"] : "unknown";
+  return { ok: false, error: `structured output failed (envelope subtype: ${subtype})` };
+}
 
 /** How long a single CLI invocation may run before being killed (ms). Matches
  *  `playground/vite-extract.ts`'s `CLI_TIMEOUT_MS`. */
@@ -246,6 +308,40 @@ const PARSE_POSITION = /at position (\d+)/;
 
 /** Half the width of the quoted window around a reported break. */
 const BREAK_WINDOW_RADIUS = 250;
+
+/** The request's schema as the compact native JSON text — no top-level `$schema` key, which
+ *  claude refuses, and which this format never needs. */
+const nativeSchemaJson = (request: ChatRequest): string =>
+  JSON.stringify(schemaWithoutKey(request.responseFormat.json_schema.schema, "$schema"));
+
+const schemaWithoutKey = (schema: unknown, key: string): unknown => {
+  if (schema === null || typeof schema !== "object") return schema;
+  return Object.fromEntries(
+    Object.entries(schema as Record<string, unknown>).filter(([name]) => name !== key),
+  );
+};
+
+/** One attempt's reply candidate: the object text, where it starts in the raw reply, or why
+ *  there is no candidate at all. */
+interface ReplyCandidate {
+  readonly json: string;
+  readonly start: number | undefined;
+  readonly error: string | undefined;
+}
+
+const candidateFromEnvelope = (stdout: string): ReplyCandidate => {
+  const envelope = claudeStructuredOutput(stdout);
+  return envelope.ok
+    ? { json: envelope.json, start: undefined, error: undefined }
+    : { json: "", start: undefined, error: envelope.error };
+};
+
+const candidateFromRawReply = (raw: string): ReplyCandidate => {
+  const found = extractLastJsonObjectRange(raw);
+  return found === null
+    ? { json: "", start: undefined, error: "no JSON object found in the reply" }
+    : { json: found.json, start: found.start, error: undefined };
+};
 
 /**
  * The window of the reply around a reported break, wide enough to read the broken
@@ -351,11 +447,19 @@ async function runCliOnce(
   timeoutMs: number,
   backendLabel: string,
   signal?: AbortSignal,
+  native?: { readonly json: string },
 ): Promise<string> {
   const cwd = mkdtempSync(join(tmpdir(), "ribo-cli-chat-"));
   try {
+    // A file-backed backend takes the schema from a per-call temp file in the
+    // child's throwaway cwd; the argv-built backends take the JSON text itself.
+    const nativeForCall =
+      native === undefined ? undefined : { json: native.json, filePath: join(cwd, "schema.json") };
+    if (nativeForCall !== undefined && descriptor.nativeSchemaVia === "file") {
+      writeFileSync(nativeForCall.filePath, nativeForCall.json);
+    }
     return await new Promise<string>((resolvePromise, reject) => {
-      const child = spawnImpl(descriptor.cmd, [...descriptor.buildArgs(model)], {
+      const child = spawnImpl(descriptor.cmd, [...descriptor.buildArgs(model, nativeForCall)], {
         cwd,
         stdio: ["pipe", "pipe", "pipe"],
       });
@@ -447,9 +551,11 @@ async function runCliOnce(
 
 /**
  * Build a Node-only `ChatClient` that shells `claude` or `codex` instead of calling an
- * HTTP endpoint. See the file header for the full contract; in short: put the schema in the
- * prompt, pull the last JSON object out of stdout, validate it with ajv against that SAME
- * schema, and retry — feeding the validation error back in — up to `maxAttempts` times.
+ * HTTP endpoint. See the file header for the full contract; in short: pass the request's JSON
+ * Schema natively when the CLI has a flag for it (falling back to the prompt-described
+ * contract when the CLI refuses the schema), pull the reply out of stdout, validate it with
+ * ajv against that SAME schema, and retry — feeding the validation error back in — up to
+ * `maxAttempts` times.
  *
  * Throws if `maxAttempts` is exhausted without ever producing a conforming object (a real,
  * reportable result — see the file header), or if the CLI itself could not be started at all
@@ -497,12 +603,17 @@ export function cliChat(options: CliChatOptions): ChatClient {
       // meaningful "before the first attempt" value to give it.
       let lastReply: string;
       let lastError = "no attempt made";
+      // The schema travels natively until the CLI itself refuses it — a property of the
+      // schema, not of a transient reply — so the fallback sticks for the rest of the call.
+      let nativeMode = true;
+      const nativeJson = nativeSchemaJson(request);
 
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         // Where in the RAW reply a JSON parse break sits, when this attempt's failure is one —
         // the retry prompt quotes a window around it. Reset per attempt; only a parse break
         // whose position lands inside the raw reply sets it.
         let breakAt: number | undefined;
+        const native = nativeMode ? { json: nativeJson } : undefined;
         try {
           lastReply = await runCliOnce(
             descriptor,
@@ -512,19 +623,31 @@ export function cliChat(options: CliChatOptions): ChatClient {
             timeoutMs,
             backend,
             callOptions?.signal,
+            native,
           );
         } catch (cause) {
           // A missing/unrunnable binary will not appear on the next attempt either — retrying
           // would just burn the budget on a problem retries cannot fix, so this rethrows
           // immediately instead of looping. An abort is the same: it is the caller cancelling,
           // not a transient failure a retry would fix, so it rethrows rather than becoming
-          // another attempt. A non-zero exit (a crash, a transient hiccup) is different: it
+          // another attempt. A refusal of the SCHEMA ITSELF is also not transient, but the
+          // prompt-described path succeeds where the native one cannot, so it falls back and
+          // retries instead of failing the call. A non-zero exit (a crash, a transient hiccup)
           // MAY succeed next time, so it falls through to the same
           // record-the-problem-and-retry path a non-conforming reply takes.
           if (cause instanceof CliUnavailableError) throw cause;
           if (cause instanceof ChatError && cause.kind === "aborted") throw cause;
-          lastReply = "";
-          lastError = messageOf(cause);
+          const message = messageOf(cause);
+          if (native && SCHEMA_REFUSAL[backend].test(message)) {
+            nativeMode = false;
+            lastReply = "";
+            lastError =
+              `${backend} refused the response schema; falling back to the ` +
+              `prompt-described contract (${message})`;
+          } else {
+            lastReply = "";
+            lastError = message;
+          }
           if (attempt < maxAttempts) prompt = buildRetryPrompt(basePrompt, lastReply, lastError);
           continue;
         }
@@ -533,12 +656,20 @@ export function cliChat(options: CliChatOptions): ChatClient {
         // lose the banner prose around a break.
         const rejectReply = (): void => options.onRejectedReply?.(lastReply);
 
-        const found = extractLastJsonObjectRange(lastReply);
-        if (found === null) {
-          lastError = "no JSON object found in the reply";
+        // Claude's native mode speaks in JSON envelopes: the constrained object rides the
+        // envelope's `structured_output` field, and a structured-output failure subtype is a
+        // rejected attempt. Everything else — codex in either mode, and claude's prompt
+        // fallback — replies with the bare object itself, pulled out of the banner prose.
+        const candidate =
+          native && backend === "claude"
+            ? candidateFromEnvelope(lastReply)
+            : candidateFromRawReply(lastReply);
+        if (candidate.error !== undefined) {
+          lastError = candidate.error;
           rejectReply();
         } else {
-          const { json, start } = found;
+          const json = candidate.json;
+          const start = candidate.start;
           let parsed: unknown;
           let parseFailed = false;
           try {
@@ -547,7 +678,7 @@ export function cliChat(options: CliChatOptions): ChatClient {
             lastError = `reply was not valid JSON: ${messageOf(cause)}`;
             parseFailed = true;
             const reported = PARSE_POSITION.exec(lastError);
-            if (reported) {
+            if (reported && start !== undefined) {
               // JSON.parse reported against the extracted slice; shift into raw-reply
               // coordinates so the quoted window is where the reply actually broke.
               const at = start + Number(reported[1]);

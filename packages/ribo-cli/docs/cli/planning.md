@@ -51,7 +51,17 @@ order, and `inputs` in the scaffolded `case.json` is where to change it — the 
 default, never a silent one. The draft is
 **evidence-linked**:
 every leaf it proposes carries guidance grounded in what a sample actually said, not invented
-structure. The prompt also asks for one fact per leaf: a value that combines an identifier, a
+structure. On the wire the draft is **flat**: the model writes two lists — `groups` (each a
+path and a description; the root group's path is empty; a collection group's path ends in `[]`
+and its description is the row rule) and `fields` (each a full dotted path such as
+`equipment[].indoorModelNumber`, with its kind, description, evidence and the `optional`,
+`format`, `freeText` and `enum` marks). Code assembles the declaration tree from the lists, so
+the model never writes a deeply nested reply — a real trial showed nested replies failing on
+one surplus closing brace — and the wire schema stays strict-compatible: no `oneOf`, no `$ref`,
+every object closed with all properties required, optional members sent as null. Within a
+group, members assemble in field order, a sub-group sitting where the first field beneath it
+sits; an undeclared parent, a duplicate path, a path that is both a group and a field, an empty
+group or a malformed segment is named back to the model for repair. The prompt also asks for one fact per leaf: a value that combines an identifier, a
 location, a quantity or a description becomes separate leaves — for example an indoor unit's model
 number and the indoor unit's location, never one `indoorUnitDescription` holding both. When a
 draft (or your own edit) still combines facts, split it by hand the same way, and reserve

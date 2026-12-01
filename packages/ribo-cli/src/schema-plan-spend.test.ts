@@ -129,7 +129,17 @@ function exhaustingSpawn(): { readonly spawnImpl: typeof spawn; readonly calls: 
         child.emit("close", 1);
         return;
       }
-      stdout.emit("data", Buffer.from(JSON.stringify(incompleteReply)));
+      // The claude native call reads a JSON envelope: the reply rides structured_output.
+      stdout.emit(
+        "data",
+        Buffer.from(
+          JSON.stringify({
+            type: "result",
+            subtype: "success",
+            structured_output: incompleteReply,
+          }),
+        ),
+      );
       child.emit("close", 0);
     });
     return child;

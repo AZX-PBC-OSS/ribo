@@ -33,6 +33,7 @@ import { schemaFingerprint } from "./inspect/fingerprint.js";
 import { convertDocument } from "./inspect/convert.js";
 import { EvalRunRecordDocumentSchema } from "./eval/record-schema.js";
 import { buildCliOnce } from "./test-support/build-once.js";
+import { toSchemaInitFlatObject } from "./test-support/flat-reply.js";
 
 // The whole-flow test alone spawns the built bin a dozen times; under a full parallel run that
 // outlasts the default timeout.
@@ -160,7 +161,7 @@ const planPieces: readonly SchemaPlanPiece[] = [
 
 function replyFor(body: WireBody): string {
   const name = body.response_format.json_schema.name;
-  if (name === "ribo_schema_init") return JSON.stringify(proposal);
+  if (name === "ribo_schema_init") return JSON.stringify(toSchemaInitFlatObject(proposal));
   if (name === "ribo_schema_plan") return JSON.stringify({ pieces: planPieces });
   if (name === "ribo_schema_plan_update") {
     // The update request's closed vocabulary carries ONLY the added leaves, and a piece that

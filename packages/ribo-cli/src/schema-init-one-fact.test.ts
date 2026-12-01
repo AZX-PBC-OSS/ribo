@@ -41,3 +41,10 @@ test("the repair request keeps the one-fact and genuinely-prose freeText rules",
   expect(system).toContain("freeText: true, meaning it is judged on presence only");
   expect(system).toContain("genuinely prose, never for a leaf combining facts");
 });
+
+test("the prompt names evidence by sample name, never by its sample-N label", () => {
+  const request = initialSchemaInitPrompt([sample("quote-1", "Quote date 2026-05-13")], "m");
+  const system = systemOf(request);
+  expect(system).toContain("source is the sample's name");
+  expect(system).not.toContain('"source":"sample-');
+});

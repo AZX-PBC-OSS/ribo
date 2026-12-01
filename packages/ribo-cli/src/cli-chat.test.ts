@@ -44,6 +44,15 @@ const sampleRequest: ChatRequest = {
   },
 };
 
+/** A claude native reply: a JSON envelope whose `structured_output` carries the object. */
+const claudeReply = (inner: unknown): string =>
+  JSON.stringify({ type: "result", subtype: "success", structured_output: inner });
+
+/** The stdout a backend replies with for the same inner object: claude natively in an envelope,
+ *  codex as the bare object. */
+const replyFor = (backend: "claude" | "codex", inner: unknown): string =>
+  backend === "claude" ? claudeReply(inner) : JSON.stringify(inner);
+
 /** A fake child stdin: records every write and whether `end` was called, so a test can assert
  *  the prompt travelled over stdin exactly and was terminated. */
 class FakeStdin extends EventEmitter {
@@ -139,7 +148,7 @@ ${JSON.stringify(sampleRequest.responseFormat.json_schema.schema, null, 2)}`;
   test.each(["claude", "codex"] as const)(
     "%s: no argv element carries any part of the prompt text",
     async (backend) => {
-      const { spawnImpl, calls } = fakeSpawn(() => ({ stdout: '{"ok":true}' }));
+      const { spawnImpl, calls } = fakeSpawn(() => ({ stdout: replyFor(backend, { ok: true }) }));
       const chat = cliChat({ backend, spawnImpl });
 
       await chat.complete(sampleRequest);
@@ -155,7 +164,7 @@ ${JSON.stringify(sampleRequest.responseFormat.json_schema.schema, null, 2)}`;
   test.each(["claude", "codex"] as const)(
     "%s: the bytes written to the child's stdin equal the prompt exactly, and stdin is ended",
     async (backend) => {
-      const { spawnImpl, calls } = fakeSpawn(() => ({ stdout: '{"ok":true}' }));
+      const { spawnImpl, calls } = fakeSpawn(() => ({ stdout: replyFor(backend, { ok: true }) }));
       const chat = cliChat({ backend, spawnImpl });
 
       await chat.complete(sampleRequest);
@@ -177,7 +186,7 @@ ${JSON.stringify(sampleRequest.responseFormat.json_schema.schema, null, 2)}`;
           { role: "user", content: `TRANSCRIPT-TEXT-MARKER ${hugeFiller}` },
         ],
       };
-      const { spawnImpl, calls } = fakeSpawn(() => ({ stdout: '{"ok":true}' }));
+      const { spawnImpl, calls } = fakeSpawn(() => ({ stdout: replyFor(backend, { ok: true }) }));
       const chat = cliChat({ backend, spawnImpl });
 
       await chat.complete(hugeRequest);
@@ -211,7 +220,7 @@ ${JSON.stringify(sampleRequest.responseFormat.json_schema.schema, null, 2)}`;
 
 describe("cliChat — prompt carries the schema and the conversation", () => {
   test("the prompt sent to the CLI includes every message and the JSON Schema, and states the reply must conform", async () => {
-    const { spawnImpl, calls } = fakeSpawn(() => ({ stdout: '{"ok":true}' }));
+    const { spawnImpl, calls } = fakeSpawn(() => ({ stdout: claudeReply({ ok: true }) }));
     const chat = cliChat({ backend: "claude", spawnImpl });
 
     await chat.complete(sampleRequest);
@@ -227,7 +236,7 @@ describe("cliChat — prompt carries the schema and the conversation", () => {
   });
 
   test("claude's argv denies tool use via a manual permission mode and a disallowed-tools list", async () => {
-    const { spawnImpl, calls } = fakeSpawn(() => ({ stdout: '{"ok":true}' }));
+    const { spawnImpl, calls } = fakeSpawn(() => ({ stdout: claudeReply({ ok: true }) }));
     const chat = cliChat({ backend: "claude", spawnImpl });
     await chat.complete(sampleRequest);
     expect(calls[0]!.cmd).toBe("claude");
@@ -236,7 +245,7 @@ describe("cliChat — prompt carries the schema and the conversation", () => {
   });
 
   test("claude's argv carries the request's model", async () => {
-    const { spawnImpl, calls } = fakeSpawn(() => ({ stdout: '{"ok":true}' }));
+    const { spawnImpl, calls } = fakeSpawn(() => ({ stdout: claudeReply({ ok: true }) }));
     const chat = cliChat({ backend: "claude", spawnImpl });
     await chat.complete(sampleRequest);
     expect(calls[0]!.args).toContain("--model");
@@ -379,7 +388,9 @@ describe("cliChat — shape conformance is a first-class, separately-reported re
 
   test("a non-zero exit is a retryable attempt, not an immediate failure", async () => {
     const { spawnImpl, calls } = fakeSpawn((_call, i) =>
-      i === 0 ? { stdout: "", stderr: "transient crash", exitCode: 1 } : { stdout: '{"ok":true}' },
+      i === 0
+        ? { stdout: "", stderr: "transient crash", exitCode: 1 }
+        : { stdout: claudeReply({ ok: true }) },
     );
     const shapeResults: CliShapeResult[] = [];
     const chat = cliChat({

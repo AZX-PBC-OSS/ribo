@@ -122,12 +122,26 @@ function conform(node) {
 const markerFile = process.env.STUB_MARKER;
 if (markerFile && fs.existsSync(markerFile)) {
   fs.unlinkSync(markerFile);
-  process.stdout.write("stub banner\\n" + JSON.stringify({ nope: true }) + "\\n");
-  process.exit(0);
+  writeReply({ nope: true });
 }
 
 const schema = JSON.parse(firstObject(after));
-process.stdout.write("stub banner\\n" + JSON.stringify(conform(schema)) + "\\n");
+writeReply(conform(schema));
+
+// A claude native call (--json-schema) reads a JSON envelope: the reply object
+// rides structured_output. Everything else reads the bare reply object.
+function writeReply(reply) {
+  if (args.includes("--json-schema")) {
+    process.stdout.write(
+      "stub banner\\n" +
+        JSON.stringify({ type: "result", subtype: "success", structured_output: reply }) +
+        "\\n",
+    );
+  } else {
+    process.stdout.write("stub banner\\n" + JSON.stringify(reply) + "\\n");
+  }
+  process.exit(0);
+}
 `;
 
 interface Run {
