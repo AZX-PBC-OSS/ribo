@@ -553,6 +553,16 @@ export async function runSchemaInitCommand(
         largeDraft,
     );
   }
+  // One success line distinguishes a clean draft from one that only just
+  // recovered: the attempts actually made and the replies rejected on the way.
+  const rejectedCount = rejectedReplies.count;
+  writeDiagnostic(
+    stderr,
+    rejectedCount === 0 && attempts === 1
+      ? "the draft conformed on the first attempt"
+      : `the draft conformed after ${attempts} attempt(s) with ${rejectedCount} rejected repl${rejectedCount === 1 ? "y" : "ies"} — rejected replies are saved only when the run fails`,
+  );
+
   const artifact = serializeSchemaInitDocument(draft.document);
 
   let corpusOutput: OperatorDirectoryOutputResult | undefined;
