@@ -88,9 +88,9 @@ const isNullTypeArm = (arm: unknown): boolean =>
   typeof arm === "object" && arm !== null && (arm as Record<string, unknown>)["type"] === "null";
 
 /**
- * Depth-first search for the draft-2020-12 nullability form — an `anyOf` with
- * a `null` arm, at any depth. Returns the path of the first offender, or
- * undefined.
+ * Depth-first search for the draft-2020-12 nullability forms — an `anyOf` with
+ * a `null` arm, or a `type` list naming `null` — at any depth. Returns the path
+ * of the first offender, or undefined.
  */
 const findNullArm = (node: unknown, at: string): string | undefined => {
   if (Array.isArray(node)) {
@@ -103,6 +103,8 @@ const findNullArm = (node: unknown, at: string): string | undefined => {
   if (typeof node !== "object" || node === null) return undefined;
   const record = node as Record<string, unknown>;
   const here = at === "" ? "<root>" : at;
+  const type = record["type"];
+  if (Array.isArray(type) && type.includes("null")) return `${here}.type`;
   const anyOf = record["anyOf"];
   if (Array.isArray(anyOf)) {
     for (const [index, arm] of anyOf.entries()) {
@@ -128,7 +130,8 @@ export function refuseDraft2020Nullability(document: unknown): void {
   const at = findNullArm(document, "");
   if (at === undefined) return;
   throw new SchemaInspectError(
-    `the document carries draft-2020-12 nullability — an "anyOf" with a "null" arm — at ${at}. ` +
+    `the document carries draft-2020-12 nullability — an "anyOf" with a "null" arm, ` +
+      `or a "type" list naming "null" — at ${at}. ` +
       'The inspect command takes the OpenAPI 3.0 form, nullability written as "nullable": true. ' +
       'Zod\'s own exporter emits that form: z.toJSONSchema(schema, { target: "openapi-3.0" }). ' +
       "See docs/guide/from-a-schema.md.",

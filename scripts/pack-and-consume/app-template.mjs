@@ -40,9 +40,9 @@ export function scratchPackageJson(tarballPaths) {
       "@azx/ribo-ui-react": fileSpec("@azx/ribo-ui-react"),
       // Exact versions, matching the workspace catalog (pnpm-workspace.yaml) — this app is NOT a
       // workspace member, so it cannot write `catalog:`; these are hand-pinned to the same values.
-      react: "19.3.0",
-      "react-dom": "19.3.0",
-      zod: "4.4.3", // peer of @azx/ribo-ui-react; ribo-core also depends on it directly.
+      react: "19.3.1",
+      "react-dom": "19.3.1",
+      zod: "4.6.7", // peer of @azx/ribo-ui-react; ribo-core also depends on it directly.
     },
     devDependencies: {
       vite: "8.3.4",

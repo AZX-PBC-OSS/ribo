@@ -58,8 +58,8 @@ const isEnvelope = (node: SchemaNode): boolean => {
 };
 
 /**
- * A sample value for a leaf's schema: the first non-null branch of a union,
- * or the schema's own type.
+ * A sample value for a leaf's schema: the first non-null branch of a union or
+ * `type` list, or the schema's own type.
  */
 const sampleValue = (node: SchemaNode): unknown => {
   const branches = node["anyOf"] ?? node["oneOf"];
@@ -71,7 +71,10 @@ const sampleValue = (node: SchemaNode): unknown => {
     }
     return null;
   }
-  switch (node["type"]) {
+  const type: unknown = Array.isArray(node["type"])
+    ? node["type"].find((name) => name !== "null")
+    : node["type"];
+  switch (type) {
     case "string":
       return "sample";
     case "number":

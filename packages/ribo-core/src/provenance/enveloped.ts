@@ -21,8 +21,8 @@ import { extractedSchema, type Extracted } from "./provenance.js";
  *   - `.optional()` / `.nullable()` wrapper, in either order, any number of times → unwrap and
  *     continue. This is the step that must happen BEFORE `extractedSchema`, not after: skipping it
  *     turns `X.nullable().optional()` into `value: X.nullable().nullable()` — a doubly-nullable
- *     leaf that serializes to a nested `anyOf` in the JSON Schema, silently changing what the model
- *     is asked for. See `enveloped.test.ts`'s stripping tests, which assert on the JSON Schema
+ *     leaf that can serialize to a nested `anyOf` in the JSON Schema, silently changing what the
+ *     model is asked for. See `enveloped.test.ts`'s stripping tests, which assert on the JSON Schema
  *     string for exactly this reason — a zod-level assertion alone would not catch it.
  *   - a nested `z.ZodObject` → recurse, producing a closed, fully-required object of its own. This
  *     is NOT the same as wrapping the whole nested object in one envelope — a matrix of 11 named

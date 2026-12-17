@@ -208,6 +208,47 @@ describe("classifyPhase — run", () => {
   });
 });
 
+describe("classifyPhase — both renderings of a nullable plain leaf", () => {
+  const typeList = (type: string) => ({ type: [type, "null"] });
+  const anyOf = (type: string) => ({ anyOf: [{ type }, { type: "null" }] });
+
+  describe.each([
+    ["a type list", typeList],
+    ["an anyOf", anyOf],
+  ])("%s", (_label, render) => {
+    test.each([
+      ["number", 82, "a number", "82"],
+      ["string", "new", "a string", 7],
+      ["boolean", true, "a boolean", "true"],
+    ])("a %s is described, accepted and validated", async (type, good, described, bad) => {
+      let answer: unknown = good;
+      const { chat, requests } = fakeChat(() => json(answer));
+      const phase = classifyPhase<Values>({ groups, chat, model: "fake-model" });
+      const draft = spannedDraft(GROUNDED);
+      await phase.with(async (def) => {
+        const [planned] = def.plan(draft, ctx);
+        const item = {
+          ...itemOf(planned),
+          leaf: { ...itemOf(planned).leaf, valueSchema: render(type) },
+        } as unknown as NonNullable<typeof planned>;
+
+        const output = await def.run(item, draft, ctx);
+        expect(output.value).toEqual({ kind: "classified", value: good });
+        expect(JSON.stringify(requests[0]!.messages)).toContain(described);
+
+        answer = null;
+        expect((await def.run(item, draft, ctx)).value).toEqual({
+          kind: "classified",
+          value: null,
+        });
+
+        answer = bad;
+        await expect(def.run(item, draft, ctx)).rejects.toThrow(`is not ${described}`);
+      });
+    });
+  });
+});
+
 describe("classifyPhase — merge", () => {
   test("sets a classified value with its span, and leaves the unsupported note empty", async () => {
     const { chat } = fakeChat(() => json("Gas"));

@@ -14,15 +14,10 @@ Write a leaf that may hold no value as `"nullable": true`:
 { "type": "number", "description": "The year the home was built.", "nullable": true }
 ```
 
-The draft-2020-12 spellings are refused, both of them:
-
-- `anyOf` with a `null` arm is refused **loudly, by name**, before conversion — nullability is the
-  one rendering that shifts between schema dialects, and a document that speaks the wrong one is
-  never silently converted.
-- `type: ["number", "null"]` converts, but to a union — and a union is not a leaf kind the field
-  inventory can walk, so the document is refused as unwalkable with the union named.
-
-Either way the fix is the same: rewrite the leaf as `"nullable": true`.
+The draft-2020-12 spellings — an `anyOf` with a `null` arm, and `type: ["number", "null"]` — are
+refused **loudly, by name**, before conversion. Nullability is the one rendering that shifts between
+schema dialects, and a document that speaks the wrong one is never silently converted. Rewrite the
+leaf as `"nullable": true`.
 
 ## Groups and leaves
 

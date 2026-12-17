@@ -376,10 +376,10 @@ describe("splitExtractionSchema — mixed schema, byte cap", () => {
         })
         .strict(),
     );
-    // alpha's one-leaf group piece measures 489 serialized characters; the
-    // loose enum leaf's piece is ~620. The cap between them refuses the leaf
+    // alpha's one-leaf group piece measures 451 serialized characters; the
+    // loose enum leaf's piece is 544. The cap between them refuses the leaf
     // and passes the group.
-    const byteCap = 550;
+    const byteCap = 500;
     const split = (): unknown =>
       splitExtractionSchema(schema, { maxSerializedCharsPerGroup: byteCap });
     expect(split).toThrow(Error);

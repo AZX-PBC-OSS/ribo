@@ -209,7 +209,7 @@ describe("projectTarget", () => {
     const fields = projected.examples![0]!.fields as Record<string, unknown>;
     const hvac = fields.hvac as unknown[];
     expect(hvac).toHaveLength(2);
-    expect(Object.keys(hvac[0]! as Record<string, unknown>)).toEqual(["equipmentType"]);
+    expect(Object.keys(hvac[0]!)).toEqual(["equipmentType"]);
   });
 
   test("throws when the target schema is not a ZodObject", () => {

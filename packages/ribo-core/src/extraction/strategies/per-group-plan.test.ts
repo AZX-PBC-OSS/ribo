@@ -160,8 +160,7 @@ describe("perGroupPlan — the derived plan", () => {
     const atticTarget = targets.attic as ExtractionTarget<Pick<Values, "attic">>;
     expect(
       Object.keys(
-        ((atticTarget.extractionSchema as unknown as z.ZodObject).shape.attic as z.ZodObject)
-          .shape as Record<string, unknown>,
+        ((atticTarget.extractionSchema as unknown as z.ZodObject).shape.attic as z.ZodObject).shape,
       ),
     ).toEqual(["a1", "a2"]);
   });

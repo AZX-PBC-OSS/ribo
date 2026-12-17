@@ -64,10 +64,9 @@ describe("enveloped() — stripping .optional()/.nullable() before wrapping", ()
     };
     const valueSchema = leaf.properties.value;
 
-    // A doubly-nullable value is `{ anyOf: [{ anyOf: [{type:"number"}, {type:"null"}] }, {type:"null"}] }`
-    // — an `anyOf` branch that is ITSELF an `anyOf`. The correct, single-nullable value is
-    // `{ anyOf: [{type:"number"}, {type:"null"}] }`, whose branches are both leaves.
-    expect(valueSchema).toEqual({ anyOf: [{ type: "number" }, { type: "null" }] });
+    // A doubly-nullable bare type names "null" twice or nests a union; the correct,
+    // single-nullable value is one flat type list.
+    expect(valueSchema).toEqual({ type: ["number", "null"] });
   });
 });
 
@@ -290,7 +289,7 @@ describe("enveloped() — arrays recurse into elements, not one envelope for the
 
 describe("enveloped() — throws on shapes strict structured-output mode cannot express", () => {
   // Every case below pins BOTH halves of the message: the path (what a caller needs to find the
-  // field) and the zod constructor name (the diagnostic half — real in 4.4.3, and worth pinning so
+  // field) and the zod constructor name (the diagnostic half — real, and worth pinning so
   // a future edit to the message can't quietly drop it while the path-only regex keeps passing).
   test("record — throws naming the field path and the constructor name", () => {
     const patch = z.object({ notes: z.record(z.string(), z.string()) });

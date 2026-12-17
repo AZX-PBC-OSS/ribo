@@ -273,20 +273,16 @@ describe("presencePhase — the construction-time provenance refusal", () => {
 
   test('a "row" group throws, naming the group and the leaf', () => {
     const rowSchema = enveloped(rowPatch, { provenance: { rooms: "row" } });
-    expect(() =>
-      extractGroups(
-        z.toJSONSchema(rowSchema, { target: "draft-2020-12" }) as Record<string, unknown>,
-      ),
-    ).toThrow(/"rooms"/);
+    expect(() => extractGroups(z.toJSONSchema(rowSchema, { target: "draft-2020-12" }))).toThrow(
+      /"rooms"/,
+    );
   });
 
   test('a "none" group throws too — there is no span for the span phase to ask for', () => {
     const noneSchema = enveloped(rowPatch, { provenance: { rooms: "none" } });
-    expect(() =>
-      extractGroups(
-        z.toJSONSchema(noneSchema, { target: "draft-2020-12" }) as Record<string, unknown>,
-      ),
-    ).toThrow(/"rooms"/);
+    expect(() => extractGroups(z.toJSONSchema(noneSchema, { target: "draft-2020-12" }))).toThrow(
+      /"rooms"/,
+    );
   });
 
   test("the default leaf derivation is untouched — it still walks", () => {

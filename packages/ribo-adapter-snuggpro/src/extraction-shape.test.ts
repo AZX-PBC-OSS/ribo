@@ -47,6 +47,9 @@ import fixtureSchema from "./__fixtures__/snugg-fields-json-schema.json" with { 
  * `hvacHeatingEnergySourceImproved` turned from free text into enums, and
  * `hvacHeatingEnergySource` gained the members its borrowed list lacked — the
  * diff confined to those four leaves).
+ * Once for a rendering change: zod 4.6 writes a nullable bare type as
+ * `type: [x, "null"]` instead of `anyOf`. That fixture was not re-captured — the one
+ * rewrite was applied to the old file, and the live schema matched it byte for byte.
  * Any *future* unexplained movement is a regression.
  *
  * Why capture via the real extractor, not `z.toJSONSchema(snuggExtractionSchema, ...)`

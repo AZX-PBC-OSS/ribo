@@ -305,8 +305,8 @@ export function serializedCharCount(schema: z.ZodType): number {
  * The nesting depth of a schema's serialized JSON Schema rendering — the same
  * rendering `serializedCharCount` measures — as the structured-output
  * route counts it: raw JSON nesting, a scalar counting 1 and every object or
- * array adding 1. `anyOf` arms and array indices are levels, so every
- * `.nullable()` costs two. Probed against the live route on 2026-09-22: 12
+ * array adding 1. `anyOf` arms and array indices are levels, so a `.nullable()`
+ * costs two — or one over a bare type, which renders as a `type` list. Probed against the live route on 2026-09-22: 12
  * passes, 13 is rejected, and a one-property schema was rejected for a nested
  * array inside an `enum` value. Counting only `properties` descents, as this
  * once did, ranked a rejected schema shallower than accepted ones.
@@ -345,7 +345,8 @@ export function nullableUnionCount(schema: z.ZodType): number {
  * How many nullable unions one property of a group costs the response schema.
  *
  * Counts every `ZodNullable` in the subtree, which is what a nullable union IS in
- * the emitted JSON Schema (`anyOf: [X, { type: "null" }]`). An enveloped leaf has
+ * the emitted JSON Schema (`anyOf: [X, { type: "null" }]`, or `type: [x, "null"]`
+ * over a bare type — the same union, and counted as one). An enveloped leaf has
  * two (`value`, `sourceSpan`); a plain leaf under `"row"`/`"none"` provenance has
  * one; a row's own `sourceSpan` has one. Optionals are counted too — no extraction
  * schema this module sees has any, but one would emit the same union shape, and a

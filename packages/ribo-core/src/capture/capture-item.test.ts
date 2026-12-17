@@ -69,9 +69,9 @@ describe("capturePayloadSchema", () => {
     expect(parsed).toEqual(audioValid);
   });
 
-  test("a bare z.discriminatedUnion over the same two branches rejects that same row", () => {
-    // This pins the zod behaviour from D3, not our code — it is what stops
-    // someone deleting the preprocess as redundant.
+  test("a bare z.discriminatedUnion over the same two branches now accepts that same row", () => {
+    // This pins zod's behaviour, not our code: rejected before 4.6, accepted since.
+    // If it goes red, the preprocess is once again the only thing reading legacy rows.
     const bare = z.discriminatedUnion("kind", [
       z.strictObject({
         id: z.string().min(1),
@@ -85,7 +85,7 @@ describe("capturePayloadSchema", () => {
     ]);
 
     const { kind: _kind, ...noKind } = audioValid;
-    expect(bare.safeParse(noKind).success).toBe(false);
+    expect(bare.safeParse(noKind).success).toBe(true);
   });
 
   test("a row carrying kind: video is rejected, and not rewritten to audio", () => {

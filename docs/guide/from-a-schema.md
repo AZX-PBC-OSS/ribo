@@ -113,7 +113,7 @@ walkthrough.
 
 The `ribo` bin takes a JSON Schema **document**, not a zod schema — the form a host tool, an
 OpenAPI spec or a code generator produces. The inspect command takes that document in the
-**OpenAPI 3.0 form**: nullability written as `nullable: true`, not as `anyOf` with a `null` arm
+**OpenAPI 3.0 form**: nullability written as `nullable: true`, not as `anyOf` with a `null` arm or a `type` list
 (the draft-2020-12 rendering). Zod's own exporter emits that form under the matching target
 option, so the path from a zod schema to a document is one line:
 
@@ -198,9 +198,10 @@ breach.
 
 ### The zod pin, and the guard to run on a bump
 
-Zod is held at `4.4.3` in `pnpm-workspace.yaml`'s catalog — from 4.6, `toJSONSchema` renders a
-nullable leaf as `type: [x, "null"]` instead of `anyOf`, which changes the wire schema and its
-measured depth (see the hold comment at the pin itself). Because `z.fromJSONSchema` is marked
+Zod is pinned to an exact version in `pnpm-workspace.yaml`'s catalog, because its JSON Schema
+rendering is what the model receives. The 4.6 bump is the example: `toJSONSchema` began writing a
+nullable bare type as `type: [x, "null"]` instead of `anyOf`, which made the wire schema smaller and
+some schemas one level shallower. Because `z.fromJSONSchema` is marked
 semi-experimental upstream, any zod bump must run the round-trip guard that pins this document:
 `packages/ribo-adapter-snuggpro/acceptance/schema-artifact-round-trip.test.ts`, which asserts
 the generated file and the live zod schema produce one identical `inspectSchema` report. If it

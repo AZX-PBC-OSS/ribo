@@ -231,6 +231,19 @@ describe("SystemOneClient", () => {
     expect((error as { status?: number }).status).toBe(status);
   });
 
+  test("a large request stays plain JSON — the SDK's own zstd compression is disabled", async () => {
+    // The endpoint may be a host proxy or a self-hosted server that cannot read
+    // `Content-Encoding: zstd`. The SDK only compresses bodies of 1 KiB or more.
+    const { fetchImpl, calls } = answeringFetch(() => 0.5);
+    const client = systemOneClient({ endpoint: ENDPOINT, fetch: fetchImpl });
+    const state = "The attic has R-19 batts. ".repeat(200);
+
+    await client.ask(state, { q: noul("Q?") });
+
+    expect(new Headers(calls[0]!.init.headers).has("content-encoding")).toBe(false);
+    expect(jsonStringBody(calls[0]!.init)).toMatchObject({ state });
+  });
+
   test("a 429 makes exactly one fetch call — the SDK's own retries are disabled", async () => {
     // Ribo's relay and its arbitration ladders own retry and backoff; the SDK's
     // default (maxRetries: 2) would triple the cost of every failing call. If

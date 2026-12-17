@@ -121,12 +121,12 @@ describe("serializedNestingDepth", () => {
    * A deep-but-legal schema: `outer` nests an object three objects deep above
    * its leaves, `plain` is one ordinary group. In raw JSON nesting each object
    * level costs two (the object, then its `properties`), and each nullable
-   * envelope value ends in `anyOf` → arm → scalar:
+   * envelope value ends in a `type` list → scalar:
    *
-   *   whole / piece "outer": 14 — two deeper per object than "plain" at
+   *   whole / piece "outer": 13 — two deeper per object than "plain" at
    *     `mid` and `inner`.
    *   piece "plain": root, properties, plain, properties, x, properties,
-   *     value, anyOf, arm, "string" — 10.
+   *     value, type, "string" — 9.
    */
   const deepExtraction = enveloped(
     z
@@ -143,15 +143,15 @@ describe("serializedNestingDepth", () => {
   );
 
   test("the whole schema and each piece measure their own depth", () => {
-    expect(serializedNestingDepth(deepExtraction)).toBe(14);
+    expect(serializedNestingDepth(deepExtraction)).toBe(13);
     const pieces = splitExtractionSchema(deepExtraction);
     expect(pieces.map((p) => p.key)).toEqual(["outer", "plain"]);
-    expect(pieces.map((p) => serializedNestingDepth(p.schema))).toEqual([14, 10]);
+    expect(pieces.map((p) => serializedNestingDepth(p.schema))).toEqual([13, 9]);
   });
 
-  test("a flat piece of one enveloped leaf is eight levels, the nullable value's anyOf deepest", () => {
-    // root, properties, note, properties, value, anyOf, arm, "string".
+  test("a flat piece of one enveloped leaf is seven levels, the nullable value's type list deepest", () => {
+    // root, properties, note, properties, value, type, "string".
     const flat = z.strictObject({ note: mixedExtraction.shape.note });
-    expect(serializedNestingDepth(flat)).toBe(8);
+    expect(serializedNestingDepth(flat)).toBe(7);
   });
 });

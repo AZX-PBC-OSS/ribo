@@ -25,7 +25,7 @@
 // zod lives in the workspace's .pnpm/ hoisted store rather than at the
 // top of node_modules; importing by exact package path keeps this script
 // free of a separate install.
-import { z } from "../node_modules/.pnpm/zod@4.4.3/node_modules/zod/index.js";
+import { z } from "../node_modules/.pnpm/zod@4.6.7/node_modules/zod/index.js";
 
 // Load the dev token from the repo's gitignored .env.local. Reading the file
 // directly rather than via a loader keeps this script void of platform deps.
