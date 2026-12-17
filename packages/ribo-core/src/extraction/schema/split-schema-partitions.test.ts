@@ -155,7 +155,7 @@ describe("splitExtractionSchema — partitions", () => {
       const value = groupValueOf(piece);
       expect(value).toBeInstanceOf(z.ZodArray);
       const element = (value as z.ZodArray).element as z.ZodObject;
-      expect(Object.keys(element.shape as Record<string, z.ZodType>)).toEqual(expected[index]);
+      expect(Object.keys(element.shape)).toEqual(expected[index]);
     }
   });
 

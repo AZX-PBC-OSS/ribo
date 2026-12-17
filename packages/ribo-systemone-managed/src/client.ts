@@ -268,6 +268,10 @@ export function systemOneClient(options: SystemOneClientOptions): SystemOneClien
     // triple the cost of every failing call and delay transient errors
     // reaching the arbiter that is supposed to act on them.
     retry: { maxRetries: 0 },
+    // The SDK zstd-compresses bodies of 1 KiB or more wherever the runtime can.
+    // The endpoint may be a host proxy or a self-hosted server that cannot read
+    // that encoding, so the body stays plain JSON.
+    compression: false,
     // No implicit deadline — the caller's `deadline` option is the only time
     // bound (see NO_DEADLINE_TIMEOUT_MS for why this is not left unset).
     timeout: NO_DEADLINE_TIMEOUT_MS,
