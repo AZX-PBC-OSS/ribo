@@ -40,7 +40,7 @@ script, so there is no second bar to clear" — and they were wrong.
 
 ## Two commands that write to the working tree
 
-`pnpm format` (Prettier `--write`) and `pnpm lint:fix` (ESLint `--fix`) modify files in place and are
+`pnpm format` (Prettier `--write`) and `pnpm lint:fix` (oxlint `--fix`) modify files in place and are
 not safe to run just to check status — use `pnpm format:check` and `pnpm lint` when you only want an
 answer.
 
@@ -48,7 +48,7 @@ answer.
 
 A handful of repo conventions are easy to trip over precisely because they look like they could be
 simplified. [Design Decisions](/design/) records the reasoning behind the ones that most often come
-up in review: the ESM-only build, the headless layering boundary enforced by ESLint, the
+up in review: the ESM-only build, the headless layering boundary enforced by oxlint, the
 `@azx/source` export condition, worker injection, and storage storage seam. `CONTRIBUTING.md` and
 `AGENTS.md` cover the rest — exact-pinned catalog versions, the export-surface tests on each
 package's public barrel, and the rule that adapters are the only place tool-specific knowledge

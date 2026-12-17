@@ -10,7 +10,7 @@
  * it, so a test that asserts the specific violation substring fails if that
  * branch is broken. Brokenness is referential only (wrong path, missing
  * region, orphan file, bad table row, non-private manifest) — never malformed
- * syntax — so Prettier and ESLint need no new ignores.
+ * syntax — so Prettier and oxlint need no new ignores.
  *
  * The one thing a fixture cannot commit is a symlink (platform-fragile in
  * git), so the walker tests copy the `walker` fixture to a temp directory and

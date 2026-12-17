@@ -3,7 +3,7 @@
 # verify its own work.
 #
 # A git worktree carries no gitignored state, so it starts with no node_modules
-# and cannot run vitest, tsc, eslint or ./check.sh — i.e. a delegate would be
+# and cannot run vitest, tsc, oxlint or ./check.sh — i.e. a delegate would be
 # writing code it has no way to test. This installs the workspace.
 #
 # `--frozen-lockfile` is load-bearing, not a style choice: dispatch captures

@@ -38,7 +38,7 @@
  *   recognising a loss).
  * - **Everything ambient is injected** — the event source, the `navigator.onLine`
  *   reader, the probe, the timer scheduler. `ribo-core` is headless (AGENTS.md
- *   §4, ESLint-enforced): nothing here reaches for `window`, `document` or
+ *   §4, lint-enforced): nothing here reaches for `window`, `document` or
  *   `navigator`, which is also what makes it testable with fakes.
  *
  * The subscription mirrors {@link Recorder.subscribe} — an immediate first

@@ -76,7 +76,7 @@ import type { SessionItem } from "../storage/session-schema.js";
  * the honest answer — the mirror image of the naive count's spurious flattening.
  * {@link summarizeWork} classifies on `status` alone for exactly this reason.
  *
- * Pure, synchronous, no I/O, no DOM, no React (AGENTS.md §4, ESLint-enforced).
+ * Pure, synchronous, no I/O, no DOM, no React (AGENTS.md §4, lint-enforced).
  */
 
 /**

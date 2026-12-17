@@ -57,7 +57,7 @@ if (publishable.length !== EXPECTED_PUBLISHED_COUNT) {
  * every package fail as "format not understood", which reads like a real leak and
  * is not one.
  */
-// eslint-disable-next-line no-control-regex -- matching ESC is the entire point here
+// oxlint-disable-next-line no-control-regex -- matching ESC is the entire point here
 const stripAnsi = (line) => line.replace(/\[[0-9;]*m/g, "");
 
 function parseTarballContents(output) {

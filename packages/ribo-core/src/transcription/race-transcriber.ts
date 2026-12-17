@@ -223,7 +223,7 @@ class RaceTranscriberComposite implements CompositeTranscriber {
           // `abort()` — an Error in every normal case, and forwarded as-is
           // regardless: rewrapping the caller's own cancel would break identity
           // for a value the caller chose.
-          // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+          // oxlint-disable-next-line typescript/prefer-promise-reject-errors
           settleRun(undefined, () => reject(callerSignal.reason));
           callerSignal.removeEventListener("abort", onCallerAbort);
         };
@@ -248,7 +248,7 @@ class RaceTranscriberComposite implements CompositeTranscriber {
           // The thrown value is the arbiter's `giveUp` payload, deliberately
           // forwarded unchanged (the same throw `fallbackTranscriber` makes);
           // wrapping it in an Error would break the identity its own tests pin.
-          // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+          // oxlint-disable-next-line typescript/prefer-promise-reject-errors
           settleRun(laneIndex, () => reject(error));
         }
       };

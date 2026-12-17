@@ -48,7 +48,7 @@ a library that carries React context, because a consumer can end up with a provi
 instance and a consuming hook from the other, silently returning defaults instead of the provided
 value. ESM-only sidesteps the hazard entirely rather than working around it.
 
-## "Headless" is a layering rule, enforced by ESLint
+## "Headless" is a layering rule, enforced by oxlint
 
 `ribo-core` and `ribo-adapter-snuggpro` (and the chat transports, `ribo-chat-openai` and
 `ribo-chat-helix`) are **browser libraries**, not
@@ -56,7 +56,7 @@ environment-agnostic ones: `MediaRecorder`, `IndexedDB`, `fetch`, `Blob`, `Audio
 are all expressly allowed, and those packages' TypeScript configs include the DOM lib so those
 types resolve. What is excluded is _rendering_ — a React import, or a reach for `document` or
 `window`. That is a **layering** distinction, not an environment one, and it is enforced
-accordingly: ESLint's `no-restricted-imports` blocks `react`/`react-dom` and `no-restricted-globals`
+accordingly: oxlint's `no-restricted-imports` blocks `react`/`react-dom` and `no-restricted-globals`
 blocks `document`/`window`, both scoped to exactly those three packages. Reaching for either means
 the code is rendering or querying a page, which belongs in `@azx/ribo-ui-react`.
 
