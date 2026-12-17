@@ -58,7 +58,7 @@ export async function firstCapableTakesTheFirstReadyEngineAndReportsSkips(): Pro
   const managed = new FakeTranscriber({ engine: "fake-managed", text: "from the cloud" });
   onDevice.setCapability({
     status: "needs-download",
-    downloadBytes: 253_000_000,
+    downloadBytes: 280_000_000,
     detail: "moonshine-base",
   });
 

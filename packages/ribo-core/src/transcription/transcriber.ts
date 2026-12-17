@@ -83,8 +83,8 @@ export type TranscriberCapability =
       /**
        * Total bytes still to fetch, for the consent screen.
        *
-       * Include the ONNX Runtime binary, not just the weights — ~13 MB on Safari, ~24 MB on
-       * Chromium (`01 §Recommendation`). Quoting model size alone understates a first launch by
+       * Include the ONNX Runtime binary, not just the weights — ~27 MB for
+       * `@azx/ribo-transcriber-ondevice` (`01 §Recommendation`). Quoting model size alone understates a first launch by
        * a sixth and is a mistake `01` calls out by name.
        */
       readonly downloadBytes: number;

@@ -137,8 +137,7 @@ export function getVad(
     const [processor, model] = await Promise.all([
       AutoProcessor.from_pretrained(modelId, { progress_callback }),
       AutoModelForAudioFrameClassification.from_pretrained(modelId, {
-        // fp32 deliberately, matching the ASR default: q4/q8 do not load on the ORT build
-        // transformers.js 4.2.0 pins (Task 2 finding). 6 MB either way.
+        // fp32 deliberately, matching the ASR default. 6 MB either way.
         dtype: "fp32",
         ...(config.device ? { device: config.device } : {}),
         progress_callback,

@@ -5,7 +5,7 @@ import type { OnnxDtype } from "./protocol.js";
  *
  * transformers.js caches every fetched model file into a `CacheStorage` bucket named
  * `transformers-cache`, keyed by the file's full request URL (its `FileCache`, verified against the
- * 4.2.0 tarball). So we can tell `needs-download` from `ready` **without downloading anything**:
+ * 4.3.2 tarball). So we can tell `needs-download` from `ready` **without downloading anything**:
  * open that cache and look for this model's weight file among the keys. This is what lets
  * `index.ts OnDeviceTranscriber.capability` answer honestly (plan Task 2, item 5).
  */

@@ -59,11 +59,11 @@ catalog:
   # Deliberately kept out of
   # @azx/ribo-core: transformers pulls `onnxruntime-node` and `sharp` as hard
   # dependencies with postinstall build scripts, and no ribo-core consumer that
-  # never transcribes on-device should inherit them. Pinned EXACT to the version
-  # whose tarballs docs/implementation/01 + 11 were verified against by
-  # inspection (the Safari/Chromium ORT two-build split, the `prepareAudios`
-  # Float32Array branch) — a different build is a different set of facts.
-  "@huggingface/transformers": "4.2.0"
+  # never transcribes on-device should inherit them. Pinned EXACT because we
+  # work around its internals. After a bump, run the opt-in probes against real
+  # models (packages/ribo-transcriber-ondevice/vitest.manual.config.ts) and
+  # compare the transcripts with the old version's; CI does not run them.
+  "@huggingface/transformers": "4.3.2"
 
   # PDF text extraction for document transcription (document-transcription plan
   # D8). A `dependencies` entry of @azx/ribo-transcriber-pdfjs — the only package

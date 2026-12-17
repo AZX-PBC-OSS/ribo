@@ -43,7 +43,7 @@ import type { OnnxDtype } from "./protocol.js";
  * comma as somebody's transcript.
  *
  * See `worker.ts` for how the assembled text becomes a `decoder_input_ids` prefix on the
- * models that do support it (transformers.js 4.2.0's `prompt_ids` field is inert — a Task 3 finding).
+ * models that do support it (transformers.js's `prompt_ids` field is inert — a Task 3 finding).
  * @category Transcription
  */
 export interface TranscribeHints {
@@ -112,40 +112,22 @@ export function modelSupportsHints(modelId: string): boolean {
 export const DEFAULT_MODEL_ID = "onnx-community/moonshine-base-ONNX";
 
 /**
- * One-time download totals per known model, **including the ~24 MB Chromium ONNX Runtime binary** —
+ * One-time download totals per known model, **including the ~27 MB ONNX Runtime binary** —
  * the addend doc 01 calls out as routinely forgotten in model-size arithmetic, and which
  * `ribo-core`'s `needs-download` capability requires be counted (`transcriber.ts`). These feed the
  * consent screen only.
  *
  * These are **fp32** figures, which is what the PoC ships (~2x the quantized budget older docs
- * cite). `base.en` is MEASURED — ~290 MB weights + ~24 MB runtime = ~314 MB, from Task 4
+ * cite). `base.en` is MEASURED — ~290 MB weights + ~27 MB runtime = ~317 MB, from Task 4
  * (`docs/implementation/14-transcription-measurement.md`). `tiny.en`/`small.en` are still fp32
  * estimates, scaled from the parameter counts, not measured.
  *
- * **This comment used to say "q4/q8 do not load on the ORT build transformers.js 4.2.0 pins". That
- * is wrong in both halves, re-measured 2026-08-17** (`dtype-probe.manual.ts`, on the same pinned
- * `onnxruntime-web@1.26.0-dev.20260416`, `moonshine-tiny` and `whisper-tiny.en` agreeing):
+ * **What loads**, measured with `dtype-probe.manual.ts` on transformers.js 4.3.2, `moonshine-tiny`
+ * and `whisper-tiny.en`: `fp32`, `q8`, `int8` and `q4` load on both WASM and WebGPU. `fp16` loads on
+ * neither. Before ONNX Runtime 1.27, `q8` and `int8` failed on WASM (ONNX Runtime issue #28306), so
+ * an app that pins an older `onnxruntime-web` gets that failure back.
  *
- * | dtype  | WASM  | WebGPU |
- * | ------ | ----- | ------ |
- * | `fp32` | loads | loads  |
- * | `q4`   | loads | loads  |
- * | `q8`   | FAILS | **loads** |
- * | `int8` | FAILS | **loads** |
- * | `fp16` | FAILS | FAILS  |
- *
- * **The execution provider, not the dtype, is what gates quantization here.** The WASM failure is
- * `TransposeDQWeightsForMatMulNBits Missing required scale: model.decoder.embed_tokens.weight` —
- * ONNX Runtime issue #28306, a regression in the DQ→`MatMulNBits` graph-fusion pass on models whose
- * decoder ties its embedding weights, which Whisper and Moonshine both do. It is fixed in **ORT
- * 1.27.0 stable** (2026-06-19), which is newer than the dev build transformers.js 4.2.0 pins.
- * WebGPU never runs that fusion pass, which is why the same weights load there.
- *
- * **Overriding `onnxruntime-web` to 1.27.0 removes the WASM column entirely** — measured the same
- * day, every dtype above except `fp16` then loads on WASM too. That is a `pnpm.overrides` entry
- * against a transitive dependency of transformers.js, which still pins the pre-fix dev build itself.
- *
- * **And `q8` is the dtype worth having, on output as well as size.** Transcribing the committed
+ * **`q8` is the dtype worth having, on output as well as size.** Transcribing the committed
  * calibration clip through each (`dtype-probe.manual.ts` prints the text, it does not assert on it):
  *
  * - `q8` returned output **identical to `fp32`** on both models, loading ~4.5x faster
@@ -168,15 +150,15 @@ export const DEFAULT_MODEL_ID = "onnx-community/moonshine-base-ONNX";
  * @category Transcription
  */
 export const MODEL_DOWNLOAD_BYTES: Readonly<Record<string, number>> = {
-  "Xenova/whisper-tiny.en": 175_000_000, // estimate (fp32)
-  "Xenova/whisper-base.en": 314_000_000, // MEASURED (fp32, Task 4)
-  "Xenova/whisper-small.en": 970_000_000, // estimate (fp32)
-  "onnx-community/whisper-tiny.en": 175_000_000, // estimate (fp32)
-  "onnx-community/whisper-base.en": 314_000_000, // MEASURED (fp32, Task 4)
-  "onnx-community/whisper-small.en": 970_000_000, // estimate (fp32)
-  // Encoder + merged decoder, fp32, read from the Hub blob sizes.
-  "onnx-community/moonshine-base-ONNX": 247_000_000,
-  "onnx-community/moonshine-tiny-ONNX": 109_000_000,
+  "Xenova/whisper-tiny.en": 178_000_000, // estimate (fp32)
+  "Xenova/whisper-base.en": 317_000_000, // MEASURED (fp32, Task 4)
+  "Xenova/whisper-small.en": 973_000_000, // estimate (fp32)
+  "onnx-community/whisper-tiny.en": 178_000_000, // estimate (fp32)
+  "onnx-community/whisper-base.en": 317_000_000, // MEASURED (fp32, Task 4)
+  "onnx-community/whisper-small.en": 973_000_000, // estimate (fp32)
+  // Encoder + merged decoder, fp32, read from the Hub blob sizes, plus the runtime.
+  "onnx-community/moonshine-base-ONNX": 274_000_000,
+  "onnx-community/moonshine-tiny-ONNX": 136_000_000,
 };
 
 /**
@@ -184,13 +166,13 @@ export const MODEL_DOWNLOAD_BYTES: Readonly<Record<string, number>> = {
  *
  * @category Transcription
  */
-export const FALLBACK_DOWNLOAD_BYTES = 314_000_000;
+export const FALLBACK_DOWNLOAD_BYTES = 317_000_000;
 
 /**
  * The voice-activity model used to segment recordings longer than Whisper's 30 s receptive field.
  *
  * `pyannote-segmentation-3.0` rather than Silero, which is smaller, because transformers.js already
- * supports it (`PyAnnoteForAudioFrameClassification` ships in 4.2.0): it reuses the same cache
+ * supports it (`PyAnnoteForAudioFrameClassification` ships in it): it reuses the same cache
  * bucket, the same download-progress relay, the same same-origin ORT config and the same worker,
  * where Silero's stateful RNN would need a second loading path through raw `onnxruntime-web`. It is
  * also what WhisperX uses.
@@ -246,7 +228,7 @@ export const VAD_DOWNLOAD_BYTES = 6_000_000;
  *
  * `includeVad` exists because the two callers want different numbers. The one-time consent prompt
  * needs the full figure; `capability()` needs only what is actually **missing**, since telling a
- * user with Whisper already cached that they need another ~314 MB — when they need 6 MB — is a
+ * user with Whisper already cached that they need another ~317 MB — when they need 6 MB — is a
  * false prompt that would talk them out of a trivial download.
  * @category Transcription
  */

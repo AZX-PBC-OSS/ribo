@@ -39,7 +39,7 @@ function makeTranscriber(hints?: { vocabulary: string[] }): OnDeviceTranscriber 
     modelId: MODEL,
     // WASM is always present in headless Chromium; WebGPU may not be. Determinism over speed here.
     device: "wasm",
-    dtype: "fp32", // q4/q8 do not load on the pinned ORT build (Task 2 finding); fp32 is proven.
+    dtype: "fp32", // What the package ships.
     ...(hints ? { hints } : {}),
     wasmPaths: __ORT_WASM_BASE__,
     createWorker: () => new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }),

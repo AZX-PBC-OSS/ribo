@@ -35,6 +35,11 @@ default?**
 
 ## Finding 1 — iOS has no reachable WebGPU path at all
 
+> **Correction, December 2026.** This holds only for the library's default download URL. Ribo serves
+> the runtime from your own origin through `wasmPaths`, and then every browser, Safari included, loads
+> the general build, which contains WebGPU code. Inference still runs on WASM unless you pass
+> `device: "webgpu"`. Avoid that on iOS: the crash reports below are about exactly this setup.
+
 `@huggingface/transformers` v4 deliberately ships Safari a different ONNX Runtime build than every
 other browser — one that contains **no WebGPU code**. Unpacking the published tarballs directly
 (not reading documentation, which doesn't mention this) shows the Safari binary is 12.9 MB against
@@ -81,7 +86,7 @@ Voxtral run 454 MB to 2.5 GB, which rules them out for a one-time download onto 
 
 **`whisper-base.en`** (~142–165 MB) was the shipped default, with **`tiny.en`** (~96 MB) as a
 low-end fallback and **`small.en`** (~300 MB) as an accuracy escape hatch, selected at download time
-from a device probe. Add roughly 13 MB (Safari) or 24 MB (Chromium) for the ONNX Runtime binary
+from a device probe. Add roughly 27 MB for the ONNX Runtime binary
 itself — a one-time download routinely left out of model-size arithmetic.
 
 **The decisive reason for Whisper, at the time, was `prompt_ids`, not accuracy.**

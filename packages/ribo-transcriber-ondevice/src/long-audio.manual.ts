@@ -22,7 +22,7 @@ import { decodeTo16kMono, OnDeviceTranscriber } from "./index.js";
  *
  * ## The second question may delete the feature
  *
- * transformers.js 4.2.0 — the pinned version — already implements long-form
+ * transformers.js already implements long-form
  * transcription in `WhisperForConditionalGeneration._generate_with_seek`: a timestamp-
  * driven seek loop over the whole spectrogram. The stated reason for hand-rolling VAD
  * segmentation instead was that the library's path would decode our injected jargon

@@ -109,7 +109,7 @@ export type PrimeProgress =
  * would ride transformers.js's `prompt_ids` generation-config field. Task 3 found two things that
  * flip that:
  *
- * 1. **`prompt_ids` is inert in `@huggingface/transformers` 4.2.0.** The field is declared on
+ * 1. **`prompt_ids` is inert in `@huggingface/transformers`** (checked in 4.3.2). The field is declared on
  *    `WhisperGenerationConfig` but never read by `_retrieve_init_tokens`/`generate` — grep the src:
  *    it appears only in the class declaration and a commented-out line. Passing it does nothing.
  *    The mechanism that *does* bias decoding is `decoder_input_ids` (the pipeline forwards it and
