@@ -23,14 +23,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -54,14 +47,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -85,14 +71,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -116,14 +95,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -156,14 +128,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -187,14 +152,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -219,14 +177,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -250,14 +201,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -281,14 +225,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -312,14 +249,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -343,14 +273,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -384,14 +307,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -416,14 +332,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -448,14 +357,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -480,14 +382,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -511,14 +406,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -542,14 +430,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -573,14 +454,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -604,14 +478,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -635,14 +502,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -666,14 +526,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -697,14 +550,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -728,14 +574,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -759,14 +598,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -790,14 +622,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -821,14 +646,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -852,14 +670,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -883,14 +694,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -922,14 +726,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -959,14 +756,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -990,14 +780,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1021,14 +804,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1052,14 +828,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1083,14 +852,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1114,14 +876,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1145,14 +900,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1176,14 +924,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1207,14 +948,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1238,14 +972,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1269,14 +996,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1300,14 +1020,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1331,14 +1044,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1362,14 +1068,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1393,14 +1092,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1424,14 +1116,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1455,14 +1140,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1486,14 +1164,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1517,14 +1188,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1549,14 +1213,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1580,14 +1237,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1611,14 +1261,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1642,14 +1285,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1679,14 +1315,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1711,14 +1340,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1743,14 +1365,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1791,14 +1406,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1822,14 +1430,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1853,14 +1454,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1884,14 +1478,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1916,14 +1503,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1947,14 +1527,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -1978,14 +1551,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2010,14 +1576,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2042,14 +1601,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2073,14 +1625,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2104,14 +1649,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2153,14 +1691,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2184,14 +1715,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2215,14 +1739,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2246,14 +1763,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2277,14 +1787,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2308,14 +1811,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2339,14 +1835,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2370,14 +1859,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2401,14 +1883,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2433,14 +1908,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2465,14 +1933,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2497,14 +1958,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2529,14 +1983,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2566,14 +2013,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2603,14 +2043,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2634,14 +2067,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2665,14 +2091,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2696,14 +2115,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2728,14 +2140,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2759,14 +2164,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2790,14 +2188,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2821,14 +2212,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2853,14 +2237,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2885,14 +2262,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2916,14 +2286,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2947,14 +2310,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -2978,14 +2334,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3009,14 +2358,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3040,14 +2382,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3071,14 +2406,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3102,14 +2430,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3133,14 +2454,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3164,14 +2478,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3196,14 +2503,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3227,14 +2527,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3258,14 +2551,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3290,14 +2576,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3321,14 +2600,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3352,14 +2624,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3383,14 +2648,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3414,14 +2672,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3445,14 +2696,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3477,14 +2721,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3508,14 +2745,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3540,14 +2770,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3572,14 +2795,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3603,14 +2819,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3635,14 +2844,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3666,14 +2868,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3698,14 +2893,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3729,14 +2917,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3761,14 +2942,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3792,14 +2966,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3824,14 +2991,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3855,14 +3015,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3897,14 +3050,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3939,14 +3085,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -3971,14 +3110,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4003,14 +3135,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4035,14 +3160,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4067,14 +3185,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4099,14 +3210,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4138,14 +3242,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4178,14 +3275,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4220,14 +3310,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4259,14 +3342,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4299,14 +3375,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4341,14 +3410,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4373,14 +3435,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4404,14 +3459,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4435,14 +3483,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4466,14 +3507,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4497,14 +3531,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4528,14 +3555,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4559,14 +3579,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4590,14 +3603,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4621,14 +3627,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4652,14 +3651,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4683,14 +3675,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4715,14 +3700,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4747,14 +3725,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4778,14 +3749,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4809,14 +3773,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4840,14 +3797,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4879,14 +3829,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4910,14 +3853,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4950,14 +3886,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -4981,14 +3910,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -5019,14 +3941,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -5051,14 +3966,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -5082,14 +3990,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -5113,14 +4014,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -5144,14 +4038,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -5175,14 +4062,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -5206,14 +4086,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -5237,14 +4110,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -5269,14 +4135,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -5492,14 +4351,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -5529,14 +4381,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -5573,14 +4418,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -5640,14 +4478,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -5671,14 +4502,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -5702,14 +4526,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -5733,14 +4550,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -5764,14 +4574,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -5808,14 +4611,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -5846,14 +4642,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -5877,14 +4666,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -5919,14 +4701,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -5950,14 +4725,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -5982,14 +4750,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6013,14 +4774,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6044,14 +4798,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6111,14 +4858,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6142,14 +4882,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6173,14 +4906,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6204,14 +4930,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6235,14 +4954,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6266,14 +4978,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6297,14 +5002,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6328,14 +5026,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6359,14 +5050,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6390,14 +5074,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6421,14 +5098,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6452,14 +5122,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6483,14 +5146,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6514,14 +5170,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6546,14 +5195,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6577,14 +5219,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6609,14 +5244,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6641,14 +5269,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6672,14 +5293,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6703,14 +5317,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6734,14 +5341,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6765,14 +5365,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6796,14 +5389,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6840,14 +5426,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6871,14 +5450,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6902,14 +5474,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6933,14 +5498,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6964,14 +5522,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -6996,14 +5547,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7027,14 +5571,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7116,14 +5653,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7153,14 +5683,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7184,14 +5707,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7216,14 +5732,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7253,14 +5762,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7284,14 +5786,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7315,14 +5810,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7346,14 +5834,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7377,14 +5858,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7409,14 +5883,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7440,14 +5907,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7471,14 +5931,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7502,14 +5955,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7534,14 +5980,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7573,14 +6012,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7612,14 +6044,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7644,14 +6069,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7681,14 +6099,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7712,14 +6123,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7743,14 +6147,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7774,14 +6171,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7805,14 +6195,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7836,14 +6219,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7868,14 +6244,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7900,14 +6269,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7931,14 +6293,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7962,14 +6317,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -7994,14 +6342,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8033,14 +6374,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8072,14 +6406,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8144,14 +6471,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8175,14 +6495,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8206,14 +6519,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8238,14 +6544,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8269,14 +6568,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8300,14 +6592,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8331,14 +6616,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8363,14 +6641,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8402,14 +6673,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8441,14 +6705,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8478,14 +6735,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8510,14 +6760,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8541,14 +6784,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8572,14 +6808,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8603,14 +6832,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8634,14 +6856,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8665,14 +6880,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8697,14 +6905,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8736,14 +6937,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8775,14 +6969,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8838,14 +7025,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8880,14 +7060,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8911,14 +7084,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8950,14 +7116,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -8992,14 +7151,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9023,14 +7175,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9054,14 +7199,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9085,14 +7223,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9124,14 +7255,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9155,14 +7279,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9186,14 +7303,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9217,14 +7327,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9256,14 +7359,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9295,14 +7391,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9359,14 +7448,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9391,14 +7473,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9423,14 +7498,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9454,14 +7522,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9485,14 +7546,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9516,14 +7570,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9547,14 +7594,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9578,14 +7618,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9609,14 +7642,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9640,14 +7666,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9671,14 +7690,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9702,14 +7714,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9733,14 +7738,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9764,14 +7762,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9795,14 +7786,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9826,14 +7810,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9857,14 +7834,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9900,14 +7870,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9943,14 +7906,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -9986,14 +7942,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10029,14 +7978,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10060,14 +8002,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10091,14 +8026,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10122,14 +8050,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10153,14 +8074,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10184,14 +8098,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10215,14 +8122,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10258,14 +8158,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10301,14 +8194,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10344,14 +8230,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10387,14 +8266,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10419,14 +8291,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10509,14 +8374,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10540,14 +8398,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10571,14 +8422,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10603,14 +8447,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10634,14 +8471,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10665,14 +8495,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10697,14 +8520,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10752,14 +8568,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10793,14 +8602,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10825,14 +8627,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10862,14 +8657,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10893,14 +8681,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10945,14 +8726,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -10983,14 +8757,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11014,14 +8781,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11045,14 +8805,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11076,14 +8829,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11107,14 +8853,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11138,14 +8877,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11170,14 +8902,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11201,14 +8926,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11233,14 +8951,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11264,14 +8975,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11296,14 +9000,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11327,14 +9024,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11359,14 +9049,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11390,14 +9073,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11421,14 +9097,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11453,14 +9122,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11484,14 +9146,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11515,14 +9170,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11546,14 +9194,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11577,14 +9218,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11614,14 +9248,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11655,14 +9282,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11686,14 +9306,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11717,14 +9330,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11748,14 +9354,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11780,14 +9379,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11811,14 +9403,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11843,14 +9428,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11875,14 +9453,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11906,14 +9477,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -11937,14 +9501,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -12015,14 +9572,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -12047,14 +9597,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -12079,14 +9622,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -12111,14 +9647,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -12143,14 +9672,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -12175,14 +9697,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -12207,14 +9722,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -12239,14 +9747,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -12271,14 +9772,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -12303,14 +9797,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -12335,14 +9822,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -12367,14 +9847,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -12399,14 +9872,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -12431,14 +9897,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -12463,14 +9922,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -12495,14 +9947,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -12552,14 +9997,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -12583,14 +10021,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -12624,14 +10055,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -12655,14 +10079,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -12697,14 +10114,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -12729,14 +10139,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -12760,14 +10163,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -12791,14 +10187,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -12822,14 +10211,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -12853,14 +10235,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -12901,14 +10276,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -12950,14 +10318,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -12981,14 +10342,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13012,14 +10366,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13043,14 +10390,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13075,14 +10415,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13124,14 +10457,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13156,14 +10482,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13187,14 +10506,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13218,14 +10530,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13249,14 +10554,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13307,14 +10605,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13339,14 +10630,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13370,14 +10654,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13401,14 +10678,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13454,14 +10724,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13485,14 +10748,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13517,14 +10773,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13548,14 +10797,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13580,14 +10822,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13632,14 +10867,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13663,14 +10891,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13694,14 +10915,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13725,14 +10939,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13756,14 +10963,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13787,14 +10987,7 @@
                 "type": "number"
               },
               "sourceSpan": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": ["string", "null"]
               }
             },
             "required": ["value", "confidence", "sourceSpan"],
@@ -13833,14 +11026,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -13871,14 +11057,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -13902,14 +11081,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -13933,14 +11105,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -13973,14 +11138,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14011,14 +11169,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14042,14 +11193,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14073,14 +11217,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14104,14 +11241,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14135,14 +11265,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14166,14 +11289,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14197,14 +11313,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14228,14 +11337,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14276,14 +11378,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14308,14 +11403,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14340,14 +11428,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14371,14 +11452,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14402,14 +11476,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14433,14 +11500,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14464,14 +11524,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14495,14 +11548,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14526,14 +11572,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14557,14 +11596,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14588,14 +11620,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14620,14 +11645,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14651,14 +11669,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14693,14 +11704,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14725,14 +11729,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14757,14 +11754,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14788,14 +11778,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14819,14 +11802,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14850,14 +11826,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14881,14 +11850,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14912,14 +11874,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14943,14 +11898,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -14974,14 +11922,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -15005,14 +11946,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -15036,14 +11970,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -15067,14 +11994,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],
@@ -15098,14 +12018,7 @@
               "type": "number"
             },
             "sourceSpan": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": ["string", "null"]
             }
           },
           "required": ["value", "confidence", "sourceSpan"],

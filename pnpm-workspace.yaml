@@ -9,10 +9,7 @@ catalog:
   # --- runtime ---
   react: "19.3.1"
   react-dom: "19.3.1"
-  # Held: from 4.6 `toJSONSchema` emits a nullable leaf as `type: [x, "null"]`
-  # rather than `anyOf`, which changes the wire schema and its measured depth.
-  # Bump it on its own, with the fixtures and depth tests that pin that shape.
-  zod: "4.4.3"
+  zod: "4.6.7"
   # The durable outbox (docs/implementation/09-offline-first.md). RxDB is a
   # `dependencies` entry of @azx/ribo-core, not a devDependency: the queue is in
   # the package's public surface, so consumers need it at runtime.

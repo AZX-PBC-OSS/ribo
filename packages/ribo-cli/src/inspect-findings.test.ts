@@ -184,9 +184,17 @@ const draftFormNested = {
   required: ["home"],
 };
 
+/** How zod renders a nullable plain leaf from 4.6: a `type` list, not an `anyOf`. */
+const draftFormTypeList = {
+  type: "object",
+  properties: { atRoot: { type: ["string", "null"] } },
+  required: ["atRoot"],
+};
+
 test.each([
   ["at the root", draftForm],
   ["nested under properties", draftFormNested],
+  ["as a type list", draftFormTypeList],
 ])(
   "a draft-2020-12-form document (%s) is refused loudly, before any conversion",
   (_label, document) => {

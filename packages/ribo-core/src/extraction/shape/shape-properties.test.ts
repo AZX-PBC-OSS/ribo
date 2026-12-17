@@ -579,13 +579,13 @@ test("the schema property: the derived schema the model would see is the derivat
       "yearOfBuild",
       "properties",
       "value",
-    ).anyOf,
-  ).toEqual([{ type: "number" }, { type: "null" }]);
+    ).type,
+  ).toEqual(["number", "null"]);
 
   // The row group's leaves are PLAIN (no envelope) — the nullable union is the
   // leaf itself, exactly what reversal reads and the patch expects.
-  expect(at("properties", "engines", "items", "properties", "ratingKw").anyOf).toEqual([
-    { type: "number" },
-    { type: "null" },
+  expect(at("properties", "engines", "items", "properties", "ratingKw").type).toEqual([
+    "number",
+    "null",
   ]);
 });

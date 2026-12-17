@@ -21,7 +21,7 @@ import { z } from "zod";
  * and however many of them there are.
  *
  * A patch leaf may be wrapped as `X.nullable().optional()` OR `X.optional().nullable()`
- * — both must reduce to bare `X`. `.unwrap()` is the public zod 4.4.3 API for peeling
+ * — both must reduce to bare `X`. `.unwrap()` is the public zod API for peeling
  * off exactly one `ZodOptional` / `ZodNullable` layer; looping while either wrapper is
  * still present handles both orders (and, defensively, deeper stacks) uniformly.
  *

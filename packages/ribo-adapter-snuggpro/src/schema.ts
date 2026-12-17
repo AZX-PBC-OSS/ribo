@@ -4830,7 +4830,7 @@ export const SCHEMA_SERIALIZED_CHAR_CAP = 32_768;
  * the only count the route was probed to agree with.
  *
  * The partitioned per-group pieces sit exactly AT this cap, with no headroom:
- * every `.nullable()` renders as `anyOf: [{…}, {type: "null"}]` and costs two
+ * a described `.nullable()` renders as `anyOf: [{…}, {type: "null"}]` and costs two
  * levels, so one more nullable union on a per-group path breaks extraction.
  * @category Tool Adapters
  */

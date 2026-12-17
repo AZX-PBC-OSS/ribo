@@ -381,7 +381,17 @@ function describeLeafValue(leaf: Leaf): string {
   return JSON.stringify(inner);
 }
 
+/**
+ * The leaf's schema with its nullability removed. A nullable reaches here in
+ * either of two equivalent renderings: a `type` list when the branch is a bare
+ * type (zod 4.6 on), an `anyOf` with a null arm when it carries anything more.
+ */
 function getInnerSchema(valueSchema: JsonSchema): JsonSchema {
+  const type = valueSchema["type"];
+  if (Array.isArray(type)) {
+    const types: unknown[] = type.filter((name) => name !== "null");
+    if (types.length === 1) return { ...valueSchema, type: types[0] };
+  }
   const anyOf = valueSchema["anyOf"];
   if (Array.isArray(anyOf)) {
     const candidates = anyOf.filter(

@@ -42,7 +42,7 @@ export function scratchPackageJson(tarballPaths) {
       // workspace member, so it cannot write `catalog:`; these are hand-pinned to the same values.
       react: "19.3.1",
       "react-dom": "19.3.1",
-      zod: "4.4.3", // peer of @azx/ribo-ui-react; ribo-core also depends on it directly.
+      zod: "4.6.7", // peer of @azx/ribo-ui-react; ribo-core also depends on it directly.
     },
     devDependencies: {
       vite: "8.3.4",

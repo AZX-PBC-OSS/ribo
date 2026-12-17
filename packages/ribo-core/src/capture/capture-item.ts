@@ -13,10 +13,10 @@ import { captureFields } from "./capture-fields.js";
  *   `{ type: "object" }` with no nested `properties`, so RxDB neither validates
  *   nor indexes the interior. The zod schema is the only description of that
  *   interior, and it is parsed on read — which is where legacy tolerance lives.
- * - **D3** — `z.discriminatedUnion` ignores a branch's `.default()` on the
- *   discriminator: it selects a branch by reading the _raw_ discriminator value
- *   before any branch's defaults run, so a legacy row with no `kind` reaches no
- *   branch and fails. The union wraps the discriminated union in a `z.preprocess`
+ * - **D3** — before zod 4.6, `z.discriminatedUnion` ignored a branch's `.default()`
+ *   on the discriminator, so a legacy row with no `kind` reached no branch and
+ *   failed. 4.6 honours it; the stamp stays so reading people's stored recordings
+ *   does not depend on that. The union wraps the discriminated union in a `z.preprocess`
  *   that stamps `kind: "audio"` onto a row that has **no `kind` key at all**, and
  *   leaves a row carrying an unrecognised `kind` alone so it fails as a bad
  *   discriminator rather than being quietly rewritten.
@@ -74,9 +74,9 @@ export type DocumentCapture<C extends z.ZodType = z.ZodUnknown> = z.infer<
  * Both mechanisms ship: the branch `.default("audio")` (in `audioCaptureSchema`)
  * serves a direct `audioCaptureSchema.parse(...)` — which is what `recorder.ts` and
  * roughly two dozen test fixtures do — and this preprocess serves every parse
- * that goes through the union. If a later zod applies branch defaults during
- * discrimination, the preprocess can go, and the test that pins the behaviour
- * will go red to say so.
+ * that goes through the union. Zod 4.6 applies the branch default during
+ * discrimination too, so the preprocess is now a second guard, kept because what
+ * it guards is persisted rows.
  * @category Captures & Sources
  */
 export const capturePayloadSchema = <C extends z.ZodType>(ctx: C) => {
