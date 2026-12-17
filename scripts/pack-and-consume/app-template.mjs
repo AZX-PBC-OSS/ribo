@@ -106,8 +106,7 @@ self.addEventListener("message", (event) => {
  * package ships for production), so priming it exercises the exact code path production priming
  * does — worker spawn, dynamic `import("@huggingface/transformers")` inside the worker bundle, and
  * ONNX Runtime WASM session creation — without the real models' 175–970 MB fp32 download (fp32
- * because q4/q8 do not load on this pinned ORT build on wasm — see the package's own
- * `prime.manual.ts`).
+ * because that is the dtype the package ships).
  */
 export const TEST_MODEL_ID = "Xenova/tiny-random-WhisperForConditionalGeneration";
 

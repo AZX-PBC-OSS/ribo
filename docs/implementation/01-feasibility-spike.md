@@ -39,6 +39,8 @@ Established by unpacking the published tarballs of `@huggingface/transformers@4.
 
 **The trap, and it is ours to avoid:** transformers.js's `isSafari()` check excludes `CriOS` / `FxiOS` / `EdgiOS`, so **Chrome on iPhone receives the asyncify build** — precisely the configuration those crash reports describe. We must sniff the **engine**, not the brand, and force the Safari path for all iOS browsers.
 
+> **Correction, 2026-12-17.** The split only picks the library's default CDN URL. Ribo always sets its own `wasmPaths`, and then every browser, Safari included, loads `ort-wasm-simd-threaded.asyncify.*` (26.9 MB), which does contain WebGPU code. This was already so on 4.2.0. WASM is still what runs unless an app passes `device: "webgpu"`. From 4.3 the library's own default also gives Safari 26+ the asyncify build. Nothing here has been run on a real iPhone.
+
 ### Finding 2 — the circulating performance numbers are fabricated **[verified by inspection]**
 
 Every browser real-time-factor figure in circulation traces back to [one SEO post dated 2026-04-28](https://offlinetts.com/blog/browser-speech-recognition-whisper-comparison/) with no device specs, no library versions, no audio samples and no stated procedure. It is not a benchmark.

@@ -16,7 +16,7 @@ const EXPECTED =
  * OPT-IN, NOT GATED. Runs only under `vitest.manual.config.ts` — never in `./check.sh`.
  *
  * **The question.** `config.ts` ships fp32 because "q4/q8 do not load on the ORT build
- * transformers.js 4.2.0 pins", and `prime.manual.ts` records the observation behind it:
+ * transformers.js 4.2.0 pins" (since fixed; see `config.ts` for the current matrix), and `prime.manual.ts` records the observation behind it:
  * the 4-bit `MatMulNBits` path "rejects for tiny.en on WASM (both q4 and q8 variants fail
  * session creation)". Two qualifiers make that worth re-running rather than inheriting:
  * it was measured on **WASM only**, and `prime.manual.ts` itself says "Task 3/4 pick the

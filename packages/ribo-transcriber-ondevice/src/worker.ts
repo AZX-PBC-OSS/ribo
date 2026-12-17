@@ -133,7 +133,7 @@ function getPipeline(
 
     // The load-bearing line (plan Task 2, doc 01): serve the ORT runtime from the consumer's origin
     // instead of the jsDelivr default. Assigning wasmPaths also engages ORT's own caching of the
-    // runtime binary, so the ~24 MB .wasm is not re-fetched every session.
+    // runtime binary, so the ~27 MB .wasm is not re-fetched every session.
     const wasm = env.backends?.onnx?.wasm;
     if (wasm) wasm.wasmPaths = config.wasmPaths;
     gateDownloads(env, allowDownload);
@@ -225,7 +225,7 @@ function toTokenIds(output: unknown): number[] {
  * without leaking.
  *
  * **Why the library's own long-form path is not used instead** — the previous version of this comment
- * implied the prefix was the whole reason, and that was wrong. transformers.js 4.2.0 does ship
+ * implied the prefix was the whole reason, and that was wrong. transformers.js does ship
  * `_generate_with_seek`, a timestamp-driven seek loop, and it carries an injected prefix perfectly
  * well: it passes `decoder_input_ids` into every segment and slices `init_tokens.length` off the
  * result, exactly as this function does by hand.

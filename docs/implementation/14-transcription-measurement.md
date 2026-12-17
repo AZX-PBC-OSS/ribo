@@ -101,8 +101,8 @@ field audio) was added later — see its own date stamp.
    **That lever is closed.** Measured 2026-08-17 (`dtype-probe.manual.ts`): fp16 fails session
    creation on **both** WASM and WebGPU, on `moonshine-tiny` and `whisper-tiny.en` alike. The
    working lever is **q8**, which returned output identical to fp32 on the calibration clip while
-   loading ~4.5x faster from ~4x fewer bytes — but it needs `onnxruntime-web` ≥ 1.27.0, newer than
-   the dev build transformers.js 4.2.0 pins, or a WebGPU device. Peak RSS per dtype is still
+   loading ~4.5x faster from ~4x fewer bytes — and it loads on
+   WASM and WebGPU since transformers.js 4.3 (`onnxruntime-web` ≥ 1.27.0). Peak RSS per dtype is still
    unmeasured, so whether this closes the device limit is not yet established.
 
 RTF is process-time (decode + resample + inference, the full `transcribe()` call) ÷ audio duration.

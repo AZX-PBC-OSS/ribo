@@ -78,11 +78,11 @@ export async function theEngineIdNamesTheOperatingPoint(): Promise<void> {
 
 export async function theDownloadEstimateCountsTheRuntimeAndTheVadModel(): Promise<void> {
   // Weights plus the ONNX Runtime binary plus the voice-activity model.
-  assert.equal(estimateDownloadBytes(MOONSHINE), 253_000_000);
-  // The weights-only figure a caller who already primed VAD would want.
-  assert.equal(estimateDownloadBytes(MOONSHINE, false), 247_000_000);
+  assert.equal(estimateDownloadBytes(MOONSHINE), 280_000_000);
+  // The figure without it, which a caller who already primed VAD would want.
+  assert.equal(estimateDownloadBytes(MOONSHINE, false), 274_000_000);
   // An unknown model falls back to a base-en-ish total, so the bar is never absurd.
-  assert.equal(estimateDownloadBytes("some/unknown-model"), 320_000_000);
+  assert.equal(estimateDownloadBytes("some/unknown-model"), 323_000_000);
 }
 
 export async function hintsOnAModelWithoutPrimingIsRefusedAtConstruction(): Promise<void> {

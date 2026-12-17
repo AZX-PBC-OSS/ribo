@@ -52,12 +52,12 @@ const WASM_PATHS = "/ort/";
 
 /**
  * Real one-time download size for `whisper-base.en` **fp32**: ~290 MB of weights
- * plus the ~24 MB Chromium ORT binary.
+ * plus the ~27 MB ORT binary.
  *
- * The package registry now quotes the measured ~314 MB fp32 total for base.en
+ * The package registry now quotes the measured ~317 MB fp32 total for base.en
  * (Task 4), so this override no longer papers over a stale value — it just keeps
  * the store's `downloadBytes` a single local constant across every phase. fp32 is
- * the one dtype proven to prime (q4/q8 do not load on the pinned ORT build), and
+ * the dtype the package ships, and
  * the consent screen quotes this real cost. Passed as `downloadBytes` so the
  * capability report the UI reads quotes it.
  */
