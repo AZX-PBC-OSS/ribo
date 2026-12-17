@@ -67,9 +67,9 @@ test("handleMessage ignores non-prime messages without touching transformers", a
 });
 
 /**
- * `env.allowRemoteModels` is a mutable transformers.js singleton shared by every pipeline build in
- * this worker. `prime` is the only caller allowed to leave it open — `transcribe` (and, by the same
- * code path, a live session) must gate it closed even on a cache-hit build, or a build that reaches
+ * `env` is a mutable transformers.js singleton shared by every pipeline build in this worker.
+ * `prime` is the only caller allowed to reach the network — `transcribe` (and, by the same code
+ * path, a live session) must close it even on a cache-hit build, or a build that reaches
  * `_get_file_metadata` for a cached file lacking a `content-length` header hits the network for no
  * reason. On a host where that request hangs instead of failing outright, that turns "the model is
  * already on this device" into a silent, permanent stall — which is exactly what this test is a
@@ -80,14 +80,20 @@ test("handleMessage ignores non-prime messages without touching transformers", a
  * `onnxruntime-node`, unbuilt here. Priming and transcribing use different `modelId`s so each gets
  * its own `pipelineCache` entry — same-key reuse would let the transcribe call skip the builder
  * (and the assertion) entirely by returning prime's already-resolved pipeline.
+ *
+ * `allowRemoteModels` must stay `true` throughout: the real library, in a browser, refuses to load
+ * even a cached model without it, and this mock cannot show that. `cold-worker.manual.ts` does.
  */
-test("prime leaves remote models allowed; a warm transcribe gates them closed", async () => {
+test("prime can reach the network; a warm transcribe cannot", async () => {
   vi.resetModules();
-  const seenAllowRemoteModels: boolean[] = [];
+  const network = vi.fn(async () => new Response("ok"));
+  vi.stubGlobal("fetch", network);
+  const builds: { allowRemoteModels: boolean; fetched: boolean }[] = [];
 
   vi.doMock("@huggingface/transformers", () => {
-    const env: { allowRemoteModels: boolean; backends: { onnx: { wasm: object } } } = {
+    const env = {
       allowRemoteModels: true,
+      fetch: network as typeof fetch,
       backends: { onnx: { wasm: {} } },
     };
     const asrPipeline = {
@@ -102,8 +108,12 @@ test("prime leaves remote models allowed; a warm transcribe gates them closed", 
       processor: async () => ({ input_values: new Float32Array(1) }),
     };
     const pipeline = vi.fn(async () => {
-      // Captured at call time, not after: this is the value the build actually ran under.
-      seenAllowRemoteModels.push(env.allowRemoteModels);
+      // Captured at call time, not after: this is what the build actually ran under.
+      const fetched = await env.fetch("https://huggingface.co/weights.onnx").then(
+        () => true,
+        () => false,
+      );
+      builds.push({ allowRemoteModels: env.allowRemoteModels, fetched });
       return asrPipeline;
     });
     return {
@@ -135,8 +145,13 @@ test("prime leaves remote models allowed; a warm transcribe gates them closed", 
     vi.fn(),
   );
 
-  expect(seenAllowRemoteModels).toEqual([true, false]);
+  expect(builds).toEqual([
+    { allowRemoteModels: true, fetched: true },
+    { allowRemoteModels: true, fetched: false },
+  ]);
+  expect(network).toHaveBeenCalledTimes(1);
 
+  vi.unstubAllGlobals();
   vi.doUnmock("@huggingface/transformers");
   vi.resetModules();
 });
@@ -1059,7 +1074,7 @@ describe("Test 7 — coalesced commit buffer exceeding the 30s window is split",
 // dictation preview) and holds the primed model `prime()` paid for. Instead the
 // main thread posts `cancelTranscribe { requestId }`; the batch loop checks the
 // flag before starting work and between chunks. `@huggingface/transformers` is
-// mocked for the same reason as the `allowRemoteModels` test above: the real
+// mocked for the same reason as the network-gate test above: the real
 // dynamic import drags in `onnxruntime-node`, unbuilt in node.
 describe("batch cancellation — the chunk loop honours cancelTranscribe", () => {
   /** A mocked transformers module whose ASR pipeline counts `generate` calls and holds the
