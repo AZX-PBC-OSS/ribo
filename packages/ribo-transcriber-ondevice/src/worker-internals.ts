@@ -78,6 +78,30 @@ export interface VadPipeline {
   }>;
 }
 
+/**
+ * Open or close the network for the model build that follows.
+ *
+ * Closed, every file must come from `transformers-cache`, and a miss fails at once. It is done by
+ * replacing `env.fetch` because `env.allowRemoteModels = false` cannot express it: in a browser,
+ * where local models are off too, the library rejects that combination before it looks in its cache,
+ * so a model already on the device would not load in a fresh worker.
+ *
+ * `env` is shared by every build in this worker, so call this immediately before each one.
+ */
+export function gateDownloads(
+  env: { fetch: (input: string | URL, init?: RequestInit) => Promise<Response> },
+  allowDownload: boolean,
+): void {
+  env.fetch = allowDownload
+    ? (input, init) => fetch(input, init)
+    : (input) =>
+        Promise.reject(
+          new Error(
+            `ondevice: ${String(input)} is not in the model cache. Call prime() to download it.`,
+          ),
+        );
+}
+
 let vadCache: { readonly key: string; readonly pipeline: Promise<VadPipeline> } | undefined;
 
 /**
@@ -86,8 +110,8 @@ let vadCache: { readonly key: string; readonly pipeline: Promise<VadPipeline> } 
  * load error does not poison every later call.
  *
  * `allowDownload` carries the same meaning and the same default as `getPipeline`'s — see its
- * doc comment for why a warm build must gate `env.allowRemoteModels` closed rather than inherit
- * whatever a prior build left it as.
+ * doc comment for why a warm build must close the network rather than inherit whatever a prior
+ * build left it as.
  */
 export function getVad(
   config: PrimeConfig,
@@ -104,7 +128,7 @@ export function getVad(
       await import("@huggingface/transformers");
     const wasm = env.backends?.onnx?.wasm;
     if (wasm) wasm.wasmPaths = config.wasmPaths;
-    env.allowRemoteModels = allowDownload;
+    gateDownloads(env, allowDownload);
 
     const progress_callback = (item: RawProgressItem): void => {
       const progress = normalizeProgress(item);

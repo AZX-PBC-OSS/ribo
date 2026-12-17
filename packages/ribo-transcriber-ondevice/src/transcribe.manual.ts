@@ -91,7 +91,7 @@ test("real Whisper: decode a spoken clip end-to-end and transcribe it, with and 
   );
 
   // It genuinely transcribed something, stamped with this engine's provenance.
-  expect(bare.engine).toBe("ondevice-whisper");
+  expect(bare.engine).toBe("ondevice:whisper-base.en:wasm:fp32");
   expect(bare.recordingId).toBe("manual-1");
   expect(bare.text.trim().length).toBeGreaterThan(0);
   // The jargon prompt must NOT leak into the transcript (worker slices the decoder prefix off).

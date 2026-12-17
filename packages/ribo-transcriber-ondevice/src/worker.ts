@@ -46,6 +46,7 @@ import {
   cancelledTranscribes,
   closeLiveSession,
   errorMessage,
+  gateDownloads,
   getVad,
   liveSessions,
   normalizeProgress,
@@ -104,23 +105,20 @@ function pipelineKey(config: PrimeConfig): string {
  * Task 2's prime and the warm handle Task 3's inference reuses. A warm-cache build reads from
  * `transformers-cache` rather than the network.
  *
- * `allowDownload` gates `env.allowRemoteModels` around the build, and defaults to `false` — the
+ * `allowDownload` gates the network around the build ({@link gateDownloads}), and defaults to `false` — the
  * safe direction, since every caller except {@link prime} expects the model already cached and
  * must never touch the network. Without this, a cache-hit build can still reach `huggingface.co`:
  * transformers.js's `_get_file_metadata` fetches a file's size for progress reporting whenever the
  * cached `Response` lacks a `content-length` header, with no timeout on that fetch. On a network
  * that black-holes the request instead of failing it outright (rather than one that's simply
  * absent), that single metadata call hangs forever, and with it the whole pipeline build — even
- * though every byte it needs is already local. `env.allowRemoteModels = false` turns that into an
- * immediate, loud `local_files_only` error instead of a silent, permanent hang, which is the
- * correct failure mode for a path that (per this file's header) must never download outside an
+ * though every byte it needs is already local. A closed gate turns that into an immediate, loud
+ * error instead of a silent, permanent hang, which is the correct failure mode for a path that (per this file's header) must never download outside an
  * explicit, human-initiated {@link prime} call.
  *
  * `env` is a mutable global transformers.js singleton, shared by every call site in this worker —
- * so this flag is set immediately before the build it governs, on every call, rather than relying
- * on the library's default. Leaving prime's build to fall back on that default would leave it
- * silently `false` (and priming unable to download anything) the first time it runs after any warm
- * build has set it, since both share the same `env` object for the life of the worker.
+ * so the gate is set immediately before the build it governs, on every call. Otherwise a prime that
+ * runs after a warm build would inherit a closed gate and be unable to download anything.
  */
 function getPipeline(
   config: PrimeConfig,
@@ -138,7 +136,7 @@ function getPipeline(
     // runtime binary, so the ~24 MB .wasm is not re-fetched every session.
     const wasm = env.backends?.onnx?.wasm;
     if (wasm) wasm.wasmPaths = config.wasmPaths;
-    env.allowRemoteModels = allowDownload;
+    gateDownloads(env, allowDownload);
 
     return (await pipeline("automatic-speech-recognition", config.modelId, {
       ...(config.device ? { device: config.device } : {}),

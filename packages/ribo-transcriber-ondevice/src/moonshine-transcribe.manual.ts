@@ -42,6 +42,7 @@ test("the DEFAULT model transcribes a 54 s clip through the real worker", async 
     createWorker: () => new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }),
   });
 
+  await transcriber.prime();
   const audio = await (await fetch(longWavUrl)).blob();
   const started = performance.now();
   const transcript = await transcriber.transcribe(recording, audio);
