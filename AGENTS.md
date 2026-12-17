@@ -419,12 +419,11 @@ the stacked defenses against duplicate React). **Do not "modernize" these into c
 invent version numbers** — resolve the latest compatible version at install time and pin what you
 actually got.
 
-Two entries are held back on purpose. Both have comments in the file; do not bump them without
-reading the comment:
+Two versions are held back on purpose. Do not bump them without reading this:
 
-- **`typescript: "6.0.3"`** — TypeScript 7 is GA and lint no longer blocks it, but the packages have
-  not moved yet and TypeDoc supports only 6.0.x. Per
-  [`10 §9`](docs/implementation/10-build-and-packaging.md), TS 7 is a fast-follow.
+- **`typescript: "6.0.3"` in the root `package.json`** — TypeDoc runs from the root and supports only
+  6.0.x. The packages compile with the catalog's TypeScript 7, so `tsc` at the root and `tsc` in a
+  package are different compilers. Drop the root pin when TypeDoc supports 7.
 - **`@types/node: "24.19.5"`** — `@types/node` majors track Node majors, and `engines.node` is
   `>=24`. A newer major would type APIs this repo cannot rely on at runtime.
 

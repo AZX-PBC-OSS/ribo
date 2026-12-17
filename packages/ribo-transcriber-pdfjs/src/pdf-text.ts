@@ -245,7 +245,7 @@ export async function openDocument(
 
   const pdfjs = await loadPdfjs(
     options.workerSrc,
-    options.loadPdfjs ?? (async () => await import("pdfjs-dist")),
+    options.loadPdfjs ?? (async () => (await import("pdfjs-dist")) as PdfjsModule),
   );
 
   const buf = await bytes.arrayBuffer();
