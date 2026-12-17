@@ -42,7 +42,7 @@ here.
 | Task runner     | **Turborepo 2.x** (`tasks`, not the removed `pipeline`)            | Caching; _optional at five packages — see §9_                                          |
 | Library build   | **tsdown** for all five packages                                   | One tool, one syntax target, no drift to police — see §3.1 for the split this replaced |
 | App build       | **Vite 8** (playground + field app)                                | Rolldown is now the default bundler; `rollupOptions` → **`rolldownOptions`**           |
-| Types           | `tsc`-based dts via tsdown's `tsc` generator, all five             | zod's `z.infer` cannot survive `isolatedDeclarations`/oxc (see §3.1)                   |
+| Types           | TypeScript 7 dts via tsdown's `tsgo` generator, all packages       | zod's `z.infer` cannot survive `isolatedDeclarations`/oxc (see §3.1)                   |
 | Tests           | **Vitest** (node + browser mode + e2e)                             | See §7                                                                                 |
 | Versioning      | **Changesets**, independent versioning, no `fixed`/`linked` groups | Each package bumps on its own line — see [Releasing](../design/releasing.md)           |
 
@@ -150,7 +150,7 @@ five**, sharing one config (`@azx/build-config`'s `sharedTsdown`, which every pa
 These are the packages with nothing package-specific to say about their build — which is the
 point of the reversal above, `ribo-ui-react` included:
 
-- **Declarations: the shared `tsc` generator**, `isolatedDeclarations` **off**. zod's `z.infer<typeof Schema>` cannot be emitted under `isolatedDeclarations`/oxc — types are inferred from runtime values, which isolated declarations forbid (one real package hit 374 errors).
+- **Declarations: the shared `tsgo` generator**, `isolatedDeclarations` **off**. zod's `z.infer<typeof Schema>` cannot be emitted under `isolatedDeclarations`/oxc — types are inferred from runtime values, which isolated declarations forbid (one real package hit 374 errors).
 - **Entries: single `index`.** None of them has a worker entry. Use the object form (`{ index: 'src/index.ts' }`) anyway so output filenames stay stable; the array form leaves you trusting name derivation.
 - **`ribo-ui-react` has no CSS pipeline because it has no CSS.** The headless-hook-layer decision means this package ships `RiboProvider` and six hooks, no components that render markup, and no stylesheet. `sideEffects: false` (not `["*.css"]`) and no `./styles.css` export follow directly from that — there was never a build-tool question here once the package went headless.
 
@@ -293,7 +293,7 @@ This stack has a real complexity budget, and we should be honest about it — a 
 
 **What's load-bearing vs. optional.** The **package contract** (§3), the **WASM/worker rules** (§4), and the **CI gates** (§8) are load-bearing — they're what stops us shipping a broken artifact to a team we can't hot-fix for. **Turborepo is optional at five packages**: `pnpm -r` already respects topological order via `workspace:` deps, and Turbo buys caching for one config file. If the repo feels heavy, **cut Turborepo first**, then Storybook if we add it. Do not cut publint/attw/pack-test — they are the cheapest insurance here by a wide margin.
 
-**We're adopting genuinely new tooling.** tsdown is **pre-1.0** (0.22.x, shipping multiple times a week, no published 1.0 roadmap), Vite 8/Rolldown landed March 2026, and **TypeScript 7 went GA in July 2026**. Mitigations: **pin exact versions** (not carets) for tsdown; keep the toolchain in the `catalog:` so upgrades are one-line and reviewable; and treat **TS 7 as a fast-follow rather than a day-one dependency** — the ecosystem (ESLint parser, editor plugins) typically lags a new major by weeks, and nothing in our design needs it.
+**We're adopting genuinely new tooling.** tsdown is **pre-1.0** (0.22.x, shipping multiple times a week, no published 1.0 roadmap), Vite 8/Rolldown landed March 2026, and **TypeScript 7 went GA in July 2026**. Mitigations: **pin exact versions** (not carets) for tsdown; keep the toolchain in the `catalog:` so upgrades are one-line and reviewable; and treat **TS 7 as a fast-follow rather than a day-one dependency**. The packages moved to it in December 2026; the repo root stays on 6.0.x for TypeDoc.
 
 **`@tsdown/css` never became relevant here.** It was the reason `ribo-ui` (now `ribo-ui-react`) was
 slated for Vite library mode instead of tsdown: `@tsdown/css` was four months old, self-described

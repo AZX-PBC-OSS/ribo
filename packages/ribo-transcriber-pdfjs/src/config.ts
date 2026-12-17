@@ -88,8 +88,10 @@ export interface PdfPageProxy {
  * this repo's `noUncheckedIndexedAccess`: indexing an array yields
  * `number | undefined`, so every read needs a defensive `?? 0` that can never
  * fire. A fixed-length tuple has known indices, so `transform[4]` is plainly
- * `number`, and passing five numbers is a compile error. Both verified against
- * TypeScript 6.0.3 with this repo's flags.
+ * `number`, and passing five numbers is a compile error.
+ *
+ * pdf.js itself types this as `any[]`, which TypeScript 7 no longer accepts as
+ * a tuple. That is why `import("pdfjs-dist")` is cast to {@link PdfjsModule}.
  * @category Transcription
  */
 export type PdfTransformMatrix = readonly [

@@ -93,7 +93,7 @@ catalog:
   # The library build tool for publishable packages. Pinned EXACT and
   # not carets: tsdown is pre-1.0 and ships several times a week, so the residual
   # risk is API churn from healthy development (doc 10 §9). Declares
-  # `typescript: "^5 || ^6 || ^7"`, so it is fine with the TS 6.0.3 hold above.
+  # `typescript: "^5 || ^6 || ^7"`, so it is fine with TypeScript 7.
   #
   # Held below 0.23.10: its declaration pass started honouring our `@azx/source`
   # condition, so @azx/ribo-cli's build reads core's source, which it cannot emit
@@ -105,9 +105,9 @@ catalog:
   # `cli` package is a different thing and is not what tsdown peers on.
   publint: "0.3.25"
   "@arethetypeswrong/core": "0.18.5"
-  # Held at 6.x. Lint no longer blocks TS 7 (oxlint's type-aware rules are built
-  # on it); the packages still have to move, and TypeDoc itself needs 6.0.x.
-  typescript: "6.0.3"
+  # Every workspace package compiles with this. The repo ROOT pins its own 6.0.3
+  # in package.json, because TypeDoc runs there and supports only 6.0.x.
+  typescript: "7.0.2"
   vite: "8.4.4"
   vitest: "5.1.2"
   # Both must track `vitest` exactly: each declares `vitest: "5.1.2"` as a hard

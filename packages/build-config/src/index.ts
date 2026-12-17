@@ -10,8 +10,7 @@
  * default that would be wrong for a browser library, and two of them defuse
  * silent footguns: `target` (tsdown would silently infer a Node target the day
  * `engines.node` is added as publishing metadata) and `dts.generator` (the dts
- * plugin would silently switch to the experimental TypeScript Go compiler once
- * TypeScript 7 is installed). The per-setting comments below state why each
+ * plugin picks one from whichever TypeScript it finds installed). The per-setting comments below state why each
  * option is set and what breaks if it changes; the broader packaging rationale
  * lives in `docs/implementation/10-build-and-packaging.md`.
  */
@@ -36,14 +35,14 @@ export const sharedTsdown: UserConfig = {
   target: BROWSER_TARGET,
 
   dts: {
-    // ALSO always explicit. rolldown-plugin-dts infers `'tsgo'` — the experimental
-    // TypeScript Go compiler, which "may not support all TypeScript features yet"
-    // — whenever TypeScript 7 is installed. Doc 10 §9 calls TS 7 a fast-follow, so
-    // that bump is coming, and it must not quietly change how our types are built.
+    // ALSO always explicit. rolldown-plugin-dts infers this from the installed
+    // TypeScript, and a version bump must not quietly change how our types are
+    // built. `'tsgo'` is TypeScript 7's own compiler; `'tsc'` needs the JS API,
+    // which 7 does not ship.
     // `'oxc'` is equally wrong here: it requires isolatedDeclarations, which zod's
     // `z.infer<typeof Schema>` cannot satisfy (base.json turns it off for this
     // reason, and doc 10 §3.1 records one package hitting 374 errors).
-    generator: "tsc",
+    generator: "tsgo",
     // Declaration maps are OFF. Their `sources` point at `../src/*.ts`, but
     // `files: ["dist"]` (and the tarball gate in scripts/pkg-gates.mjs)
     // deliberately exclude `src/` from every published tarball, so a consumer's
