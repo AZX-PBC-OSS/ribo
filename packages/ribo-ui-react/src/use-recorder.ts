@@ -120,8 +120,7 @@ export function useRecorder(options: UseRecorderOptions = {}): UseRecorderResult
   const { enqueue = true, sessionId } = options;
   const recorder = useRiboInstance("recorder", options.recorder);
   // Resolved unconditionally — a conditional hook call breaks the rules of hooks,
-  // and `eslint-plugin-react-hooks` is configured for this package and will reject
-  // it. The *check* is conditional instead, and it throws at first render rather
+  // and lint (`react/rules-of-hooks`) will reject it. The *check* is conditional instead, and it throws at first render rather
   // than at the end of the first recording, by which point the audio is in memory
   // with nowhere to go.
   const maybeOutbox = useOptionalRiboInstance("storage", options.storage);

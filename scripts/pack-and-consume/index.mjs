@@ -638,7 +638,7 @@ async function runInBrowser() {
 
     await page.goto(url, { waitUntil: "load" });
     // `globalThis`, not `window`: this arrow function is serialized and run INSIDE the page by
-    // Playwright, but it is still parsed as ordinary Node-file source by this repo's ESLint, whose
+    // Playwright, but it is still parsed as ordinary Node-file source by this repo's linter, whose
     // globals for `scripts/**` are Node's — `window` alone would be a real `no-undef` error here
     // even though the code never runs in Node. `globalThis` is valid (and identical) in both.
     await page.waitForFunction(() => globalThis.__RIBO_PACK_CONSUME_RESULT__ !== undefined, {

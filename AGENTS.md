@@ -113,7 +113,7 @@ in order), `pnpm check:resolve`, `pnpm check:pkg`, `pnpm target:refresh`, `pnpm 
 `pnpm test:pack-and-consume`.
 
 Three of the root scripts **write to the working tree** and are not safe to run for information:
-`pnpm format` (Prettier `--write`), `pnpm lint:fix` (ESLint `--fix`), and `pnpm target:refresh`
+`pnpm format` (Prettier `--write`), `pnpm lint:fix` (oxlint `--fix`), and `pnpm target:refresh`
 (regenerates `packages/build-config/src/target.generated.ts`). Use `pnpm format:check` and
 `pnpm lint` when you only want to know.
 
@@ -217,7 +217,7 @@ authority for everything in §5 and §6 below.
   `ribo-adapter-snuggpro`, `ribo-chat-openai` and `ribo-chat-helix` are browser libraries: `MediaRecorder`,
   `IndexedDB`, `fetch`, `Blob`, `AudioContext` and `Worker` are expressly allowed, and all of these
   packages extend `@azx/tsconfig/browser-library.json` (`lib: ["ES2023", "DOM", "DOM.Iterable"]`) so
-  those types exist. The boundary is a **layering** rule, so it is enforced in `eslint.config.mjs`,
+  those types exist. The boundary is a **layering** rule, so it is enforced in `.oxlintrc.json`,
   not by `lib`: `no-restricted-imports` blocks `react`/`react-dom` and their subpaths, and
   `no-restricted-globals` blocks `document` and `window`, both scoped to exactly those
   packages. Reaching for `document`, `window` or a React import means you are rendering or
@@ -237,7 +237,7 @@ authority for everything in §5 and §6 below.
   is a host doing its job, not a leak. That is the payoff of splitting
   `ToolAdapter`'s single field-shape type parameter into a writable patch (`V`) and a derived
   extraction envelope (`Enveloped<V>`).
-- **`import type`** for type-only imports (`verbatimModuleSyntax` + an ESLint rule enforce it).
+- **`import type`** for type-only imports (`verbatimModuleSyntax` + a lint rule enforce it).
 - **Public entry points only** across packages — import `@azx/ribo-core`, never
   `@azx/ribo-core/src/...`.
 - **A lint rule is enabled to be satisfied, not silenced.** Turning a rule off for a file class, or
@@ -422,10 +422,9 @@ actually got.
 Two entries are held back on purpose. Both have comments in the file; do not bump them without
 reading the comment:
 
-- **`typescript: "6.0.3"`** — TypeScript 7 is GA, but `typescript-eslint@8.76.0` declares a peer
-  range of `>=4.8.4 <6.1.0`, so **TS 7 is not lintable yet**. Per
-  [`10 §9`](docs/implementation/10-build-and-packaging.md), TS 7 is a fast-follow, not a day-one
-  dependency; nothing in the design needs it. Revisit when typescript-eslint ships TS 7 support.
+- **`typescript: "6.0.3"`** — TypeScript 7 is GA and lint no longer blocks it, but the packages have
+  not moved yet and TypeDoc supports only 6.0.x. Per
+  [`10 §9`](docs/implementation/10-build-and-packaging.md), TS 7 is a fast-follow.
 - **`@types/node: "24.19.5"`** — `@types/node` majors track Node majors, and `engines.node` is
   `>=24`. A newer major would type APIs this repo cannot rely on at runtime.
 
@@ -622,7 +621,7 @@ Checklist:
     assume a runtime at all.
   - `@azx/tsconfig/browser-library.json` — adds `DOM` + `DOM.Iterable`, no JSX. **The default for
     engine and adapter packages**; most packages in the workspace extend it, `ribo-core` and
-    `ribo-adapter-snuggpro` among them. Headless is enforced by ESLint, not by `lib` (§4).
+    `ribo-adapter-snuggpro` among them. Headless is enforced by oxlint, not by `lib` (§4).
   - `@azx/tsconfig/react-library.json` — `browser-library.json` plus `"jsx": "react-jsx"`. For
     packages that render (`ribo-ui-react`, and the playground's app config).
 - **Add the `"typecheck"` script** (`tsc --noEmit`). `pnpm -r --parallel typecheck` only runs in

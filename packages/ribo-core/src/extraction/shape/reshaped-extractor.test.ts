@@ -465,7 +465,7 @@ test("a row-granularity group reverses through the combinator: plain leaves, the
     // the row-space shape and `Enveloped<V, NoProvenance>` cannot describe a
     // row-granularity schema, so the typecheck fails. The rule does not model
     // overload inference, hence the disable — narrowest scope, this line.
-    extractionSchema: rowExtractionSchema as PassthroughSchema, // eslint-disable-line @typescript-eslint/no-unnecessary-type-assertion -- inference, not assignability; see above
+    extractionSchema: rowExtractionSchema as PassthroughSchema, // oxlint-disable-line typescript/no-unnecessary-type-assertion -- inference, not assignability; see above
     name: "rooms",
     instructions: "Extract the rooms.",
     chat,

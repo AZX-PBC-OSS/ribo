@@ -35,7 +35,7 @@ no runtime smoke test), and the browser test binary is a separate install
 (`pnpm exec playwright install chromium`).
 
 Two root scripts **write to the working tree** and are not safe to run for information: `pnpm format`
-(Prettier `--write`) and `pnpm lint:fix` (ESLint `--fix`). Use `pnpm format:check` and `pnpm lint` when
+(Prettier `--write`) and `pnpm lint:fix` (oxlint `--fix`). Use `pnpm format:check` and `pnpm lint` when
 you only want to know.
 
 ## Conventions that bite
@@ -43,7 +43,7 @@ you only want to know.
 - **The headless boundary.** `@azx/ribo-core` and `@azx/ribo-adapter-snuggpro` are headless: **no React
   and no DOM _rendering_** — but browser APIs (`MediaRecorder`, `IndexedDB`, `fetch`, `Blob`,
   `AudioContext`, `Worker`) are expressly allowed. This is a **layering** rule, enforced in
-  `eslint.config.mjs` (not by omitting the DOM lib): `no-restricted-imports` blocks `react`/`react-dom`,
+  `.oxlintrc.json` (not by omitting the DOM lib): `no-restricted-imports` blocks `react`/`react-dom`,
   and `no-restricted-globals` blocks `document`/`window`, scoped to those two packages. Reaching for a
   React import or `document` means you are rendering — that belongs in `@azx/ribo-ui-react`.
 

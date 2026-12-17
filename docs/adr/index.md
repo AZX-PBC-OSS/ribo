@@ -102,3 +102,4 @@ receives.
 | [0058](./0058-a-date-compares-as-a-date-and-free-text-is-presence-only.md)                               | A date compares as a date and free text is judged on presence only                             | Accepted |
 | [0059](./0059-schema-init-drafts-one-fact-per-leaf.md)                                                   | Schema init drafts one fact per leaf                                                           | Accepted |
 | [0060](./0060-schema-init-drafts-in-a-flat-wire-format-and-the-cli-backends-pass-the-schema-natively.md) | Schema init drafts in a flat wire format, and the CLI backends pass the schema natively        | Accepted |
+| [0061](./0061-oxlint-replaces-eslint.md)                                                                 | oxlint replaces ESLint                                                                         | Accepted |

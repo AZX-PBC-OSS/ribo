@@ -1,6 +1,6 @@
 # 03 — `@azx/ribo-core` (Headless Engine)
 
-The reusable heart. Framework-free (no React) and no DOM _rendering_ — but very much a browser library: `MediaRecorder`, `IndexedDB`, `fetch`, `Blob`, `AudioContext` and `Worker` are all fair game here. The boundary is enforced by ESLint, not by the `lib` setting ([10 §3](10-build-and-packaging.md)). Owns the pipeline and a **generic** extractor that never names a Snugg Pro field (design decision D2 / "B1").
+The reusable heart. Framework-free (no React) and no DOM _rendering_ — but very much a browser library: `MediaRecorder`, `IndexedDB`, `fetch`, `Blob`, `AudioContext` and `Worker` are all fair game here. The boundary is enforced by oxlint, not by the `lib` setting ([10 §3](10-build-and-packaging.md)). Owns the pipeline and a **generic** extractor that never names a Snugg Pro field (design decision D2 / "B1").
 
 ## Modules & responsibilities
 

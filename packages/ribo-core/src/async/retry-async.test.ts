@@ -217,7 +217,7 @@ describe("retryAsync", () => {
       // The non-Error sentinel rejection is the subject: the pre-attempt abort check's
       // `instanceof Error` guard is exactly what is under test, so demanding an Error
       // rejection reason here would delete the case being pinned.
-      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+      // oxlint-disable-next-line typescript/prefer-promise-reject-errors
       return index === 1 ? Promise.reject(sentinel) : Promise.resolve("never");
     };
 

@@ -64,7 +64,7 @@ const recordingTranscriber = (failure?: { readonly at: number; readonly error: u
       const index = calls.length;
       calls.push({ capture, bytes });
       // This parity case deliberately rejects with a non-Error; preserving it is the subject.
-      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+      // oxlint-disable-next-line typescript/prefer-promise-reject-errors
       if (index === failure?.at) return Promise.reject(failure.error);
       return Promise.resolve({
         recordingId: capture.id,

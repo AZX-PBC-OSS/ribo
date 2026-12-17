@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Verify a finished dispatch worktree, independently of whatever the delegate claimed.
 #
-# `bootstrap.sh` makes verification POSSIBLE (installs the workspace so tsc, eslint and
+# `bootstrap.sh` makes verification POSSIBLE (installs the workspace so tsc, oxlint and
 # vitest can run at all). This makes it VERIFIED: dispatch.sh runs this against the
 # worktree after the delegate exits, and reports the outcome as a banner above the
 # collected diff.
